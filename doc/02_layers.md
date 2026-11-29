@@ -125,3 +125,19 @@ test('CT-001: Found', async ({ viacepSession }) => {
 ```
 
 The responsibilities correspond to those in the Robot Framework version: POM encapsulates technical interaction, FLOW orchestrates and owns functional validations, SCENARIO composes the journey and forwards data, and TEST declares the case and supplies its inputs. The implementation details and interfaces differ; portability preserves responsibilities, not identical syntax or code: `.resource` files become `.ts` modules, `Resource` imports become ES `import`s, and Robot's free-form `${meuHTTP}` string becomes a compile-checked `GetCepByCodeScenario` union type. The ViaCEP Playwright example's own README documents this mapping in a table (layer-by-layer, Robot path vs. TypeScript path) and explains the two deliberate adaptations — dropping the `resource/config/{driven,schema}` aggregator pair (a workaround for Robot's flat global namespace that TypeScript's module imports don't need) and using a union type for the dispatch key instead of a free string. For the general principle of adapting LKDF to a different tool, see `agent/ARCHITECTURE.md` §5 rather than re-deriving it here.
+
+
+## LOCATORS — UI locators within POM
+
+For UI implementations, LOCATORS is an organizational structure subordinate to POM. It is not a fifth LKDF layer. It groups the selectors or locator definitions used by POM to identify interface elements.
+
+```text
+TEST → SCENARIO → FLOW → POM
+                         └── LOCATORS
+```
+
+POM is the only architectural component that should consume LOCATORS directly. TEST, SCENARIO, and FLOW must not import or access locator definitions. This keeps UI-specific selectors encapsulated behind the technical interaction exposed by POM.
+
+LOCATORS applies when the adapter interacts with a user interface. API, database, messaging, and other non-UI implementations do not need to create an empty LOCATORS structure or adopt UI locator concepts. File names, selector formats, and directory details remain adapter/tool-specific, while the responsibility boundary is architectural.
+
+See [ADR-008](adr/ADR-008-locators-as-pom-substructure.md) for the decision and [ADR-005](adr/ADR-005-technical-adapters-and-pom-scope.md) for the broader scope of POM.

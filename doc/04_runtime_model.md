@@ -5,7 +5,7 @@
 > 1. **Test declaration and data selection (`TEST`):** TEST declares the case, selects or provides the required dataset/configuration, and starts execution. The runtime and memory behavior depend on the test runner and are not prescribed by LKDF.
 > 2. **Journey composition (`SCENARIO`):** SCENARIO composes the functional journey, receives the selected data, and forwards the required values to FLOW. It does not make business decisions or own functional assertions.
 > 3. **Functional orchestration and validation (`FLOW`):** FLOW prepares and orchestrates the operation, makes the functional decisions required by the case, invokes POM operations, and evaluates functional/business criteria. FLOW does not merely prepare assertions; it owns and executes the applicable functional validations.
-> 4. **Technical interaction (`POM`):** POM encapsulates the technical interaction with the SUT, such as UI, API, database, or protocol-specific operations. For UI implementations, LOCATORS may be organized as a subordinate concern within POM; LOCATORS is not a fifth architectural layer and is not accessed directly by TEST, SCENARIO, or FLOW.
+> 4. **Technical interaction (`POM`):** POM encapsulates the technical interaction with the SUT, such as UI, API, database, or protocol-specific operations. For UI implementations, LOCATORS is an organizational structure subordinate to POM, not a fifth architectural layer. POM alone consumes LOCATORS; TEST, SCENARIO, and FLOW must not access locator definitions directly. LOCATORS is not required for non-UI implementations.
 > 5. **SUT response and result propagation:** The SUT is the external system affected by the interaction, not an additional LKDF layer. Technical results return through POM to FLOW for interpretation and functional validation; SCENARIO maintains journey composition, and TEST receives the runner's final outcome.
 
 Below is that same lifecycle, traced through one real, complete request/response trip: the `GET /pet/{petId}` operation (`US-008`) in `petstore_api_v_2`, against the live Swagger Petstore v2 server. Same four files as `doc/02_layers.md`.
@@ -71,3 +71,16 @@ ${response}=    GET On Session
 ## Why this matters operationally
 
 This 5-stage model is exactly why the "no layer may skip a level" rule (README §4.1 rule 1, elaborated in `doc/03_constraints.md`) is not a style preference. If SCENARIO called POM directly and bypassed FLOW, the intended functional orchestration and validation could be omitted. The technical request might still execute and the SUT might respond, but the response would not necessarily be evaluated against the required functional criteria. The result could be an incomplete or falsely positive test depending on the runner and remaining checks; bypassing FLOW therefore creates a concrete validation risk.
+
+
+## LOCATORS within the POM boundary
+
+In UI automation, POM owns the technical interaction with the interface and consumes the locator definitions organized under LOCATORS. The dependency remains inside the POM responsibility:
+
+```text
+FLOW → POM → LOCATORS
+```
+
+FLOW invokes POM operations; it does not select elements or read locator files. SCENARIO and TEST likewise remain unaware of locator organization. This is an architectural boundary, not a mandate for one universal directory layout or selector format. The concrete organization follows the UI adapter and tool.
+
+For API, database, messaging, and other non-UI adapters, LOCATORS is not applicable and must not be introduced as an artificial requirement. See [ADR-008](adr/ADR-008-locators-as-pom-substructure.md).
