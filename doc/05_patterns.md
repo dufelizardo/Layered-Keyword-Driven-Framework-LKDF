@@ -91,3 +91,23 @@ Every FLOW resource imports this one aggregator rather than reaching into indivi
 ## Auth via environment variable
 
 None of this repo's four public examples require authentication, so none demonstrate this pattern in a committed file. The general rule is to keep secrets out of version control and use the destination project's approved secrets/configuration mechanism. Environment variables, secret stores, CI-managed variables, or local configuration may be appropriate depending on the infrastructure. Examples should use synthetic values and must not prescribe an empty environment-variable default as a universal requirement.
+
+
+## UI locator organization under POM
+
+For UI automation, keep locator definitions within the POM structure, as a subordinate concern rather than a separate architectural layer. POM operations consume these definitions and encapsulate the interaction with the interface.
+
+Recommended responsibility boundary:
+
+```text
+POM
+└── LOCATORS
+    ├── page/component locator definitions
+    └── selectors used by the corresponding POM operations
+```
+
+This is a conceptual illustration, not a mandatory directory tree. The exact file format and organization depend on the UI adapter and automation tool. The architectural requirements are that LOCATORS remains within POM's scope and that TEST, SCENARIO, and FLOW do not access locator definitions directly.
+
+Do not create LOCATORS for API, database, messaging, or other implementations that do not locate UI elements. Their POM specialization should use the technical abstractions appropriate to the protocol.
+
+See [ADR-008](adr/ADR-008-locators-as-pom-substructure.md) and [ADR-005](adr/ADR-005-technical-adapters-and-pom-scope.md).
