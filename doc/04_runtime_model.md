@@ -1,8 +1,8 @@
 # 04 — Runtime Execution Model, Traced Through Real Code
 
-[`README.md`](../README.md) §5.0 describes the LKDF runtime as a **five-stage execution model**. Quoting it verbatim, from §5.1:
+[`README.md`](../README.md) §5.0 presents a five-stage runtime model. This page clarifies the responsibilities of those stages without prescribing runner-specific memory behavior:
 
- > 1. **Test declaration and data selection (`TEST`):** TEST declares the case, selects or provides the required dataset/configuration, and starts execution. The runtime and memory behavior depend on the test runner and are not prescribed by LKDF.
+> 1. **Test declaration and data selection (`TEST`):** TEST declares the case, selects or provides the required dataset/configuration, and starts execution. The runtime and memory behavior depend on the test runner and are not prescribed by LKDF.
 > 2. **Journey composition (`SCENARIO`):** SCENARIO composes the functional journey, receives the selected data, and forwards the required values to FLOW. It does not make business decisions or own functional assertions.
 > 3. **Functional orchestration and validation (`FLOW`):** FLOW prepares and orchestrates the operation, makes the functional decisions required by the case, invokes POM operations, and evaluates functional/business criteria. FLOW does not merely prepare assertions; it owns and executes the applicable functional validations.
 > 4. **Technical interaction (`POM`):** POM encapsulates the technical interaction with the SUT, such as UI, API, database, or protocol-specific operations. For UI implementations, LOCATORS may be organized as a subordinate concern within POM; LOCATORS is not a fifth architectural layer and is not accessed directly by TEST, SCENARIO, or FLOW.
@@ -10,7 +10,7 @@
 
 Below is that same lifecycle, traced through one real, complete request/response trip: the `GET /pet/{petId}` operation (`US-008`) in `petstore_api_v_2`, against the live Swagger Petstore v2 server. Same four files as `doc/02_layers.md`.
 
-## 1. Memory Allocation & Data Ingestion (TEST phase)
+## 1. Test Declaration & Data Selection (TEST phase)
 
 In `exemples/exemple_robot_framework/petstore_api_v_2/test/pet/get_pet_by_id/US-008.robot`, `CT-001` calls the SCENARIO keyword with literal data and nothing else:
 
