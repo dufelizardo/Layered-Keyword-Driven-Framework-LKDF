@@ -1,6 +1,6 @@
 # ADR-006 — Verificação automatizada das regras arquiteturais
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Data:** 2026-11-24
 - **Decisores:** Mantenedor do LKDF
 - **Relacionado:** ADR-001, ADR-002, ADR-003
@@ -11,18 +11,16 @@ A documentação descreve regras estritas entre camadas e menciona ferramentas d
 
 ## Decisão proposta
 
-1. Manter as regras de dependência em configuração versionada e revisada junto com o código.
-2. Selecionar uma ferramenta compatível com a linguagem, estrutura de pacotes e versão utilizada (por exemplo, Import Linter para projetos Python).
-3. Executar a verificação em CI em pull requests e alterações relevantes da branch principal.
-4. Fazer a pipeline falhar quando um contrato arquitetural obrigatório for violado.
-5. Testar a própria configuração com violações intencionais em ambiente controlado, para confirmar que a ferramenta detecta os casos proibidos.
-6. Documentar versão da ferramenta, comando executado, localização do arquivo de configuração e regras cobertas.
-7. Não afirmar que a arquitetura é “enforced” ou que PRs são bloqueados até que workflow e configuração reais tenham sido verificados.
+1. As regras arquiteturais devem ser descritas de forma independente da ferramenta usada para verificá-las.
+2. A verificação pode ser manual, automatizada ou combinada, conforme linguagem, estrutura e maturidade do projeto.
+3. A automação é recomendada quando oferece benefício proporcional, mas não é requisito para que a arquitetura LKDF exista ou seja aplicada.
+4. Quando houver verificação automatizada, documentar ferramenta, versão, configuração, regras cobertas, comando e integração efetiva com CI.
+5. Não afirmar que a arquitetura é “enforced”, que verificações são executadas ou que PRs são bloqueados sem evidência de configuração e execução reais.
 
 ## Alternativas consideradas
 
 - Revisão manual apenas — insuficiente para garantir consistência contínua.
-- Verificação automatizada em CI — proposta adotada.
+- Verificação automatizada em CI — recomendada quando viável e proporcional, mas não obrigatória.
 - Ferramenta sem integração à CI — útil localmente, mas não garante aplicação no fluxo colaborativo.
 
 ## Consequências
@@ -31,7 +29,6 @@ A adoção exige manutenção de regras e pipeline. Falsos positivos e exceçõe
 
 ## Critérios de conformidade
 
-- Arquivo de configuração existe no caminho documentado e é válido para a versão instalada.
-- CI instala/usa a versão definida e executa a verificação.
-- Uma violação de dependência provoca falha reproduzível.
-- A documentação descreve apenas verificações realmente executadas.
+- Quando houver automação, o arquivo de configuração existe e é válido para a versão utilizada.
+- Quando integrada à CI, o workflow executa a verificação e o comportamento diante de violações é reproduzível.
+- A documentação distingue revisão manual, verificação local e execução automatizada em CI.

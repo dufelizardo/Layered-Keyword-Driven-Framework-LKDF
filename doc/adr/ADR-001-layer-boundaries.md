@@ -1,6 +1,6 @@
 # ADR-001 — Responsabilidades e limites das quatro camadas
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Data:** 2026-11-24
 - **Decisores:** Mantenedor do LKDF
 - **Relacionado:** README.md, WHITEPAPER.md
@@ -20,9 +20,9 @@ Adotar os seguintes limites como contrato arquitetural:
 | FLOW | Implementar operações de negócio, decisões do fluxo e validações funcionais | Abstrações de acesso técnico, não detalhes concretos de infraestrutura quando houver inversão de dependência |
 | POM / Adapters | Encapsular interação técnica com o SUT: seletores, comandos de UI, contratos HTTP e acesso técnico | Bibliotecas e detalhes da tecnologia de automação |
 
-A regra de dependência deve ser definida separadamente da sequência de execução. O fato de TEST iniciar SCENARIO, que chama FLOW e este acionar um adaptador, descreve o fluxo de controle em runtime; não define, por si só, a direção dos imports.
+A sequência funcional de execução (`TEST → SCENARIO → FLOW → POM`), a ordem de implementação (`POM → FLOW → SCENARIO → TEST`) e as dependências/imports de código são conceitos distintos e devem ser documentados separadamente. O fluxo de controle em runtime não define, por si só, a direção dos imports.
 
-Nenhuma camada deve acessar uma camada intermediária ignorando a composição prevista. Exceções técnicas (por exemplo, fixtures do runner) precisam ser explicitamente documentadas e limitadas.
+Nenhuma camada deve acessar uma camada intermediária ignorando a composição prevista. Mecanismos de composição e infraestrutura, como fixtures e injeção de dependência, podem existir quando necessários, desde que não contornem as responsabilidades funcionais das camadas e sejam documentados.
 
 ## Alternativas consideradas
 
@@ -39,5 +39,5 @@ Nenhuma camada deve acessar uma camada intermediária ignorando a composição p
 
 - Cada módulo/pacote possui uma camada identificável.
 - Não existem imports ou chamadas entre camadas fora da matriz aprovada.
-- Exceções de infraestrutura estão documentadas e cobertas por testes de arquitetura.
+- Mecanismos de infraestrutura permitidos estão documentados e não contornam o fluxo funcional. Revisões manuais e verificações automatizadas devem ser identificadas separadamente.
 - Exemplos da documentação compilam/executam ou são identificados claramente como pseudocódigo.

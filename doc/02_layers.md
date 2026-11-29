@@ -2,7 +2,7 @@
 
 [`README.md`](../README.md) §1.0 and §2.0 define the four layers and their Responsibility Assignment Matrix in the abstract; [`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) §1 shows them worked out for a fictional "Widget" resource. This page does the same walk-through, but every excerpt below is pulled from a real, committed, currently-passing file in this repo's `petstore_api_v_2` example — the `GET /pet/{petId}` operation (`US-008`). Nothing here is invented; if a claim doesn't match the file it quotes, the file wins.
 
-The four files, read in dependency order (TEST imports SCENARIO imports FLOW imports POM):
+The four files are presented in functional execution order (`TEST → SCENARIO → FLOW → POM`). This is distinct from the bottom-up implementation order (`POM → FLOW → SCENARIO → TEST`) and from source-code import/dependency rules. The actual imports must be checked in the implementation; the runtime sequence alone does not define them:
 
 - POM: `exemples/exemple_robot_framework/petstore_api_v_2/src/pom/pet/get_pet_by_id/get_pet_by_id_pom.resource`
 - FLOW: `exemples/exemple_robot_framework/petstore_api_v_2/src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`
@@ -49,7 +49,7 @@ GET Get Pet By Id - Status Code 200
     RETURN    ${response}
 ```
 
-Notice this is where `Should Be Equal As Integers` and `Validate Object Schema` actually happen — the two lines this whole architecture exists to protect from being duplicated or skipped. This file also owns the *decision-making*: `GET Get Pet By Id - Status Code 200` seeds a fresh pet if none was supplied (via `Seed A Pet For Lookup`, itself a call into the `add_pet` FLOW — never into POM directly), `GET Get Pet By Id - Status Code 400` substitutes a malformed id, and `GET Get Pet By Id - Status Code 404` substitutes a numerically valid but nonexistent one. None of that conditional data-shaping belongs in POM (which only knows how to call the endpoint) or in TEST (which is forbidden from having `IF` at all). Finally, `Pet - Get By Id - GET - By HTTP Status Code` is the dispatcher: it routes on the literal `${meuHTTP}` value to the matching per-scenario keyword above, per the "dispatch by status code, unless one status code covers multiple business outcomes" pattern in `agent/ARCHITECTURE.md` §4 — this operation has no status-collision, so it dispatches directly on the code.
+FLOW orchestrates the technical operations and owns the functional assertions and business criteria. These validations belong here when they express the expected behavior of the requirement; technical checks that merely expose transport or runner state are a separate concern. This file also owns the *decision-making*: `GET Get Pet By Id - Status Code 200` seeds a fresh pet if none was supplied (via `Seed A Pet For Lookup`, itself a call into the `add_pet` FLOW — never into POM directly), `GET Get Pet By Id - Status Code 400` substitutes a malformed id, and `GET Get Pet By Id - Status Code 404` substitutes a numerically valid but nonexistent one. That functional decision and data preparation belong in FLOW, not in POM. TEST selects and supplies the case data; SCENARIO receives and forwards it; FLOW prepares and orchestrates the operation; POM uses the resulting values for technical interaction. TEST should not contain business decision logic, but it may select and parameterize data. Finally, `Pet - Get By Id - GET - By HTTP Status Code` is the dispatcher: it routes on the literal `${meuHTTP}` value to the matching per-scenario keyword above, per the "dispatch by status code, unless one status code covers multiple business outcomes" pattern in `agent/ARCHITECTURE.md` §4 — this operation has no status-collision, so it dispatches directly on the code.
 
 ## SCENARIO
 
@@ -62,7 +62,7 @@ PET - GET BY ID - GET
     Pet - Get By Id - GET - By HTTP Status Code    ${meuPetId}    ${meuHTTP}
 ```
 
-Notice this is a single line — it does not build the request or touch the response, it just forwards `${meuPetId}` and `${meuHTTP}` straight down to the FLOW dispatcher and returns whatever comes back. There is no `Should Be Equal`, no `IF`, no literal id or status code baked in — every value it handles arrived as an argument from the caller. This is also the keyword name `doc/03_constraints.md`'s Constraint 5 exists to protect: `PET - GET BY ID - GET` is deliberately phrased nothing like the POM keyword `GET Get Pet By Id` it eventually reaches, so Robot Framework's case/whitespace-insensitive name resolution never collides the two.
+SCENARIO composes the functional journey and forwards `${meuPetId}` and `${meuHTTP}` to FLOW. The example uses a concise forwarding keyword; this is an implementation choice, not a requirement that every SCENARIO be a one-line pass-through. SCENARIO does not make business decisions or perform functional assertions. This is also the keyword name `doc/03_constraints.md`'s Constraint 5 exists to protect: `PET - GET BY ID - GET` is deliberately phrased nothing like the POM keyword `GET Get Pet By Id` it eventually reaches, so Robot Framework's case/whitespace-insensitive name resolution never collides the two.
 
 ## TEST
 
@@ -80,7 +80,7 @@ CT-002 - US-008: Validate GET Get Pet By Id - HTTP 400 BAD REQUEST
     PET - GET BY ID - GET    ${get_pet_by_id_invalid_id_400}    400
 ```
 
-Notice this file supplies only ids and status codes as data, no conditional logic. `${EMPTY}` for CT-001 means "let FLOW seed a fresh pet"; `${get_pet_by_id_invalid_id_400}` is a plain variable reference resolved from the `data_driven.resource` aggregator, not a computed value. Each test case is one call to the SCENARIO keyword with a literal or variable argument and nothing else — no assertion runs in this file at all; every `CT-00N` here passes or fails purely on what the FLOW layer (three levels down) decided.
+TEST declares the case, selects/provides its data, and starts execution through SCENARIO. Parameterization is allowed; the restriction is against embedding functional decisions and acceptance assertions in TEST. The exact data source and runner mechanics are implementation-specific.
 
 ## Layer equivalence across tools
 
@@ -97,7 +97,7 @@ export async function getCepByCode(session: APIRequestContext, cep: string): Pro
 // FLOW — src/flow/cep/getCepByCode.flow.ts
 export async function getCepByCodeFound(
     session: APIRequestContext,
-    cep: string = '01001000',
+    cep: string,
 ): Promise<APIResponse> {
     const response = await callGetCepByCode(session, cep);
     expect(response.status()).toBe(200);
@@ -124,4 +124,4 @@ test('CT-001: Found', async ({ viacepSession }) => {
 });
 ```
 
-The responsibilities are identical to the Robot Framework version — POM issues the raw call with zero assertions, FLOW owns the status/schema assertions and the scenario dispatch, SCENARIO is a one-line pass-through, TEST supplies only a scenario name and optional data — only the syntax changed: `.resource` files become `.ts` modules, `Resource` imports become ES `import`s, and Robot's free-form `${meuHTTP}` string becomes a compile-checked `GetCepByCodeScenario` union type. The ViaCEP Playwright example's own README documents this mapping in a table (layer-by-layer, Robot path vs. TypeScript path) and explains the two deliberate adaptations — dropping the `resource/config/{driven,schema}` aggregator pair (a workaround for Robot's flat global namespace that TypeScript's module imports don't need) and using a union type for the dispatch key instead of a free string. For the general principle of adapting LKDF to a different tool, see `agent/ARCHITECTURE.md` §5 rather than re-deriving it here.
+The responsibilities correspond to those in the Robot Framework version: POM encapsulates technical interaction, FLOW orchestrates and owns functional validations, SCENARIO composes the journey and forwards data, and TEST declares the case and supplies its inputs. The implementation details and interfaces differ; portability preserves responsibilities, not identical syntax or code: `.resource` files become `.ts` modules, `Resource` imports become ES `import`s, and Robot's free-form `${meuHTTP}` string becomes a compile-checked `GetCepByCodeScenario` union type. The ViaCEP Playwright example's own README documents this mapping in a table (layer-by-layer, Robot path vs. TypeScript path) and explains the two deliberate adaptations — dropping the `resource/config/{driven,schema}` aggregator pair (a workaround for Robot's flat global namespace that TypeScript's module imports don't need) and using a union type for the dispatch key instead of a free string. For the general principle of adapting LKDF to a different tool, see `agent/ARCHITECTURE.md` §5 rather than re-deriving it here.

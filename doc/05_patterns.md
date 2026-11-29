@@ -4,7 +4,7 @@
 
 ## Common session/auth resource
 
-Every example keeps exactly one `pom/common/*.resource` file holding session bootstrap for that API. `petstore_api_v_2`'s is `exemples/exemple_robot_framework/petstore_api_v_2/src/pom/common/petstore_v2_common.resource`:
+Robot Framework examples in this repository use a `pom/common/*.resource` file for shared session/bootstrap concerns. This is an observed pattern, not a requirement that every LKDF implementation must contain exactly one such file; resource organization and lifecycle depend on the tool and project. `petstore_api_v_2`'s is `exemples/exemple_robot_framework/petstore_api_v_2/src/pom/common/petstore_v2_common.resource`:
 
 ```robotframework
 *** Keywords ***
@@ -13,7 +13,7 @@ Get Petstore V2 Session
     Create Session    petstore_v2_session    ${HOST_URL}    verify=False
 ```
 
-Every POM keyword calls this one keyword to obtain its session rather than hardcoding `Create Session` itself. Where an API requires an auth header, the same file is where a header-builder keyword belongs — none of the four public examples need one, since Petstore v2/v3.1 and ViaCEP are unauthenticated for the operations covered here. The rule (see "Auth via environment variable" below) still applies the moment one is needed: credentials are never hardcoded, only read from environment.
+Every POM keyword calls this one keyword to obtain its session rather than hardcoding `Create Session` itself. Where an API requires an auth header, the same file is where a header-builder keyword belongs — none of the four public examples need one, since Petstore v2/v3.1 and ViaCEP are unauthenticated for the operations covered here. When authentication is needed, credentials must not be hardcoded in versioned examples. The source should follow the target project's infrastructure and approved secrets/configuration mechanism; environment variables are one possible option, not a universal empty-default requirement.
 
 ## Shallow schema validation
 
@@ -31,7 +31,7 @@ Validate Object Schema
     Should Be Empty    ${errors}    msg=Schema validation failed: ${errors}
 ```
 
-It checks `required`, `types`, and `enums` at the **top level only** — it deliberately does not recurse into nested objects. A nested object (e.g. Petstore's `category` or `tags` fields on a pet) is domain data, not generic shape; a scenario that needs to assert something about it writes that assertion explicitly rather than hand-unrolling it into this generic validator. The same file carries siblings for the other response shapes Petstore actually returns (`Validate Array Schema`, `Validate Map Of Integers`, `Validate Non Empty String`) — same shallow philosophy.
+This validator checks `required`, `types`, and `enums` at the **top level only**. That depth is a choice made for these examples, not a general LKDF requirement. A project should validate nested structures when its functional criteria and data contracts require it. The same file carries siblings for the other response shapes Petstore actually returns (`Validate Array Schema`, `Validate Map Of Integers`, `Validate Non Empty String`) — same shallow philosophy.
 
 ## Dispatch by status code vs. by scenario name
 
@@ -57,11 +57,11 @@ Cep - Get By Code - By Scenario
     ...    ELSE    Fail    Scenario '${scenario}' is not supported for Get Cep By Code test scenario.
 ```
 
-The real HTTP status is still asserted *inside* each per-scenario keyword either way (`GET Get Cep By Code - Not Found` asserts `200`, `GET Get Cep By Code - Invalid Format` asserts `400`); only the *routing key* changed. `viacep`'s own README explains why: since "not found" isn't a distinct HTTP status on this API, a status-code dispatcher couldn't tell `found` from `not_found` apart. The rule: default to status-code dispatch, switch to scenario-name dispatch only when one status genuinely covers more than one business outcome.
+The real HTTP status is still asserted *inside* each per-scenario keyword either way (`GET Get Cep By Code - Not Found` asserts `200`, `GET Get Cep By Code - Invalid Format` asserts `400`); only the *routing key* changed. `viacep`'s own README explains why: since "not found" isn't a distinct HTTP status on this API, a status-code dispatcher couldn't tell `found` from `not_found` apart. The pattern shown here selects a dispatch key that can distinguish the outcomes defined by the API contract and the test case. HTTP status is suitable when it uniquely identifies the expected outcome; a scenario name or another explicit discriminator may be appropriate when the same status covers multiple business outcomes.
 
 ## Seed-data pattern
 
-`get_pet_by_id_flow.resource` (`petstore_api_v_2`) needs a real, currently-existing pet id, but the target server is a shared public demo instance whose data isn't under this repo's control — a hardcoded id could vanish at any time. Its `Seed A Pet For Lookup` keyword solves this by calling the Add Pet flow first:
+`get_pet_by_id_flow.resource` (`petstore_api_v_2`) needs a real, currently-existing pet id, but the target server is a shared public demo instance whose data isn't under this repo's control — a hardcoded id could vanish at any time. Its `Seed A Pet For Lookup` keyword solves this by invoking the Add Pet operation through FLOW first:
 
 ```robotframework
 Seed A Pet For Lookup
@@ -86,8 +86,8 @@ Resource    ../../schema/store/store_schema.resource
 Resource    ../../schema/user/user_schema.resource
 ```
 
-Every FLOW resource imports this one aggregator rather than reaching into individual schema/data files directly. This exists because Robot Framework resolves variables through a single flat global namespace — without one shared entry point, avoiding collisions across unrelated files gets unwieldy fast. The Playwright port of `viacep` (`exemples/exemple_playwright/viacep/README.md`) drops this pair entirely: TypeScript's ES modules import each symbol by name, so there's no flat-namespace risk to work around, and the aggregator becomes pure indirection with no payoff. **This is a tool-specific workaround, not a portable LKDF rule** — see `agent/ARCHITECTURE.md` §5 for the general caution against carrying a namespace workaround into a tool that doesn't have the underlying problem.
+Every FLOW resource imports this one aggregator rather than reaching into individual schema/data files directly. This aggregation is a Robot Framework-specific organization pattern for its resource/variable model; it is not a mandatory LKDF architectural component. The Playwright port of `viacep` (`exemples/exemple_playwright/viacep/README.md`) drops this pair entirely: TypeScript's ES modules import each symbol by name, so there's no flat-namespace risk to work around, and the aggregator becomes pure indirection with no payoff. **This is a tool-specific workaround, not a portable LKDF rule** — see `agent/ARCHITECTURE.md` §5 for the general caution against carrying a namespace workaround into a tool that doesn't have the underlying problem.
 
 ## Auth via environment variable
 
-None of this repo's four public examples require authentication, so none demonstrate this pattern in a committed file. The rule, per `AGENTS.md` §3 and `agent/ARCHITECTURE.md` §4, is stated here rather than invented against a public example that doesn't need it: a credential or token is always read from an environment variable with an empty default, never hardcoded in a `pom/common/` resource — so the suite is safe to commit/share and fails predictably (an auth error, not a leaked secret) when run without one configured.
+None of this repo's four public examples require authentication, so none demonstrate this pattern in a committed file. The general rule is to keep secrets out of version control and use the destination project's approved secrets/configuration mechanism. Environment variables, secret stores, CI-managed variables, or local configuration may be appropriate depending on the infrastructure. Examples should use synthetic values and must not prescribe an empty environment-variable default as a universal requirement.

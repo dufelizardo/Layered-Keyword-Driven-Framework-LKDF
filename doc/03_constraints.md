@@ -4,19 +4,19 @@ This page elaborates [`README.md`](../README.md) §4.1's "Four Absolute Structur
 
 ## The Four Absolute Structural Prohibitions, as built
 
-1. **No layer may import a higher layer.** Every `.resource` file's `*** Settings ***` section only ever adds `Resource` lines pointing *down* the stack — a SCENARIO resource imports its FLOW resource, a FLOW resource imports its POM resource and the schema/data-driven aggregators, and POM resources import only `pom/common/`. Grep any `test/` suite in this repo and you'll find it imports exactly one SCENARIO resource, never a FLOW or POM one directly.
+1. **Keep source-code dependencies within the approved layer boundaries.** In the Robot examples, resource imports point to the resources needed by the implementation; the observed import graph must be distinguished from the functional execution sequence (`TEST → SCENARIO → FLOW → POM`). The bottom-up implementation order is `POM → FLOW → SCENARIO → TEST`. Do not infer import rules solely from runtime call order; verify the actual imports and document any permitted composition or fixture mechanism.
 
-2. **SCENARIO never invokes POM directly.** Every SCENARIO keyword in this repo is one line: a call to a single FLOW dispatcher keyword and a `RETURN` of its result. E.g. `exemples/exemple_robot_framework/viacep/src/scenario/cep/get_cep_by_code/get_cep_by_code_scenario.resource`'s `CEP - GET BY CODE - GET` keyword does nothing but call `Cep - Get By Code - By Scenario` from the FLOW layer.
+2. **SCENARIO does not bypass FLOW to invoke POM directly.** SCENARIO composes the journey and forwards required data to FLOW. The example's one-line forwarding keywords are a concise implementation pattern, not a universal requirement that SCENARIO contain exactly one statement. E.g. `exemples/exemple_robot_framework/viacep/src/scenario/cep/get_cep_by_code/get_cep_by_code_scenario.resource`'s `CEP - GET BY CODE - GET` keyword does nothing but call `Cep - Get By Code - By Scenario` from the FLOW layer.
 
-3. **FLOW never touches the driver/HTTP client directly.** No `.resource` file under any example's `src/flow/` imports `RequestsLibrary` or issues a `GET/POST/PUT/DELETE On Session` call itself — that call only ever happens inside a POM resource, which FLOW then invokes by keyword name.
+3. **FLOW delegates technical interaction to POM.** In the current Robot examples, HTTP calls are encapsulated in POM resources. This is an implementation observation, not a restriction to RequestsLibrary: POM is responsible for technical interaction with the SUT, whether the implementation uses UI, API, database, or another supported mechanism.
 
-4. **TEST contains no control flow or assertions.** Every `US-0NN.robot` file in this repo is a flat list of `*** Test Cases ***`, each one calling its example's SCENARIO keyword with a `scenario=` value and whatever data the case needs — no `IF`, no `Should Be Equal`, nothing evaluated. If you ever see conditional logic in a test file here, it's a bug to fix, not a pattern to copy.
+4. **TEST does not contain functional decision logic or acceptance assertions.** TEST declares the case, selects/provides data, and invokes SCENARIO. Parameterization and data selection are allowed; the prohibition is against implementing business decisions, control-flow orchestration, or functional validations in TEST. Runner-level technical checks may exist when clearly distinguished from functional assertions.
 
 ## Enforcement reality check
 
 `README.md` §4.2 shows a Python `import-linter` (`.importlinter`) config as an illustration of one way to enforce this statically. **No example in this repository runs Python, and there is no `.importlinter` file anywhere in this repo.** Every Robot Framework and Playwright/TypeScript example here enforces the four prohibitions structurally (the folder layout and the `Resource`/`import` graph make the wrong dependency awkward to write) and by review against this page and `agent/ARCHITECTURE.md`, not by a CI static-analysis gate. If this repo ever adds one (an ESLint boundary rule for the Playwright examples, for instance), record it here — until then, don't assume it exists.
 
-## Constraint 5 (not in the README): layer keyword names must never collide
+## Constraint 5 (implementation constraint): avoid keyword-name collisions
 
 Discovered the hard way while extending this methodology to a new, non-public example, and generalized here because it will recur in any Robot Framework example: **Robot Framework resolves keyword names ignoring case and whitespace.** A POM keyword `GET Proxy Votings` and a SCENARIO keyword `Get Proxy Votings` normalize to the same name — the moment both resources are in scope (which they always are, since SCENARIO transitively imports POM through FLOW), Robot fails every test that calls it with *"Multiple keywords with name '...' found."*
 
@@ -29,6 +29,6 @@ Every public example in this repo already follows the fix — SCENARIO keyword n
 
 See `agent/ARCHITECTURE.md` §3 for the tool-agnostic version of this rule (it generalizes to "never let two layers' public names collide under your tool's own name-resolution rules," which matters even for tools that *are* case-sensitive, since whitespace/underscore normalization can still bite).
 
-## Constraint 6 (not in the README): scope negative cases to what's actually verifiable
+## Constraint 6 (test-design constraint): scope negative cases to what's verifiable
 
-Not a structural prohibition in the same sense as the four above, but enforced the same way (review against this page): a status code or outcome only becomes a test case in this repo when there's a real, data-triggerable, meaningfully differentiable input for it. `petstore_api_v_3_1/KNOWN_ISSUES.md` and every example's coverage table document *why* a given code was or wasn't implemented — an agent adding a new operation should do the same rather than guessing a case just to round out a set of status codes.
+These are complementary implementation constraints, not additional members of the four core structural prohibitions. Constraint 6 is a test-design guideline, reviewed against this page: a status code or outcome only becomes a test case in this repo when there's a real, data-triggerable, meaningfully differentiable input for it. `petstore_api_v_3_1/KNOWN_ISSUES.md` and every example's coverage table document *why* a given code was or wasn't implemented — an agent adding a new operation should do the same rather than guessing a case just to round out a set of status codes.

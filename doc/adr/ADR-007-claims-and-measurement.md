@@ -1,19 +1,19 @@
 # ADR-007 — Evidências para alegações de escalabilidade e confiabilidade
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Data:** 2026-11-24
 - **Decisores:** Mantenedor do LKDF
 - **Relacionado:** README.md, WHITEPAPER.md
 
 ## Contexto
 
-A documentação atribui ao LKDF garantias amplas, incluindo ausência de flakiness, crescimento de manutenção O(N), custo O(0) para novas variações e reduções quantitativas de esforço. Essas propriedades não decorrem automaticamente da separação em camadas. Flakiness e custo de manutenção dependem também de sincronização, ambiente, dados, concorrência, estabilidade do SUT, integrações, volume e frequência de mudanças.
+A documentação atribui ao LKDF garantias amplas, incluindo ausência de flakiness, crescimento de manutenção O(N), custo O(0) para novas variações e reduções quantitativas de esforço. Essas propriedades não decorrem automaticamente da separação em camadas. A arquitetura pode contribuir para isolamento, reutilização e diagnóstico, mas não garante eliminar flakiness. Flakiness e custo de manutenção dependem também de sincronização, ambiente, dados, concorrência, estabilidade do SUT, integrações, volume e frequência de mudanças.
 
 ## Decisão proposta
 
 1. Diferenciar **objetivos arquiteturais**, **hipóteses**, **resultados medidos** e **garantias comprovadas**.
 2. Não prometer eliminação de flakiness. Descrever a arquitetura como mecanismo que pode favorecer isolamento, reutilização, diagnóstico e redução de determinadas causas de instabilidade.
-3. Não atribuir complexidade assintótica O(N), O(1), O(0) ou O(N²) ao custo total de manutenção sem definir formalmente a variável de entrada, o modelo de custo, as premissas e evidências.
+3. Tratar expressões como O(N), O(1), O(0) ou O(N²) como hipóteses ou modelos conceituais, não como garantias de custo total, salvo quando houver variável de entrada, modelo formal, premissas e evidências.
 4. Substituir afirmações quantitativas por resultados empíricos somente quando houver método reproduzível, amostra, baseline, período, métricas e limitações documentados.
 5. Quando não houver dados, utilizar linguagem qualitativa e não absoluta: “busca reduzir”, “pode contribuir”, “foi projetado para”.
 6. Para comparações com abordagens tradicionais, explicitar que resultados dependem da implementação comparada e do contexto.

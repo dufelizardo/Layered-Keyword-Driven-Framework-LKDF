@@ -1,16 +1,17 @@
 # 08 — References
 
-An index of everything this repository points to, internal and external. See [`doc/01_overview.md`](01_overview.md) for how these sources relate to each other (the authority chain).
+An index of internal and external references. The foundational principles are described in the README; accepted ADRs record specific architectural decisions; AGENTS.md is the operational entry point; the `doc/` pages explain repository application; and examples demonstrate particular implementations. See [`doc/01_overview.md`](01_overview.md).
 
 ## Internal — architecture & governance
 
-- [`README.md`](../README.md) — the architectural law: the four layers, the Responsibility Assignment Matrix, the Four Absolute Structural Prohibitions.
+- [`README.md`](../README.md) — foundational principles: the four layers and their core responsibilities.
 - [`README-pt.md`](../README-pt.md) — Portuguese translation of the above.
 - [`WHITEPAPER.md`](../WHITEPAPER.md) — the deep rationale behind the architecture.
 - [`WHITEPAPER-pt.md`](../WHITEPAPER-pt.md) — Portuguese translation of the above.
-- [`AGENTS.md`](../AGENTS.md) — entry point and operating rules for AI coding agents in this repository.
-- [`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) — the portable, tool-level realization of the architecture rules.
-- [`agent/IMPLEMENTATION.md`](../agent/IMPLEMENTATION.md) — the portable, step-by-step implementation recipe.
+- [`doc/adr/`](adr/) — accepted architectural decisions and their rationale; decision status does not by itself prove implementation.
+- [`AGENTS.md`](../AGENTS.md) — operational entry point and operating rules for AI coding agents in this repository.
+- [`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) — guidance for applying the architecture in implementations.
+- [`agent/IMPLEMENTATION.md`](../agent/IMPLEMENTATION.md) — an implementation workflow that must be adapted to the target project.
 - [`doc/07_governance.md`](07_governance.md) — contribution and behavioral rules for this repository.
 
 ## Internal — this repository's own documentation
@@ -25,9 +26,9 @@ An index of everything this repository points to, internal and external. See [`d
 
 ## External — target APIs used by the public examples
 
-- **Swagger Petstore v2** — [`https://petstore.swagger.io/#/`](https://petstore.swagger.io/#/), spec at [`https://petstore.swagger.io/v2/swagger.json`](https://petstore.swagger.io/v2/swagger.json). Target of `petstore_api_v_2`.
-- **Swagger Petstore OpenAPI 3.1 reference** — [`https://petstore31.swagger.io/#/`](https://petstore31.swagger.io/#/), spec at [`https://petstore31.swagger.io/api/v31/openapi.json`](https://petstore31.swagger.io/api/v31/openapi.json). Target of `petstore_api_v_3_1`.
-- **ViaCEP** — [`https://viacep.com.br/`](https://viacep.com.br/). No published OpenAPI spec; the example's own README notes its schemas were derived from ViaCEP's documentation and confirmed live via `curl`. Target of both `viacep` examples (Robot Framework and Playwright).
+- **Swagger Petstore v2** — [`https://petstore.swagger.io/#/`](https://petstore.swagger.io/#/), spec at [`https://petstore.swagger.io/v2/swagger.json`](https://petstore.swagger.io/v2/swagger.json). External demonstration target of `petstore_api_v_2`, not a runtime dependency of LKDF itself.
+- **Swagger Petstore OpenAPI 3.1 reference** — [`https://petstore31.swagger.io/#/`](https://petstore31.swagger.io/#/), spec at [`https://petstore31.swagger.io/api/v31/openapi.json`](https://petstore31.swagger.io/api/v31/openapi.json). External demonstration target of `petstore_api_v_3_1`, not a runtime dependency of LKDF itself.
+- **ViaCEP** — [`https://viacep.com.br/`](https://viacep.com.br/). No published OpenAPI spec; the example's own README notes its schemas were derived from ViaCEP's documentation and confirmed live via `curl`. External demonstration target of both `viacep` examples (Robot Framework and Playwright), not a runtime dependency of LKDF itself.
 
 ## External — tooling
 
