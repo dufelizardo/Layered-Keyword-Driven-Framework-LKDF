@@ -2,7 +2,7 @@
 
 Este diretório registra decisões arquiteturais e orientações para implementação do **Layered Keyword-Driven Framework (LKDF)**.
 
-Os ADRs documentam decisões, contexto, alternativas, consequências e critérios de validação. Eles não comprovam que uma decisão já esteja implementada. A situação de cada decisão deve ser atualizada somente após inspeção do código e dos pipelines.
+Os ADRs documentam decisões, contexto, alternativas, consequências e critérios de validação. **Accepted** significa que a decisão foi aprovada para orientar a implementação; não significa que ela já esteja implementada. **Implemented** só deve ser usado após verificação do código, das configurações e dos pipelines relevantes.
 
 ## Convenções
 
@@ -18,14 +18,14 @@ Cada ADR deve conter contexto, decisão, consequências e critérios de conformi
 
 | ADR | Decisão | Situação |
 | --- | --- | --- |
-| [ADR-001](adr/ADR-001-layer-boundaries.md) | Responsabilidades e limites das quatro camadas | Proposed |
-| [ADR-002](adr/ADR-002-dependency-direction-and-abstractions.md) | Direção das dependências e uso de abstrações | Proposed |
-| [ADR-003](adr/ADR-003-assertion-ownership.md) | Responsabilidade pelas asserções | Proposed |
-| [ADR-004](adr/ADR-004-test-data-and-parameterization.md) | Dados de teste e parametrização | Proposed |
-| [ADR-005](adr/ADR-005-technical-adapters-and-pom-scope.md) | Escopo do POM e adaptadores técnicos | Proposed |
-| [ADR-006](adr/ADR-006-architecture-enforcement.md) | Verificação automatizada das regras arquiteturais | Proposed |
-| [ADR-007](adr/ADR-007-claims-and-measurement.md) | Evidências para alegações de escalabilidade e confiabilidade | Proposed |
+| [ADR-001](adr/ADR-001-layer-boundaries.md) | Responsabilidades e limites das quatro camadas | Accepted |
+| [ADR-002](adr/ADR-002-dependency-direction-and-abstractions.md) | Direção das dependências e uso de abstrações | Accepted |
+| [ADR-003](adr/ADR-003-assertion-ownership.md) | Responsabilidade pelas asserções | Accepted |
+| [ADR-004](adr/ADR-004-test-data-and-parameterization.md) | Dados de teste e parametrização | Accepted |
+| [ADR-005](adr/ADR-005-technical-adapters-and-pom-scope.md) | Escopo do POM e adaptadores técnicos | Accepted |
+| [ADR-006](adr/ADR-006-architecture-enforcement.md) | Verificação automatizada das regras arquiteturais | Accepted |
+| [ADR-007](adr/ADR-007-claims-and-measurement.md) | Evidências para alegações de escalabilidade e confiabilidade | Accepted |
 
 ## Observação sobre o estado atual
 
-Os ADRs foram elaborados a partir da revisão da documentação pública do LKDF. Antes de marcar qualquer decisão como **Implemented**, é necessário confrontá-la com a estrutura real do código, dependências, fixtures, configuração do runner e workflows de CI. Onde a implementação ainda não foi verificada, este diretório não presume sua existência.
+Os ADRs foram revisados e aprovados como decisões para orientar a implementação. A aprovação não certifica que todos os pontos já estejam implementados. Antes de marcar qualquer decisão como **Implemented**, confronte-a com o código, dependências, fixtures, configuração do runner e workflows de CI. Onde a implementação ainda não foi verificada, este diretório não presume sua existência.
