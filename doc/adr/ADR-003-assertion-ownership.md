@@ -1,6 +1,6 @@
 # ADR-003 — Responsabilidade pelas asserções
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Data:** 2026-11-24
 - **Decisores:** Mantenedor do LKDF
 - **Relacionado:** ADR-001
@@ -15,7 +15,7 @@ A documentação posiciona validações funcionais na camada FLOW e proíbe doma
 - **POM/Adapters** executam operações técnicas e, quando necessário, expõem estado técnico observado; não decidem se o comportamento atende ao requisito.
 - **SCENARIO** compõe as etapas e pode invocar operações de validação do FLOW na posição apropriada da jornada.
 - **TEST** declara o caso, fornece dados e delega a execução ao SCENARIO. Não deve duplicar regras de negócio em assertions locais.
-- Assertions de infraestrutura do runner (por exemplo, falha de setup, fixture indisponível ou processo encerrado incorretamente) podem existir fora de FLOW, desde que sejam claramente classificadas como verificações técnicas, não como critérios funcionais.
+- Verificações técnicas do runner (por exemplo, falha de setup, fixture indisponível ou processo encerrado incorretamente) podem existir fora de FLOW, desde que sejam claramente classificadas como verificações técnicas, não como critérios funcionais.
 
 As validações devem ser executadas por meio da camada responsável, sem chamadas avulsas de TEST diretamente para FLOW que contornem SCENARIO.
 
