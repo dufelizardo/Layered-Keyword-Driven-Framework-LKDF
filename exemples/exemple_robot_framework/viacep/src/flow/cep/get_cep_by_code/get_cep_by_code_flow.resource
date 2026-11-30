@@ -10,11 +10,8 @@ Resource    ../../../resource/config/schema/schema.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 GET Get Cep By Code - Found
-    [Arguments]    ${cep}=${EMPTY}
+    [Arguments]    ${cep}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${cep}' == '${EMPTY}'
-        ${cep}=    Set Variable    01001000
-    END
     ${response}=    Call GET Get Cep By Code    ${cep}
     Should Be Equal As Integers    ${response.status_code}    200
     Validate Object Schema    ${response.json()}    ${ADDRESS_SCHEMA}
@@ -24,11 +21,8 @@ GET Get Cep By Code - Found
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET Get Cep By Code - Not Found
-    [Arguments]    ${cep}=${EMPTY}
+    [Arguments]    ${cep}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${cep}' == '${EMPTY}'
-        ${cep}=    Set Variable    99999999
-    END
     ${response}=    Call GET Get Cep By Code    ${cep}
     Should Be Equal As Integers    ${response.status_code}    200
     Validate Object Schema    ${response.json()}    ${CEP_NOT_FOUND_SCHEMA}
@@ -38,11 +32,8 @@ GET Get Cep By Code - Not Found
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET Get Cep By Code - Invalid Format
-    [Arguments]    ${cep}=${EMPTY}
+    [Arguments]    ${cep}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${cep}' == '${EMPTY}'
-        ${cep}=    Set Variable    123
-    END
     ${response}=    Call GET Get Cep By Code    ${cep}
     Should Be Equal As Integers    ${response.status_code}    400
     # Note: the 400 response body is HTML, not JSON - no schema validation is attempted here on purpose.

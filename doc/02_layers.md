@@ -125,7 +125,7 @@ export async function cepGetByCode(
 ```typescript
 // TEST — tests/cep/US-025-get-cep-by-code.spec.ts
 test('CT-001: Found', async ({ viacepSession }) => {
-    await cepGetByCode(viacepSession, 'found');
+    await cepGetByCode(viacepSession, 'found', GET_CEP_BY_CODE_FOUND);
 });
 ```
 

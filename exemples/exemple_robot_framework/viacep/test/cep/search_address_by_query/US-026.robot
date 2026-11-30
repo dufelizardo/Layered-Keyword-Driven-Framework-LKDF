@@ -20,7 +20,11 @@ CT-001 - US-026: Validate GET Search Address By Query - Found
     [Documentation]    Test case to validate the search address endpoint with a valid UF/city/street combination.
     [Tags]    GET    SearchAddressByQuery    Found
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    CEP - SEARCH ADDRESS - GET    ${EMPTY}    ${EMPTY}    ${EMPTY}    found
+    CEP - SEARCH ADDRESS - GET
+    ...    ${search_address_found}[uf]
+    ...    ${search_address_found}[city]
+    ...    ${search_address_found}[street]
+    ...    found
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 

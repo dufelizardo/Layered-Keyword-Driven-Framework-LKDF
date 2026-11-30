@@ -10,17 +10,8 @@ Resource    ../../../resource/config/schema/schema.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 GET Search Address By Query - Found
-    [Arguments]    ${uf}=${EMPTY}    ${city}=${EMPTY}    ${street}=${EMPTY}
+    [Arguments]    ${uf}    ${city}    ${street}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${uf}' == '${EMPTY}'
-        ${uf}=    Set Variable    SP
-    END
-    IF    '${city}' == '${EMPTY}'
-        ${city}=    Set Variable    São Paulo
-    END
-    IF    '${street}' == '${EMPTY}'
-        ${street}=    Set Variable    Paulista
-    END
     ${response}=    Call GET Search Address By Query    ${uf}    ${city}    ${street}
     Should Be Equal As Integers    ${response.status_code}    200
     Validate Array Schema    ${response.json()}    ${ADDRESS_SCHEMA}
@@ -31,17 +22,8 @@ GET Search Address By Query - Found
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET Search Address By Query - No Results
-    [Arguments]    ${uf}=${EMPTY}    ${city}=${EMPTY}    ${street}=${EMPTY}
+    [Arguments]    ${uf}    ${city}    ${street}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${uf}' == '${EMPTY}'
-        ${uf}=    Set Variable    SP
-    END
-    IF    '${city}' == '${EMPTY}'
-        ${city}=    Set Variable    São Paulo
-    END
-    IF    '${street}' == '${EMPTY}'
-        ${street}=    Set Variable    RuaQueNaoExisteXyzabc
-    END
     ${response}=    Call GET Search Address By Query    ${uf}    ${city}    ${street}
     Should Be Equal As Integers    ${response.status_code}    200
     Validate Array Schema    ${response.json()}    ${ADDRESS_SCHEMA}
@@ -54,17 +36,8 @@ GET Search Address By Query - No Results
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET Search Address By Query - Invalid Format
-    [Arguments]    ${uf}=${EMPTY}    ${city}=${EMPTY}    ${street}=${EMPTY}
+    [Arguments]    ${uf}    ${city}    ${street}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${uf}' == '${EMPTY}'
-        ${uf}=    Set Variable    SP
-    END
-    IF    '${city}' == '${EMPTY}'
-        ${city}=    Set Variable    Sa
-    END
-    IF    '${street}' == '${EMPTY}'
-        ${street}=    Set Variable    Paulista
-    END
     ${response}=    Call GET Search Address By Query    ${uf}    ${city}    ${street}
     Should Be Equal As Integers    ${response.status_code}    400
     # Note: the 400 response body is HTML, not JSON - do not call response.json() here, it will raise

@@ -1,4 +1,5 @@
-import { expect, APIRequestContext, APIResponse } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { searchAddressByQuery } from '../../pom/cep/searchAddressByQuery.pom';
 import { validateArraySchema } from '../common/schemaValidation.flow';
 import { ADDRESS_SCHEMA } from '../../resource/schema/cep/cep.schema';
@@ -6,6 +7,10 @@ import { ADDRESS_SCHEMA } from '../../resource/schema/cep/cep.schema';
 // Like getCepByCode, "no results" is not a distinct HTTP status here - an invalid UF or a street
 // with no matches still returns 200, just with an empty array. The dispatcher below routes by a
 // scenario name (found/no_results/invalid_format) rather than by HTTP status code alone.
+//
+// Data (ADR-004): uf/city/street arrive from TEST through SCENARIO; FLOW has no default test values.
+// Technical context (README 4.1, prohibition 3): `session` is passed unchanged to POM, never operated here.
+// `import type` keeps that a compile-time dependency on Playwright's types; `expect` is a runtime dependency.
 export type SearchAddressScenario = 'found' | 'no_results' | 'invalid_format';
 
 async function callSearchAddressByQuery(
@@ -19,9 +24,9 @@ async function callSearchAddressByQuery(
 
 export async function searchAddressFound(
     session: APIRequestContext,
-    uf: string = 'SP',
-    city: string = 'São Paulo',
-    street: string = 'Paulista',
+    uf: string,
+    city: string,
+    street: string,
 ): Promise<APIResponse> {
     const response = await callSearchAddressByQuery(session, uf, city, street);
     expect(response.status()).toBe(200);
@@ -32,9 +37,9 @@ export async function searchAddressFound(
 
 export async function searchAddressNoResults(
     session: APIRequestContext,
-    uf: string = 'SP',
-    city: string = 'São Paulo',
-    street: string = 'RuaQueNaoExisteXyzabc',
+    uf: string,
+    city: string,
+    street: string,
 ): Promise<APIResponse> {
     const response = await callSearchAddressByQuery(session, uf, city, street);
     expect(response.status()).toBe(200);
@@ -47,9 +52,9 @@ export async function searchAddressNoResults(
 
 export async function searchAddressInvalidFormat(
     session: APIRequestContext,
-    uf: string = 'SP',
-    city: string = 'Sa',
-    street: string = 'Paulista',
+    uf: string,
+    city: string,
+    street: string,
 ): Promise<APIResponse> {
     const response = await callSearchAddressByQuery(session, uf, city, street);
     expect(response.status()).toBe(400);
@@ -61,9 +66,9 @@ export async function searchAddressInvalidFormat(
 export async function searchAddressByScenario(
     session: APIRequestContext,
     scenario: SearchAddressScenario,
-    uf?: string,
-    city?: string,
-    street?: string,
+    uf: string,
+    city: string,
+    street: string,
 ): Promise<APIResponse> {
     switch (scenario) {
         case 'found':

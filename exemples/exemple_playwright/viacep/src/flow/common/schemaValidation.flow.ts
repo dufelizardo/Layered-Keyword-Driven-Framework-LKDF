@@ -1,15 +1,11 @@
 import { expect } from '@playwright/test';
+import { FieldSchema } from '../../resource/schema/fieldSchema';
 
 /**
  * Shared, reusable response-schema validation, based on the ViaCEP documentation
  * (https://viacep.com.br/) and the actual response shapes confirmed against the live API.
  * Mirrors the same required/types checking logic used in the Robot Framework example.
  */
-export interface FieldSchema {
-    required: string[];
-    types: Record<string, 'string' | 'number' | 'boolean' | 'object'>;
-}
-
 export function validateObjectSchema(data: unknown, schema: FieldSchema): void {
     expect(
         typeof data === 'object' && data !== null && !Array.isArray(data),

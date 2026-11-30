@@ -1,6 +1,6 @@
 # 05 — Implementation Patterns (as used in this repository's public examples)
 
-[`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) §5 lists these patterns in portable, tool-agnostic form, for reuse in any project. This page is the repo-specific companion: it names the actual files in this repository's four public examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep` Robot Framework, `viacep` Playwright), quotes short excerpts, and notes which example demonstrates which pattern. It doesn't restate the architectural rules themselves — see [`README.md`](../README.md) and [`doc/03_constraints.md`](03_constraints.md) for those.
+[`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) §5 lists these patterns in portable, tool-agnostic form, for reuse in any project. This page is the repo-specific companion: it names the actual files in this repository's public examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep` Robot Framework, `viacep` Playwright, and the UI example `adopet_ui`), quotes short excerpts, and notes which example demonstrates which pattern. It doesn't restate the architectural rules themselves — see [`README.md`](../README.md) and [`doc/03_constraints.md`](03_constraints.md) for those.
 
 ## Common session/auth resource
 
@@ -13,7 +13,7 @@ Get Petstore V2 Session
     Create Session    petstore_v2_session    ${HOST_URL}    verify=False
 ```
 
-Every POM keyword calls this one keyword to obtain its session rather than hardcoding `Create Session` itself. Where an API requires an auth header, the same file is where a header-builder keyword belongs — none of the four public examples need one, since Petstore v2/v3.1 and ViaCEP are unauthenticated for the operations covered here. When authentication is needed, credentials must not be hardcoded in versioned examples. The source should follow the target project's infrastructure and approved secrets/configuration mechanism; environment variables are one possible option, not a universal empty-default requirement.
+In the Robot Framework API examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep`), every POM keyword calls this one keyword to obtain its session rather than hardcoding `Create Session` itself. The other examples provision their technical resource differently: the Playwright `viacep` example receives the `APIRequestContext` from a test fixture, and the UI example `adopet_ui` opens its browser through a documented `Suite Setup` (ADR-001); see their READMEs. Where an API requires an auth header, the same file is where a header-builder keyword belongs — none of the public examples need one, since Petstore v2/v3.1, ViaCEP, and the AdoPet landing page are unauthenticated for the operations covered here. When authentication is needed, credentials must not be hardcoded in versioned examples. The source should follow the target project's infrastructure and approved secrets/configuration mechanism; environment variables are one possible option, not a universal empty-default requirement.
 
 ## Shallow schema validation
 
@@ -118,7 +118,7 @@ Every FLOW resource imports this one aggregator rather than reaching into indivi
 
 ## Auth via environment variable
 
-None of this repo's four public examples require authentication, so none demonstrate this pattern in a committed file. The general rule is to keep secrets out of version control and use the destination project's approved secrets/configuration mechanism. Environment variables, secret stores, CI-managed variables, or local configuration may be appropriate depending on the infrastructure. Examples should use synthetic values and must not prescribe an empty environment-variable default as a universal requirement.
+None of this repo's public examples require authentication, so none demonstrate this pattern in a committed file. The general rule is to keep secrets out of version control and use the destination project's approved secrets/configuration mechanism. Environment variables, secret stores, CI-managed variables, or local configuration may be appropriate depending on the infrastructure. Examples should use synthetic values and must not prescribe an empty environment-variable default as a universal requirement.
 
 
 ## UI locator organization under POM

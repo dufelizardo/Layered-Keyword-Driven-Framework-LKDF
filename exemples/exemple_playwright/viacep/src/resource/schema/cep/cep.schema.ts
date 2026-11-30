@@ -1,4 +1,4 @@
-import { FieldSchema } from '../../../flow/common/schemaValidation.flow';
+import { FieldSchema } from '../fieldSchema';
 
 // Every field returned by ViaCEP is a string - including the "numeric-looking" ones (ddd, ibge,
 // siafi, gia) - confirmed directly against the live API, not just the docs.

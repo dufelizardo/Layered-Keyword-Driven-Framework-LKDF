@@ -1,14 +1,24 @@
 # 06 — Example Catalog
 
-This is an index, not a duplicate: each example carries its own `README.md` with full detail (coverage table, structure, how to run it, and — where applicable — a `KNOWN_ISSUES.md` of real discrepancies found against the live server). This page exists so an agent or a reader can find the right one quickly, per [`AGENTS.md`](../AGENTS.md) §1.4.
+This is an index, not a duplicate: each example carries its own `README.md` with full detail (coverage table, structure, how to run it, and — where applicable — a `KNOWN_ISSUES.md` of real discrepancies found against the live server). This page exists so an agent or a reader can find the right one quickly, per [`AGENTS.md`](../AGENTS.md) §1, item 5.
 
 Every example listed here is public and self-contained (no cross-example imports). Suite IDs such as `US-0NN` are conventions used by this repository's examples. They are not universal LKDF naming or numbering requirements. Within this repository, the examples currently follow the sequence shown below.
 
 ## Robot Framework
 
+### `adopet_ui` — [README](../exemples/exemple_robot_framework/adopet_ui/README.md)
+
+The repository's **UI** example: Robot Framework with the Browser library, targeting the public AdoPet demo front-end (`https://adopet-frontend-cypress.vercel.app/`). One story, `US-001` (access the landing page): the welcome content and links, plus the three navigation links and their exact destinations, all confirmed against the live page. It shows the UI side of the decisions:
+
+- SCENARIO composes multi-step Given/When/Then journeys (ADR-003).
+- FLOW owns every assertion and uses only the datasets TEST passes (ADR-004).
+- POM only acts and returns observed state.
+- LOCATORS lives inside the POM folder (ADR-008).
+- The browser is provisioned by a documented `Suite Setup` composition mechanism (ADR-001).
+
 ### `petstore_api_v_2` — [README](../exemples/exemple_robot_framework/petstore_api_v_2/README.md)
 
-The largest and first-built example, targeting the classic public **Swagger Petstore v2** demo server (`https://petstore.swagger.io/v2`). All 20 documented operations across `pet`, `store`, and `user`, one suite each (`US-003`–`US-022`). Established every convention later examples reuse: the `common/` session resource, the `resource/config/{driven,schema}` aggregator pair, the seed-data pattern for id-based lookups. Has a `KNOWN_ISSUES.md` and drafted (unfiled) GitHub issue writeups for real discrepancies found by testing live.
+The largest and first-built example, targeting the classic public **Swagger Petstore v2** demo server (`https://petstore.swagger.io/v2`). All 20 documented operations across `pet`, `store`, and `user`, one suite each (`US-003`–`US-022`). Established every convention later examples reuse: the `common/` session resource, the `resource/config/{driven,schema}` aggregator pair, the seed-data pattern for id-based lookups. In that pattern, supplying the seed data from TEST follows ADR-004; composing the precondition in SCENARIO rather than in the operation's FLOW is the subject of ADR-009, which is still Proposed, not accepted. See `doc/05_patterns.md`, "Seed-data pattern", for how the current implementation differs from both. Has a `KNOWN_ISSUES.md` and drafted (unfiled) GitHub issue writeups for real discrepancies found by testing live.
 
 ### `petstore_api_v_3_1` — [README](../exemples/exemple_robot_framework/petstore_api_v_3_1/README.md)
 
@@ -32,6 +42,7 @@ Two adaptations worth reading about in its README: it drops the Robot version's 
 
 | Range | Example |
 | --- | --- |
+| US-001 | `adopet_ui` (UI) |
 | US-002 | `petstore_api_v_3_1` (pre-dates this catalog, migrated in place) |
 | US-003–US-022 | `petstore_api_v_2` |
 | US-023–US-024 | `petstore_api_v_3_1` |

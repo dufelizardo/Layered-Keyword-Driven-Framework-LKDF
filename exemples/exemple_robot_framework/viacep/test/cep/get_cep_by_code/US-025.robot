@@ -20,7 +20,7 @@ CT-001 - US-025: Validate GET Get Cep By Code - Found
     [Documentation]    Test case to validate the GET cep by code endpoint with a valid, existing CEP.
     [Tags]    GET    GetCepByCode    Found
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    CEP - GET BY CODE - GET    ${EMPTY}    found
+    CEP - GET BY CODE - GET    ${get_cep_by_code_found}    found
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
