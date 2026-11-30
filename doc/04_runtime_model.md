@@ -39,9 +39,15 @@ SCENARIO receives and forwards the values required by FLOW. This example keeps t
 `exemples/exemple_robot_framework/petstore_api_v_2/src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource` is where the dataset stops being inert. The dispatcher keyword, `Pet - Get By Id - GET - By HTTP Status Code`, routes on `${meuHTTP}`:
 
 ```robotframework
-Run Keyword If    '${meuHTTP}' == '200'    GET Get Pet By Id - Status Code 200    ${meuPetId}
-...    ELSE IF    '${meuHTTP}' == '400'    GET Get Pet By Id - Status Code 400    ${meuPetId}
-...    ELSE IF    '${meuHTTP}' == '404'    GET Get Pet By Id - Status Code 404    ${meuPetId}
+IF    '${meuHTTP}' == '200'
+    GET Get Pet By Id - Status Code 200    ${meuPetId}
+ELSE IF    '${meuHTTP}' == '400'
+    GET Get Pet By Id - Status Code 400    ${meuPetId}
+ELSE IF    '${meuHTTP}' == '404'
+    GET Get Pet By Id - Status Code 404    ${meuPetId}
+ELSE
+    Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
+END
 ```
 
 and the per-scenario keyword it lands on, `GET Get Pet By Id - Status Code 200`, seeds a valid pet id if none was supplied, then, once the POM call returns, evaluates the result:

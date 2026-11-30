@@ -68,9 +68,14 @@ Store - Delete Order - DELETE - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuOrderId}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    DELETE Delete Order - Status Code 200    ${meuOrderId}
-    ...    ELSE IF    '${meuHTTP}' == '400'    DELETE Delete Order - Status Code 400    ${meuOrderId}
-    ...    ELSE IF    '${meuHTTP}' == '404'    DELETE Delete Order - Status Code 404    ${meuOrderId}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Delete Order test scenario.
+    IF    '${meuHTTP}' == '200'
+        DELETE Delete Order - Status Code 200    ${meuOrderId}
+    ELSE IF    '${meuHTTP}' == '400'
+        DELETE Delete Order - Status Code 400    ${meuOrderId}
+    ELSE IF    '${meuHTTP}' == '404'
+        DELETE Delete Order - Status Code 404    ${meuOrderId}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Delete Order test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

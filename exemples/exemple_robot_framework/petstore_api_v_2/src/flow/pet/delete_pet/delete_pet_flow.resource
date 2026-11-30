@@ -67,9 +67,14 @@ Pet - Delete - DELETE - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuPetId}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    DELETE Delete Pet - Status Code 200    ${meuPetId}
-    ...    ELSE IF    '${meuHTTP}' == '400'    DELETE Delete Pet - Status Code 400    ${meuPetId}
-    ...    ELSE IF    '${meuHTTP}' == '404'    DELETE Delete Pet - Status Code 404    ${meuPetId}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Delete Pet test scenario.
+    IF    '${meuHTTP}' == '200'
+        DELETE Delete Pet - Status Code 200    ${meuPetId}
+    ELSE IF    '${meuHTTP}' == '400'
+        DELETE Delete Pet - Status Code 400    ${meuPetId}
+    ELSE IF    '${meuHTTP}' == '404'
+        DELETE Delete Pet - Status Code 404    ${meuPetId}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Delete Pet test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

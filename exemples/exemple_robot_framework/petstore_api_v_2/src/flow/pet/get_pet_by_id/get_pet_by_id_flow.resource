@@ -70,9 +70,14 @@ Pet - Get By Id - GET - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuPetId}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    GET Get Pet By Id - Status Code 200    ${meuPetId}
-    ...    ELSE IF    '${meuHTTP}' == '400'    GET Get Pet By Id - Status Code 400    ${meuPetId}
-    ...    ELSE IF    '${meuHTTP}' == '404'    GET Get Pet By Id - Status Code 404    ${meuPetId}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
+    IF    '${meuHTTP}' == '200'
+        GET Get Pet By Id - Status Code 200    ${meuPetId}
+    ELSE IF    '${meuHTTP}' == '400'
+        GET Get Pet By Id - Status Code 400    ${meuPetId}
+    ELSE IF    '${meuHTTP}' == '404'
+        GET Get Pet By Id - Status Code 404    ${meuPetId}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

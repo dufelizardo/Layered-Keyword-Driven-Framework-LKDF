@@ -29,7 +29,10 @@ Store - Get Inventory - GET - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    GET Get Inventory - Status Code 200
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Get Inventory test scenario.
+    IF    '${meuHTTP}' == '200'
+        GET Get Inventory - Status Code 200
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Get Inventory test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

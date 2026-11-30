@@ -100,9 +100,14 @@ User - Update - PUT - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuUsername}    ${meuPayload}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    PUT Update User - Status Code 200    ${meuUsername}    ${meuPayload}
-    ...    ELSE IF    '${meuHTTP}' == '400'    PUT Update User - Status Code 400    ${meuUsername}    ${meuPayload}
-    ...    ELSE IF    '${meuHTTP}' == '404'    PUT Update User - Status Code 404    ${meuUsername}    ${meuPayload}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Update User test scenario.
+    IF    '${meuHTTP}' == '200'
+        PUT Update User - Status Code 200    ${meuUsername}    ${meuPayload}
+    ELSE IF    '${meuHTTP}' == '400'
+        PUT Update User - Status Code 400    ${meuUsername}    ${meuPayload}
+    ELSE IF    '${meuHTTP}' == '404'
+        PUT Update User - Status Code 404    ${meuUsername}    ${meuPayload}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Update User test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

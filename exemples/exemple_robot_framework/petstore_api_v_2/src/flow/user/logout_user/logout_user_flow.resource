@@ -27,7 +27,10 @@ User - Logout - GET - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    GET Logout User - Status Code 200
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Logout User test scenario.
+    IF    '${meuHTTP}' == '200'
+        GET Logout User - Status Code 200
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Logout User test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

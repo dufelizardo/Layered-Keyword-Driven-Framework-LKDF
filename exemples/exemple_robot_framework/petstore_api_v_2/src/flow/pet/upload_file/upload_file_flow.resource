@@ -45,7 +45,10 @@ Pet - Upload Image - POST - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuPetId}    ${meuMetadata}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    POST Upload Pet Image - Status Code 200    ${meuPetId}    ${meuMetadata}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Upload Pet Image test scenario.
+    IF    '${meuHTTP}' == '200'
+        POST Upload Pet Image - Status Code 200    ${meuPetId}    ${meuMetadata}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Upload Pet Image test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

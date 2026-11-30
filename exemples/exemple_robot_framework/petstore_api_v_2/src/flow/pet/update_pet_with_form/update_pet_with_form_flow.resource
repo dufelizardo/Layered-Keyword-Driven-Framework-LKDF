@@ -74,8 +74,12 @@ Pet - Update With Form - POST - By HTTP Status Code
     ...    HTTP status code.
     [Arguments]    ${meuPetId}    ${meuForm}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    POST Update Pet With Form - Status Code 200    ${meuPetId}    ${meuForm}
-    ...    ELSE IF    '${meuHTTP}' == '405'    POST Update Pet With Form - Status Code 405    ${meuPetId}    ${meuForm}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Update Pet With Form test scenario.
+    IF    '${meuHTTP}' == '200'
+        POST Update Pet With Form - Status Code 200    ${meuPetId}    ${meuForm}
+    ELSE IF    '${meuHTTP}' == '405'
+        POST Update Pet With Form - Status Code 405    ${meuPetId}    ${meuForm}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Update Pet With Form test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

@@ -62,9 +62,14 @@ Cep - Search Address - By Scenario
     ...    provided scenario name.
     [Arguments]    ${uf}    ${city}    ${street}    ${scenario}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${scenario}' == 'found'             GET Search Address By Query - Found    ${uf}    ${city}    ${street}
-    ...    ELSE IF    '${scenario}' == 'no_results'         GET Search Address By Query - No Results    ${uf}    ${city}    ${street}
-    ...    ELSE IF    '${scenario}' == 'invalid_format'     GET Search Address By Query - Invalid Format    ${uf}    ${city}    ${street}
-    ...    ELSE    Fail    Scenario '${scenario}' is not supported for Search Address By Query test scenario.
+    IF    '${scenario}' == 'found'
+        GET Search Address By Query - Found    ${uf}    ${city}    ${street}
+    ELSE IF    '${scenario}' == 'no_results'
+        GET Search Address By Query - No Results    ${uf}    ${city}    ${street}
+    ELSE IF    '${scenario}' == 'invalid_format'
+        GET Search Address By Query - Invalid Format    ${uf}    ${city}    ${street}
+    ELSE
+        Fail    Scenario '${scenario}' is not supported for Search Address By Query test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

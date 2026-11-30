@@ -40,10 +40,15 @@ The default in this repo is to dispatch on the literal HTTP status code. `petsto
 ```robotframework
 Pet - Get By Id - GET - By HTTP Status Code
     [Arguments]    ${meuPetId}    ${meuHTTP}
-    Run Keyword If    '${meuHTTP}' == '200'    GET Get Pet By Id - Status Code 200    ${meuPetId}
-    ...    ELSE IF    '${meuHTTP}' == '400'    GET Get Pet By Id - Status Code 400    ${meuPetId}
-    ...    ELSE IF    '${meuHTTP}' == '404'    GET Get Pet By Id - Status Code 404    ${meuPetId}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
+    IF    '${meuHTTP}' == '200'
+        GET Get Pet By Id - Status Code 200    ${meuPetId}
+    ELSE IF    '${meuHTTP}' == '400'
+        GET Get Pet By Id - Status Code 400    ${meuPetId}
+    ELSE IF    '${meuHTTP}' == '404'
+        GET Get Pet By Id - Status Code 404    ${meuPetId}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
+    END
 ```
 
 `viacep` cannot do this: both of its endpoints return `200` for a valid-but-unassigned/no-match lookup as well as for a real hit — only the response *body* differs. Its dispatcher, `Cep - Get By Code - By Scenario` in `exemples/exemple_robot_framework/viacep/src/flow/cep/get_cep_by_code/get_cep_by_code_flow.resource`, routes on a scenario-name string (`found` / `not_found` / `invalid_format`) instead:
@@ -51,10 +56,15 @@ Pet - Get By Id - GET - By HTTP Status Code
 ```robotframework
 Cep - Get By Code - By Scenario
     [Arguments]    ${cep}    ${scenario}
-    Run Keyword If    '${scenario}' == 'found'             GET Get Cep By Code - Found    ${cep}
-    ...    ELSE IF    '${scenario}' == 'not_found'          GET Get Cep By Code - Not Found    ${cep}
-    ...    ELSE IF    '${scenario}' == 'invalid_format'     GET Get Cep By Code - Invalid Format    ${cep}
-    ...    ELSE    Fail    Scenario '${scenario}' is not supported for Get Cep By Code test scenario.
+    IF    '${scenario}' == 'found'
+        GET Get Cep By Code - Found    ${cep}
+    ELSE IF    '${scenario}' == 'not_found'
+        GET Get Cep By Code - Not Found    ${cep}
+    ELSE IF    '${scenario}' == 'invalid_format'
+        GET Get Cep By Code - Invalid Format    ${cep}
+    ELSE
+        Fail    Scenario '${scenario}' is not supported for Get Cep By Code test scenario.
+    END
 ```
 
 The real HTTP status is still asserted *inside* each per-scenario keyword either way (`GET Get Cep By Code - Not Found` asserts `200`, `GET Get Cep By Code - Invalid Format` asserts `400`); only the *routing key* changed. `viacep`'s own README explains why: since "not found" isn't a distinct HTTP status on this API, a status-code dispatcher couldn't tell `found` from `not_found` apart. The pattern shown here selects a dispatch key that can distinguish the outcomes defined by the API contract and the test case. HTTP status is suitable when it uniquely identifies the expected outcome; a scenario name or another explicit discriminator may be appropriate when the same status covers multiple business outcomes.

@@ -57,9 +57,14 @@ Cep - Get By Code - By Scenario
     ...    scenario name.
     [Arguments]    ${cep}    ${scenario}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${scenario}' == 'found'             GET Get Cep By Code - Found    ${cep}
-    ...    ELSE IF    '${scenario}' == 'not_found'          GET Get Cep By Code - Not Found    ${cep}
-    ...    ELSE IF    '${scenario}' == 'invalid_format'     GET Get Cep By Code - Invalid Format    ${cep}
-    ...    ELSE    Fail    Scenario '${scenario}' is not supported for Get Cep By Code test scenario.
+    IF    '${scenario}' == 'found'
+        GET Get Cep By Code - Found    ${cep}
+    ELSE IF    '${scenario}' == 'not_found'
+        GET Get Cep By Code - Not Found    ${cep}
+    ELSE IF    '${scenario}' == 'invalid_format'
+        GET Get Cep By Code - Invalid Format    ${cep}
+    ELSE
+        Fail    Scenario '${scenario}' is not supported for Get Cep By Code test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

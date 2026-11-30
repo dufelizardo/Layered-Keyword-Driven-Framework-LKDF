@@ -76,9 +76,14 @@ User - Get By Name - GET - By HTTP Status Code
     ...    HTTP status code.
     [Arguments]    ${meuUsername}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    GET Get User By Name - Status Code 200    ${meuUsername}
-    ...    ELSE IF    '${meuHTTP}' == '400'    GET Get User By Name - Status Code 400    ${meuUsername}
-    ...    ELSE IF    '${meuHTTP}' == '404'    GET Get User By Name - Status Code 404    ${meuUsername}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Get User By Name test scenario.
+    IF    '${meuHTTP}' == '200'
+        GET Get User By Name - Status Code 200    ${meuUsername}
+    ELSE IF    '${meuHTTP}' == '400'
+        GET Get User By Name - Status Code 400    ${meuUsername}
+    ELSE IF    '${meuHTTP}' == '404'
+        GET Get User By Name - Status Code 404    ${meuUsername}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Get User By Name test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

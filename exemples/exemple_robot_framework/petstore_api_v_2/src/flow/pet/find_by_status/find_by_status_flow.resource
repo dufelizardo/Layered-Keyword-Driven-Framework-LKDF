@@ -59,8 +59,12 @@ Pet - Find By Status - GET - By HTTP Status Code
     ...    HTTP status code.
     [Arguments]    ${meuStatus}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    GET Find Pets By Status - Status Code 200    ${meuStatus}
-    ...    ELSE IF    '${meuHTTP}' == '400'    GET Find Pets By Status - Status Code 400    ${meuStatus}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Find Pets By Status test scenario.
+    IF    '${meuHTTP}' == '200'
+        GET Find Pets By Status - Status Code 200    ${meuStatus}
+    ELSE IF    '${meuHTTP}' == '400'
+        GET Find Pets By Status - Status Code 400    ${meuStatus}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Find Pets By Status test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

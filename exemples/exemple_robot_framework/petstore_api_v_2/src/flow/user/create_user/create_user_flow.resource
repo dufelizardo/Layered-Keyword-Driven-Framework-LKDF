@@ -54,7 +54,10 @@ User - Create - POST - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuUser}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    POST Create User - Status Code 200    ${meuUser}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Create User test scenario.
+    IF    '${meuHTTP}' == '200'
+        POST Create User - Status Code 200    ${meuUser}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Create User test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

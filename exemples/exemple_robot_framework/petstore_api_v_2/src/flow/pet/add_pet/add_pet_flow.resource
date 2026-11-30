@@ -76,8 +76,12 @@ Pet - Add - POST - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuPet}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    POST Add Pet - Status Code 200    ${meuPet}
-    ...    ELSE IF    '${meuHTTP}' == '405'    POST Add Pet - Status Code 405    ${meuPet}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Add Pet test scenario.
+    IF    '${meuHTTP}' == '200'
+        POST Add Pet - Status Code 200    ${meuPet}
+    ELSE IF    '${meuHTTP}' == '405'
+        POST Add Pet - Status Code 405    ${meuPet}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Add Pet test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
