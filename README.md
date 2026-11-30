@@ -1,11 +1,7 @@
 # Layered Keyword-Driven Framework (LKDF)
 
-[![Architecture Style: Clean](https://img.shields.io/badge/Architecture-Clean%20%2F%20Layered-blue.svg)](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
-[![QA Level: Enterprise](https://img.shields.io/badge/QA%20Level-Enterprise%20Ready-orange.svg)]()
+[![Architecture Style: Layered](https://img.shields.io/badge/Architecture-Layered-blue.svg)](doc/adr/ADR-002-dependency-direction-and-abstractions.md)
 [![Domain](https://img.shields.io/badge/Domain-Test%20Automation%20Architecture-purple.svg)]()
-[![Level](https://img.shields.io/badge/Maturity-Enterprise%20Grade-orange.svg)]()
-[![Style](https://img.shields.io/badge/Design-DDD%20%2F%20Clean%20Architecture-4CAF50.svg)]()
-[![Python](https://img.shields.io/badge/Python-3.10%2B-yellow.svg)]()
 [![Framework](https://img.shields.io/badge/Framework-LKDF-black.svg)]()
 [![Tests](https://img.shields.io/badge/Test%20Model-Data%20Driven%20%2F%20Keyword%20Driven-blueviolet.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -15,52 +11,66 @@
 ## Repository Activity
 
 [![Visitors](https://visitor-badge.laobi.icu/badge?page_id=LKDF.framework)]()
-[![GitHub stars](https://img.shields.io/github/stars/your-org/LKDF?style=social)]()
-[![GitHub forks](https://img.shields.io/github/forks/your-org/LKDF?style=social)]()
-[![GitHub watchers](https://img.shields.io/github/watchers/your-org/LKDF?style=social)]()
+[![GitHub stars](https://img.shields.io/github/stars/dufelizardo/Layered-Keyword-Driven-Framework-LKDF?style=social)](https://github.com/dufelizardo/Layered-Keyword-Driven-Framework-LKDF)
+[![GitHub forks](https://img.shields.io/github/forks/dufelizardo/Layered-Keyword-Driven-Framework-LKDF?style=social)](https://github.com/dufelizardo/Layered-Keyword-Driven-Framework-LKDF)
+[![GitHub watchers](https://img.shields.io/github/watchers/dufelizardo/Layered-Keyword-Driven-Framework-LKDF?style=social)](https://github.com/dufelizardo/Layered-Keyword-Driven-Framework-LKDF)
 
-The **Layered Keyword-Driven Framework (LKDF)** is an enterprise-grade reference architecture for test automation designed to overcome the maintenance crises and uncontrolled code bloat common in large-scale test suites.
+The **Layered Keyword-Driven Framework (LKDF)** is a reference architecture for test automation, designed to address the maintenance problems and uncontrolled code growth common in large test suites.
 
-By fusing classical **Clean Architecture** core tenets with the industry's most resilient testing patterns (**Page Object Model**, **Keyword-Driven**, and **Data-Driven Testing**), LKDF establishes a strict, physical separation of concerns across four decoupled, unidirectional layers. The ultimate payoff is a highly reliable test suite, entirely free of flakiness, featuring an asymptotically linear growth complexity of $O(N)$.
+LKDF combines established testing patterns (**Page Object Model**, **Keyword-Driven**, and **Data-Driven Testing**) with layered-architecture principles of separation of concerns. It organizes every automated check into four layers with distinct responsibilities and a downward-only dependency direction. The architecture is designed to reduce coupling, limit the impact of changes, and make maintenance more predictable. It does not by itself guarantee the absence of flaky tests or a specific maintenance-cost curve; see [ADR-007](doc/adr/ADR-007-claims-and-measurement.md).
+
+LKDF is a layered architecture with a downward dependency direction. It is inspired by Clean Architecture's separation of concerns, but it does not claim full conformance with the Clean Architecture Dependency Rule or Dependency Inversion; see [ADR-002](doc/adr/ADR-002-dependency-direction-and-abstractions.md).
 
 ---
 
 ## 1.0 Architectural Overview
 
-Unlike traditional, tightly coupled approaches where test data, business logic, and UI selectors share the same physical file, LKDF organizes the automation system into four concentric domains. 
+Unlike tightly coupled approaches where test data, business logic, and UI selectors share the same file, LKDF organizes the automation system into four layers: `TEST`, `SCENARIO`, `FLOW`, and `POM`.
 
-The structural backbone of the framework is governed by the **Strict Downward Unidirectional Dependency Rule**: code dependencies (`imports`, instantiations, and method calls) flow exclusively down the stack. No layer possesses runtime visibility or knowledge of higher levels, and bypassing intermediate layers is strictly forbidden.
+Three related but distinct concepts govern how the layers relate ([ADR-001](doc/adr/ADR-001-layer-boundaries.md)):
+
+* **Functional execution order:** `TEST → SCENARIO → FLOW → POM`. This is the runtime control flow of a test.
+* **Implementation order:** `POM → FLOW → SCENARIO → TEST`. Each layer is built on top of the one below it.
+* **Source-code dependencies (imports):** a layer may depend only on the layers below it, within the boundaries defined in §2.0. Runtime call order alone does not define the import rules; the actual imports must be checked in the code.
+
+No layer may bypass an intermediate layer. Composition and infrastructure mechanisms such as runner fixtures or dependency injection may provision technical resources (for example, a browser or HTTP session), provided they are documented and do not bypass the functional responsibilities of the layers.
+
+The diagram below shows the **functional execution order**:
 
 ```mermaid
 graph TD
     Runner_Engine[Test Runner Engine]
 
-    subgraph Test_Runner_Container [LKDF Framework Subsystems]
-        
-        subgraph C1 [Layer 1: TEST LAYER]
-            D_Ingestion["Data Ingestion & Environment Config<br>(JSON/YAML Datasets & Fixtures)"]
+    subgraph Test_Runner_Container [LKDF Layers]
+
+        subgraph L1 [TEST LAYER]
+            D_Ingestion["Test Declaration & Data Selection<br>(Datasets, Parameters & Configuration)"]
         end
 
-        subgraph C2 [Layer 2: SCENARIO LAYER]
-            S_Grammar["Structural Workflow Components<br>(Immutable Declarative Blueprints)"]
+        subgraph L2 [SCENARIO LAYER]
+            S_Grammar["Journey Composition<br>(Declarative Sequence of Keywords)"]
         end
 
-        subgraph C3 [Layer 3: FLOW LAYER]
-            B_Logic["Application Flow Engine<br>(Business Rules & Functional Assertions)"]
+        subgraph L3 [FLOW LAYER]
+            B_Logic["Functional Orchestration<br>(Business Decisions & Functional Assertions)"]
         end
 
-        subgraph C4 [Layer 4: POM LAYER]
-            UI_Adapter["Page Object Adapters<br>(UI Elements & Selectors)"]
-            API_Adapter["API Client Adapters<br>(HTTP Payloads & Protocols)"]
+        subgraph L4 [POM LAYER]
+            UI_Adapter["Page Objects<br>(UI Elements & Locators)"]
+            API_Adapter["API Clients<br>(HTTP Payloads & Protocols)"]
         end
     end
 
-    %% Unidirectional Control Flow (Top-Down)
-    Runner_Engine -->|Initialize & Inject State| D_Ingestion
-    D_Ingestion -->|Inject Datasets via Parameters| S_Grammar
-    S_Grammar -->|Invoke Sequential Keywords| B_Logic
-    B_Logic -->|Orchestrate Technical Actions| UI_Adapter
-    B_Logic -->|Orchestrate Technical Actions| API_Adapter
+    SUT[(System Under Test<br>not an LKDF layer)]
+
+    %% Functional execution order (top-down)
+    Runner_Engine -->|Start Test| D_Ingestion
+    D_Ingestion -->|Pass Selected Data| S_Grammar
+    S_Grammar -->|Invoke Keywords| B_Logic
+    B_Logic -->|Delegate Technical Actions| UI_Adapter
+    B_Logic -->|Delegate Technical Actions| API_Adapter
+    UI_Adapter --> SUT
+    API_Adapter --> SUT
 
     style D_Ingestion fill:#228b22,stroke:#006400,color:#fff
     style S_Grammar fill:#b8860b,stroke:#8b6508,color:#fff
@@ -70,12 +80,26 @@ graph TD
 
 ```
 
+The **source-code dependencies** form a separate graph. In it, every arrow means *depends on (imports)*. It is not an execution order: for example, `FLOW → schema resources` means FLOW imports schema definitions, not that a schema runs after FLOW. It reflects the imports used by this repository's examples, where FLOW depends directly on concrete POM resources and modules (the option documented in ADR-002, item 4):
+
+```mermaid
+graph TD
+    TEST[TEST] -->|imports| SCENARIO[SCENARIO]
+    TEST -.->|imports test data| DATA[Data-driven resources]
+    SCENARIO -->|imports| FLOW[FLOW]
+    FLOW -->|imports| POM[POM]
+    FLOW -.->|imports schemas| SCHEMAS[Schema resources]
+    POM -->|imports| POM_COMMON["POM common<br>(sessions)"]
+    POM -->|imports| LOCATORS["LOCATORS<br>(UI only, subordinate to POM — ADR-008)"]
+    FIXTURE["Runner fixture<br>(documented composition mechanism:<br>provisions the session for the test)"] -.->|imports| POM_COMMON
+```
+
 ### The Layered Mental Model
 
-* **`TEST` = Variance:** The data provider. It manages and injects immutable dynamic datasets at runtime (*Data-Driven*). **Engineering cost for new test permutations: $O(0)$.**
-* **`SCENARIO` = Structure:** The grammatical blueprint. It maps out the chronological, declarative flow of the user journey using abstract keywords, completely stripped of logical routing or raw values.
-* **`FLOW` = Logic:** The automation brain. It evaluates business rules, handles algorithmic decisions, manages conditional switching, and executes functional domain assertions.
-* **`POM` = Technical Execution:** The infrastructure worker. It completely isolates the low-level mechanics of physically interacting with the System Under Test (SUT) across UI (DOM), API (REST/gRPC), or Database (SQL) protocols.
+* **`TEST` = Variance:** Declares the test case, selects or provides its data (*Data-Driven*), and starts execution through `SCENARIO`. Adding a data variation may require no code change, but it still has a cost: creating, reviewing, validating, and maintaining the data ([ADR-004](doc/adr/ADR-004-test-data-and-parameterization.md)).
+* **`SCENARIO` = Structure:** Composes the functional journey as a declarative sequence of keywords. It receives the selected data and forwards it to `FLOW`. It does not hardcode business values, make business decisions, or implement assertions itself.
+* **`FLOW` = Logic:** The functional core. It prepares and orchestrates operations with the data it receives, makes the business decisions the case requires, and owns and executes the functional assertions.
+* **`POM` = Technical Execution:** Encapsulates the technical interaction with the System Under Test (SUT) over UI, API, database, or other protocols. It may expose observed technical state, but it does not decide whether a behavior meets a requirement. The name *POM* is kept for this layer even though Page Object Model is a UI term. Specializations vary: Page/Component Objects for UI, API clients for APIs, technical access for databases ([ADR-005](doc/adr/ADR-005-technical-adapters-and-pom-scope.md)). In UI implementations, **LOCATORS** is a structure subordinate to POM, not a fifth layer: only POM consumes locator definitions ([ADR-008](doc/adr/ADR-008-locators-as-pom-substructure.md)).
 
 ---
 
@@ -85,24 +109,26 @@ To maintain design integrity during peer Code Reviews, every code change must ma
 
 | Layer | Single Responsibility | Admissible Change Trigger | Architectural Restrictions (Strictly Forbidden) |
 | --- | --- | --- | --- |
-| **TEST** | Parameterize test execution variants. | Appending data variations, new profiles, or environment keys. | Control flow statements (`if/else`), loops, business assertions, or technical selectors. |
-| **SCENARIO** | Orchestrate the macro-level user journey. | Modifications to the system's macro user experience workflows. | Hardcoded data, functional validation assertions, or exception handling. |
-| **FLOW** | Process domain logic and assertions. | Evolving business logic, calculations, or functional criteria. | UI selectors (XPath/CSS), raw URLs, or direct interaction with driver engines. |
-| **POM** | Abstract and isolate technical infrastructure. | UI layout refactoring, altered IDs, schema shifts, or API contract changes. | Cross-cutting business rules, corporate domain validations, or logical routing. |
+| **TEST** | Declare and parameterize test cases and their data variants. | Appending data variations, new profiles, or environment keys. | Functional decision logic, acceptance/business assertions, or technical selectors. Runner-level technical checks (e.g. a failed setup) are allowed when clearly identified as such ([ADR-003](doc/adr/ADR-003-assertion-ownership.md)). |
+| **SCENARIO** | Compose the macro-level functional journey. | Modifications to the system's macro user experience workflows. | Hardcoded business data, business decisions, assertions implemented in SCENARIO itself, exception handling that changes the functional outcome or bypasses FLOW, or direct calls to POM. SCENARIO may invoke FLOW validation keywords at the appropriate point of the journey. Normal error propagation and runner-level technical handling (e.g. setup/teardown) are not restricted. |
+| **FLOW** | Process domain logic and own functional assertions. | Evolving business logic, calculations, or functional criteria. | UI selectors (XPath/CSS), raw URLs, or direct interaction with driver engines or network/database clients. |
+| **POM** | Abstract and isolate technical infrastructure. | UI layout refactoring, altered IDs or locators, endpoint or protocol changes, or the technical side of API contract changes (request construction, transport). Schema changes also reach the schema resources and the `FLOW` modules that validate them (see §6.0). | Cross-cutting business rules, functional/acceptance assertions, domain validations, or logical routing based on business meaning. |
 
 ---
 
-## 3.0 Practical Implementation Example (Python)
+## 3.0 Illustrative Implementation Example (Python pseudocode)
 
-Below is an authentication system implementation displaying how data binds and flows through the four decoupled layers of the LKDF:
+> **Illustrative only.** This repository contains no Python implementation. The snippet below shows the shape of the four layers, but it is not an executable example from this repository. For runnable examples (Robot Framework and Playwright/TypeScript), see [`doc/06_exemples.md`](doc/06_exemples.md).
+
+Below is an authentication flow showing how data passes through the four layers:
 
 ### 1. POM Layer (`src/pom/login_page.py`)
 
 ```python
 class LoginPagePOM:
     """
-    Responsibility: Encapsulate infrastructure interactions and low-level selectors.
-    Constraints: Zero business logic, zero assertions. Pure technical execution.
+    Responsibility: Encapsulate technical interaction and low-level selectors.
+    Constraints: No business logic, no functional assertions. May expose observed technical state.
     """
     def __init__(self, driver):
         self.driver = driver
@@ -119,6 +145,9 @@ class LoginPagePOM:
     def trigger_authentication_click(self):
         self.driver.click(self.submit_button)
 
+    def get_current_url(self) -> str:
+        return self.driver.get_current_url()
+
 ```
 
 ### 2. Flow Layer (`src/flows/login_flow.py`)
@@ -126,16 +155,17 @@ class LoginPagePOM:
 ```python
 class LoginFlow:
     """
-    Responsibility: Orchestrate atomic POM actions to execute business workflows.
-    Constraints: Highly logical, completely agnostic of datasets, selectors, or drivers.
+    Responsibility: Orchestrate POM actions and own the functional assertions.
+    Constraints: No selectors, no direct driver access.
     """
     def __init__(self, login_pom: LoginPagePOM):
         self.login_pom = login_pom
 
-    def execute_authentication_flow(self, username: str, password: str):
+    def execute_authentication_flow(self, username: str, password: str, expected_url: str):
         self.login_pom.fill_username_field(username)
         self.login_pom.fill_password_field(password)
         self.login_pom.trigger_authentication_click()
+        assert self.login_pom.get_current_url() == expected_url
 
 ```
 
@@ -144,8 +174,8 @@ class LoginFlow:
 ```python
 class AuthenticationScenario:
     """
-    Responsibility: Define structural, immutable journey blueprints.
-    Constraints: Zero code logic, zero hardcoded values. Pass-through interface only.
+    Responsibility: Compose the functional journey and forward the selected data.
+    Constraints: No business decisions, no hardcoded business values, no assertions of its own.
     """
     def __init__(self, login_flow: LoginFlow):
         self.login_flow = login_flow
@@ -153,7 +183,8 @@ class AuthenticationScenario:
     def login_standard_flow(self, dataset: dict):
         self.login_flow.execute_authentication_flow(
             username=dataset["username_input"],
-            password=dataset["password_input"]
+            password=dataset["password_input"],
+            expected_url=dataset["expected_landing_url"],
         )
 
 ```
@@ -163,32 +194,31 @@ class AuthenticationScenario:
 ```python
 def test_successful_corporate_authentication(driver_instance):
     """
-    Responsibility: Seed execution with immutable states and trigger the top-down pipeline.
+    Responsibility: Declare the case, select its data, and start execution through SCENARIO.
     """
-    # Immutable Data Ingestion
+    # Dataset contract: username_input (str), password_input (str), expected_landing_url (str).
+    # Synthetic values only; never version real credentials (ADR-004).
     dataset_success = {
-        "username_input": "user.enterprise@company.com",
-        "password_input": "SecurePassword123!"
+        "username_input": "user.enterprise@example.com",
+        "password_input": "<synthetic-password>",
+        "expected_landing_url": "https://example.com/dashboard",
     }
-    
-    # Unidirectional top-down dependency resolution
+
+    # Composition point: in a real suite this usually lives in a runner fixture (ADR-001, ADR-002).
     pom_layer      = LoginPagePOM(driver_instance)
     flow_layer     = LoginFlow(pom_layer)
-    scenario_layer = AutenticacaoScenario(flow_layer)
-    
-    # Execution triggering
+    scenario_layer = AuthenticationScenario(flow_layer)
+
+    # Execution: the functional assertion runs inside FLOW, not here.
     scenario_layer.login_standard_flow(dataset_success)
-    
-    # Native test runner assertion for final state verification
-    assert driver_instance.get_current_url() == "[https://company.com/dashboard](https://company.com/dashboard)"
 
 ```
 
 ---
 
-## 4.0 Architectural Constraints & Enforcement Rules
+## 4.0 Architectural Constraints & Verification
 
-LKDF transcends standard boilerplate guidelines by acting as an **enforceable engineering framework** through automated static analysis guardrails. To defeat architectural erosion during high-pressure sprint cycles, the following structural constraints are absolute:
+LKDF's structural constraints are defined independently of any tool used to verify them ([ADR-006](doc/adr/ADR-006-architecture-enforcement.md)). The following constraints are absolute:
 
 ```text
        [ TEST ] ──────────────┐
@@ -206,21 +236,31 @@ LKDF transcends standard boilerplate guidelines by acting as an **enforceable en
 
 ### 4.1 The Four Absolute Structural Prohibitions:
 
-1. **No Layer May Import or Reference a Higher Layer:** Code coupling is strictly downward-linear (`TEST` $\rightarrow$ `SCENARIO` $\rightarrow$ `FLOW` $\rightarrow$ `POM`). Any reverse import or vertical coupling instantly triggers a static code failure.
-2. **The `SCENARIO` Layer is Strictly Forbidden from Invoking the `POM` Layer:** Scenarios handle high-level business grammar. Bypassing the logical orchestration of the `FLOW` layer to trigger low-level selectors directly breaks the system's encapsulation boundaries.
-3. **The `FLOW` Layer May Not Access Driver Elements or Low-Level Network Clients:** Flows compute business logic and functional assertions using abstract, strongly typed primitive variables. Direct browser engine access (Selenium/Playwright driver instances), raw HTTP requests, or raw database connections are a monopoly of the `POM` layer.
-4. **The `TEST` Layer May Not Contain Algorithmic Control Flow or Domain Assertions:** Test files serve exclusively as immutable data ingestion entry points (*Data Providers*). Conditional branching (`if/else`), data loops, and system state validations do not belong in this layer.
+1. **No Layer May Depend on a Higher Layer or Bypass an Intermediate One:** Dependencies point strictly downward (`TEST` $\rightarrow$ `SCENARIO` $\rightarrow$ `FLOW` $\rightarrow$ `POM`). Documented composition mechanisms such as runner fixtures may provision technical resources, but they must not bypass the functional responsibilities of the layers ([ADR-001](doc/adr/ADR-001-layer-boundaries.md)).
+2. **The `SCENARIO` Layer Is Strictly Forbidden from Invoking the `POM` Layer:** Scenarios compose the functional journey. Skipping the orchestration in `FLOW` to trigger technical actions directly breaks the encapsulation boundaries and can leave a response without functional validation.
+3. **The `FLOW` Layer May Not Operate Driver Engines or Low-Level Clients Directly:** Flows compute business logic and functional assertions, and they delegate technical interaction to `POM`. The boundary is between *passing* a technical context and *using* it:
+   * **Permitted — passing a context through:** when the adapter's implementation requires it, `FLOW` may receive a technical context (for example, a Playwright `APIRequestContext` or a browser/page handle) and pass it unchanged to `POM`. This must be documented in the example or project where it happens. Passing a context does **not** make `FLOW` independent of the tool: in a typed language, `FLOW` still references the tool's types (for example, Playwright's `APIRequestContext`), which is a compile-time dependency. This permission is a boundary on *operations*, not a claim of technological independence.
+   * **Forbidden — operating the context:** `FLOW` must not call operations on a driver, `Browser` library, `APIRequestContext`, HTTP client, or database connection itself (navigating, clicking, reading the URL, sending a request, running a query). Those operations belong exclusively to the `POM` layer, which exposes them to `FLOW` as POM keywords/functions.
+4. **The `TEST` Layer May Not Contain Functional Decision Logic or Acceptance Assertions:** Test files declare cases, select and provide data, and start execution through `SCENARIO`.
+   * **Permitted — parameterization and iteration over data:** a test may run once per data variant, for example through a data-driven template, a parameterized test, or a loop over a dataset, as long as each iteration only selects data and delegates to `SCENARIO`.
+   * **Forbidden — functional decisions and acceptance assertions:** deciding what the system should do or whether a result is correct (business decisions, journey-orchestration branching, functional/acceptance validations) belongs to `FLOW`, invoked through `SCENARIO` ([ADR-003](doc/adr/ADR-003-assertion-ownership.md), [ADR-004](doc/adr/ADR-004-test-data-and-parameterization.md)).
 
-### 4.2 Automated Guardrails (CI/CD Quality Gates)
+### 4.2 Verification of the Rules
 
-To guarantee strict rule conformity without manual overhead, the codebase runs static import verification via `import-linter`. Any commit or Pull Request that attempts to break layer isolation will fail the automated build step via the following `.importlinter` configuration file:
+Rules can be verified manually, automatically, or both, depending on the project's language, structure, and maturity. Automation is recommended when it gives a proportional benefit, but LKDF does not require it in order to be applied ([ADR-006](doc/adr/ADR-006-architecture-enforcement.md)).
+
+**Current state of this repository:** the rules are verified **by code review** against §2.0 and §4.1. No static dependency check or CI workflow is configured. The folder layout and the `Resource`/`import` graph make wrong dependencies awkward to write, but they do not block them automatically.
+
+When a project adopts automated verification, it should document the tool, version, configuration file, rules covered, command, and its actual CI integration.
+
+**Illustration of a possible enforcement strategy (optional / future, not configured in LKDF's CI):** for a Python implementation, a static dependency contract with `import-linter` could look like the snippet below. This repository has no Python code, no `.importlinter` file, and no CI workflow running it. The snippet shows one way a project *could* automate §4.1's first prohibition; it does not describe a check that runs today.
 
 ```ini
 [importlinter]
 root_package = src
 
 [contracts]
-name = LKDF Strict Layered Architecture
+name = LKDF Layered Architecture
 type = layers
 layers =
     src.tests
@@ -232,55 +272,67 @@ containers =
 
 ```
 
-*Executing `lint-imports` locally or on GitHub Actions blocks any code merge that deviates from this layered contract.*
-
 ---
 
 ## 5.0 Runtime Execution Model
 
-The internal runtime mechanics of LKDF split the execution lifecycle into two memory-isolated states: the **Data Binding Phase** and the **Impact Pipeline**.
+At runtime, a test moves through five stages. They describe responsibilities and do not prescribe runner-specific memory behavior.
 
 ```text
 +---------------------------------------------------------------------------------------+
-|  [1. Ingestion Phase]  ==>  [2. Passing Reference]  ==>  [3. Evaluation & Assertion]  |
-|       TEST LAYER                 SCENARIO LAYER                   FLOW LAYER          |
+|  [1. Declaration & Data]  ==>  [2. Journey Composition]  ==>  [3. Orchestration &    |
+|       TEST LAYER                    SCENARIO LAYER                 Validation] FLOW   |
 +---------------------------------------------------------------------------------------+
                                                                          │
                                                                          ▼
 +---------------------------------------------------------------------------------------+
-|  [5. Target Feedback]  <==    [4. UI / API Command]  <==    [Translation to Driver]   |
-|   SYSTEM UNDER TEST                 PROTOCOLS                       POM LAYER         |
+|  [5. SUT Response]  <==    [4. UI / API / DB Command]  <==    [Technical Interaction] |
+|   SYSTEM UNDER TEST               PROTOCOLS                          POM LAYER        |
 +---------------------------------------------------------------------------------------+
 
 ```
 
 ### 5.1 The 5-Stage Automation Lifecycle
 
-1. **Memory Allocation & Data Ingestion (`TEST` Phase):**
-The Test Runner allocates the raw data configuration (JSON, dictionaries, YAML) in memory. No automation mechanics are initialized; the dataset is isolated at the edge.
-2. **Structural Handshake (`SCENARIO` Phase):**
-The test triggers the corresponding user story in the `SCENARIO` layer, forwarding the dataset reference. The scenario serves as a clean pass-through engine, unpacking variables into parameters bound for the lower subsystems.
-3. **Algorithmic Evaluation & Assertion Prep (`FLOW` Phase):**
-The `FLOW` layer receives strongly typed parameters. The framework's core brain is engaged here—evaluating conditionals, setting up functional validation frameworks, and organizing the business assertions required for system verification.
-4. **Imperative Translation (`POM` Phase):**
-The `FLOW` invokes atomic methods on the `POM` layer. The page object converts these values into raw, imperatively executable commands (e.g., clicks, keys, raw payloads) expected by the driver subsystem.
-5. **Physical Subsystem Impact (SUT Impact):**
-The engine triggers downstream interactions with the real application environment (UI rendering, API gateway, databases). The system under test (SUT) updates its state, sending feedback back up through the pipeline for evaluation against the assertions prepared in Step 3.
+1. **Test declaration and data selection (`TEST`):** TEST declares the case, selects or provides the required dataset/configuration, and starts execution. The runtime and memory behavior depend on the test runner and are not prescribed by LKDF.
+2. **Journey composition (`SCENARIO`):** SCENARIO composes the functional journey, receives the selected data, and forwards the required values to FLOW. It does not make business decisions or own functional assertions.
+3. **Functional orchestration and validation (`FLOW`):** FLOW prepares and orchestrates the operation with the data it receives, makes the functional decisions required by the case, invokes POM operations, and evaluates functional/business criteria. FLOW does not merely prepare assertions; it owns and executes the applicable functional validations.
+4. **Technical interaction (`POM`):** POM encapsulates the technical interaction with the SUT, such as UI, API, database, or protocol-specific operations. For UI implementations, LOCATORS is an organizational structure subordinate to POM, not a fifth architectural layer. POM alone consumes LOCATORS; TEST, SCENARIO, and FLOW must not access locator definitions directly. LOCATORS is not required for non-UI implementations.
+5. **SUT response and result propagation:** The SUT is the external system affected by the interaction, not an additional LKDF layer. Technical results return through POM to FLOW for interpretation and functional validation; SCENARIO maintains journey composition, and TEST receives the runner's final outcome.
 
 ---
 
-## 6.0 Enterprise Value & ROI
+## 6.0 Intended Benefits (Design Goals)
 
-* **Centralized Maintenance Matrix:** Frontend refactorings and layout updates require isolated modifications *exclusively* inside the `POM` layer ($O(1)$ complexity). Business logic evolution requires code modifications *exclusively* in the `FLOW` layer.
-* **Asymptotically Linear Complexity:** Halts the traditional $O(N^2)$ exponential cost spike seen in script-heavy test repositories, flattening the long-term maintenance cost to a predictable, highly parallelizable $O(N)$ trend line.
-* **Massive Code Reuse Engine:** High-level logical keywords written in the `FLOW` subsystem function as interoperable, reusable Lego bricks, allowing dozens of different scenario files to reuse identical logic.
-* **Future-Proof Technology Safeguard:** The application's core business testing blueprint is entirely tool-agnostic. Migrating the core engine (e.g., from Selenium to Playwright) requires swapping code *only* within the `POM` layer, keeping the `TEST`, `SCENARIO`, and `FLOW` codebases entirely intact.
+The benefits below are **architectural objectives and hypotheses**, not measured guarantees. Their effect depends on the implementation, the SUT, the environment, the data, and how often things change. See [ADR-007](doc/adr/ADR-007-claims-and-measurement.md) for the evidence and metrics that would support them.
+
+* **Bounded impact of changes:** the layers are designed so that each kind of change has a known primary location, not a guarantee that it stays there:
+  * changes in technical interaction, protocol, or infrastructure (locators, endpoints, sessions, drivers) normally concentrate in `POM`;
+  * changes in functional rules or acceptance criteria normally concentrate in `FLOW`;
+  * changes in a response or data schema affect the schema resources **and** the `FLOW` modules that consume them (in this repository's examples, the `FLOW` modules that validate responses import schema definitions directly).
+* **More predictable growth:** separating data, structure, logic, and technical execution is intended to limit duplication as the suite grows. Any statement about asymptotic maintenance cost is a conceptual model, not a proven property.
+* **Reuse:** `FLOW` keywords are designed to be reused by many scenarios, so the same logic is not duplicated across test files.
+* **Portability of responsibilities across tools:** the four responsibilities stay recognizable when the automation tool changes. Implementations, interfaces, and imports may differ, and the change is not guaranteed to be limited to `POM`. The `viacep` example exists in both Robot Framework and Playwright to demonstrate this.
 
 ---
 
 ## 7.0 Technical Deep Dive
 
-For an exhaustive analysis covering the academic foundations (ISO 29148, ISO 25010), Big-O asymptotic cost evaluations, and complex multi-system workflow implementation guides, review the complete **[WHITEPAPER.md](https://www.google.com/search?q=WHITEPAPER.md)** document located in the root repository folder.
+For the architectural rationale, references to standards (ISO/IEC/IEEE 29148, ISO/IEC 25010), and the conceptual cost model, see **[WHITEPAPER.md](WHITEPAPER.md)**. Quantitative statements in the whitepaper should be read according to [ADR-007](doc/adr/ADR-007-claims-and-measurement.md): as hypotheses unless backed by documented evidence.
+
+---
+
+## 8.0 Documentation Map
+
+| Need | Source |
+| --- | --- |
+| Foundational principles and the four-layer model | This README |
+| Accepted architectural decisions and their rationale | [`doc/adr/`](doc/adr/) (index: [`doc/README.md`](doc/README.md)) |
+| Operating rules for AI coding agents | [`AGENTS.md`](AGENTS.md) and [`agent/`](agent/) |
+| How the principles appear in this repository | [`doc/01_overview.md`](doc/01_overview.md) … [`doc/08_references.md`](doc/08_references.md) |
+| Runnable examples | [`doc/06_exemples.md`](doc/06_exemples.md) |
+
+If two sources appear to conflict, identify the specific principle or decision involved and resolve it against the relevant README principle and the accepted ADR ([`doc/01_overview.md`](doc/01_overview.md)).
 
 ---
 

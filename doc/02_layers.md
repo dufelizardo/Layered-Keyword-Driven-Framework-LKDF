@@ -11,7 +11,7 @@ The four files are presented in functional execution order (`TEST → SCENARIO �
 
 ## POM
 
-From README §2.0's matrix: **Single Responsibility** — "Abstract and isolate technical infrastructure." **Admissible Change Trigger** — "UI layout refactoring, altered IDs, schema shifts, or API contract changes." **Architectural Restrictions** — "Cross-cutting business rules, corporate domain validations, or logical routing."
+From README §2.0's matrix: **Single Responsibility** — "Abstract and isolate technical infrastructure." **Admissible Change Trigger** — "UI layout refactoring, altered IDs or locators, endpoint or protocol changes, or the technical side of API contract changes (request construction, transport)." **Architectural Restrictions** — "Cross-cutting business rules, functional/acceptance assertions, domain validations, or logical routing based on business meaning."
 
 ```robotframework
 GET Get Pet By Id
@@ -34,7 +34,7 @@ Notice there is no `Should Be Equal` anywhere, only a raw call and `RETURN`. `ex
 
 ## FLOW
 
-**Single Responsibility** — "Process domain logic and assertions." **Admissible Change Trigger** — "Evolving business logic, calculations, or functional criteria." **Architectural Restrictions** — "UI selectors (XPath/CSS), raw URLs, or direct interaction with driver engines."
+**Single Responsibility** — "Process domain logic and own functional assertions." **Admissible Change Trigger** — "Evolving business logic, calculations, or functional criteria." **Architectural Restrictions** — "UI selectors (XPath/CSS), raw URLs, or direct interaction with driver engines or network/database clients."
 
 ```robotframework
 GET Get Pet By Id - Status Code 200
@@ -53,7 +53,7 @@ FLOW orchestrates the technical operations and owns the functional assertions an
 
 ## SCENARIO
 
-**Single Responsibility** — "Orchestrate the macro-level user journey." **Admissible Change Trigger** — "Modifications to the system's macro user experience workflows." **Architectural Restrictions** — "Hardcoded data, functional validation assertions, or exception handling."
+**Single Responsibility** — "Compose the macro-level functional journey." **Admissible Change Trigger** — "Modifications to the system's macro user experience workflows." **Architectural Restrictions** — "Hardcoded business data, business decisions, assertions implemented in SCENARIO itself, exception handling that changes the functional outcome or bypasses FLOW, or direct calls to POM."
 
 ```robotframework
 PET - GET BY ID - GET
@@ -66,7 +66,7 @@ SCENARIO composes the functional journey and forwards `${meuPetId}` and `${meuHT
 
 ## TEST
 
-**Single Responsibility** — "Parameterize test execution variants." **Admissible Change Trigger** — "Appending data variations, new profiles, or environment keys." **Architectural Restrictions** — "Control flow statements (`if/else`), loops, business assertions, or technical selectors."
+**Single Responsibility** — "Declare and parameterize test cases and their data variants." **Admissible Change Trigger** — "Appending data variations, new profiles, or environment keys." **Architectural Restrictions** — "Functional decision logic, acceptance/business assertions, or technical selectors."
 
 ```robotframework
 CT-001 - US-008: Validate GET Get Pet By Id - HTTP 200 OK
