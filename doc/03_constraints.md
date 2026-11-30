@@ -2,13 +2,15 @@
 
 This page elaborates [`README.md`](../README.md) §4.1's "Four Absolute Structural Prohibitions" with how they actually show up while building the examples in this repo, plus two constraints discovered in practice that the README doesn't cover. Nothing here overrides the README — it's the same rules, with the receipts. The portable, tool-agnostic version of this content lives in [`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) §2–3; this page is the "here's where we actually hit it" companion.
 
-## The Four Absolute Structural Prohibitions, as built
+## The Four Absolute Structural Prohibitions, as observed in this repository
+
+The rules themselves are stated in README §4.1; the items below record how this repository's examples realize them.
 
 1. **Keep source-code dependencies within the approved layer boundaries.** In the Robot examples, resource imports point to the resources needed by the implementation; the observed import graph must be distinguished from the functional execution sequence (`TEST → SCENARIO → FLOW → POM`). The bottom-up implementation order is `POM → FLOW → SCENARIO → TEST`. Do not infer import rules solely from runtime call order; verify the actual imports and document any permitted composition or fixture mechanism.
 
 2. **SCENARIO does not bypass FLOW to invoke POM directly.** SCENARIO composes the journey and forwards required data to FLOW. The example's one-line forwarding keywords are a concise implementation pattern, not a universal requirement that SCENARIO contain exactly one statement. E.g. `exemples/exemple_robot_framework/viacep/src/scenario/cep/get_cep_by_code/get_cep_by_code_scenario.resource`'s `CEP - GET BY CODE - GET` keyword does nothing but call `Cep - Get By Code - By Scenario` from the FLOW layer.
 
-3. **FLOW delegates technical interaction to POM.** In the current Robot examples, HTTP calls are encapsulated in POM resources. This is an implementation observation, not a restriction to RequestsLibrary: POM is responsible for technical interaction with the SUT, whether the implementation uses UI, API, database, or another supported mechanism.
+3. **FLOW delegates technical interaction to POM.** In the current Robot examples, HTTP calls are encapsulated in POM resources. This is an implementation observation, not a restriction to RequestsLibrary: POM is responsible for technical interaction with the SUT, whether the implementation uses UI, API, database, or another supported mechanism. README §4.1 draws the line between *passing* a technical context and *using* it: the Playwright example's FLOW receives an `APIRequestContext` and passes it unchanged to POM, but never calls an operation on it.
 
 4. **TEST does not contain functional decision logic or acceptance assertions.** TEST declares the case, selects/provides data, and invokes SCENARIO. Parameterization and data selection are allowed; the prohibition is against implementing business decisions, control-flow orchestration, or functional validations in TEST. Runner-level technical checks may exist when clearly distinguished from functional assertions.
 

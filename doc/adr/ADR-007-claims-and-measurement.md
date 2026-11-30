@@ -9,7 +9,7 @@
 
 A documentação atribui ao LKDF garantias amplas, incluindo ausência de flakiness, crescimento de manutenção O(N), custo O(0) para novas variações e reduções quantitativas de esforço. Essas propriedades não decorrem automaticamente da separação em camadas. A arquitetura pode contribuir para isolamento, reutilização e diagnóstico, mas não garante eliminar flakiness. Flakiness e custo de manutenção dependem também de sincronização, ambiente, dados, concorrência, estabilidade do SUT, integrações, volume e frequência de mudanças.
 
-## Decisão proposta
+## Decisão
 
 1. Diferenciar **objetivos arquiteturais**, **hipóteses**, **resultados medidos** e **garantias comprovadas**.
 2. Não prometer eliminação de flakiness. Descrever a arquitetura como mecanismo que pode favorecer isolamento, reutilização, diagnóstico e redução de determinadas causas de instabilidade.

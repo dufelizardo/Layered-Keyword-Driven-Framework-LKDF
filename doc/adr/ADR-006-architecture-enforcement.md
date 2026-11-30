@@ -9,7 +9,7 @@
 
 A documentação descreve regras estritas entre camadas e menciona ferramentas de verificação arquitetural e bloqueio de mudanças na CI. Uma regra arquitetural só é efetiva se estiver representada em configuração válida, executada automaticamente e integrada aos critérios de aprovação.
 
-## Decisão proposta
+## Decisão
 
 1. As regras arquiteturais devem ser descritas de forma independente da ferramenta usada para verificá-las.
 2. A verificação pode ser manual, automatizada ou combinada, conforme linguagem, estrutura e maturidade do projeto.

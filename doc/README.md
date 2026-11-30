@@ -26,6 +26,7 @@ Cada ADR deve conter contexto, decisão, consequências e critérios de conformi
 | [ADR-006](adr/ADR-006-architecture-enforcement.md) | Verificação automatizada das regras arquiteturais | Accepted |
 | [ADR-007](adr/ADR-007-claims-and-measurement.md) | Evidências para alegações de escalabilidade e confiabilidade | Accepted |
 | [ADR-008](adr/ADR-008-locators-as-pom-substructure.md) | LOCATORS como estrutura subordinada ao POM | Accepted |
+| [ADR-009](adr/ADR-009-cross-operation-composition-in-scenario.md) | Dependência entre FLOWs de operações distintas | Proposed |
 
 ## Observação sobre o estado atual
 

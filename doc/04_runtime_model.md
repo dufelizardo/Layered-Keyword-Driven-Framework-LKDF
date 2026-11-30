@@ -1,6 +1,6 @@
 # 04 — Runtime Execution Model, Traced Through Real Code
 
-[`README.md`](../README.md) §5.0 presents a five-stage runtime model. This page clarifies the responsibilities of those stages without prescribing runner-specific memory behavior:
+[`README.md`](../README.md) §5.0 presents a five-stage runtime model. The stages describe responsibilities and do not prescribe runner-specific memory behavior. Quoting README §5.1:
 
 > 1. **Test declaration and data selection (`TEST`):** TEST declares the case, selects or provides the required dataset/configuration, and starts execution. The runtime and memory behavior depend on the test runner and are not prescribed by LKDF.
 > 2. **Journey composition (`SCENARIO`):** SCENARIO composes the functional journey, receives the selected data, and forwards the required values to FLOW. It does not make business decisions or own functional assertions.
@@ -20,7 +20,9 @@ PET - GET BY ID - GET    ${EMPTY}    200
 
 At this point TEST selects/provides the values for the case. The exact storage and memory allocation are Robot Framework runner details, not an LKDF architectural guarantee. `${EMPTY}`, `200`, and the referenced variables are inputs; technical resources such as sessions and clients are managed separately from test datasets.
 
-## 2. Structural Handshake (SCENARIO phase)
+In the current example, TEST provides only `${EMPTY}` (no pet id) and `200`. The payload used to create the pet is generated inside FLOW: `Seed A Pet For Lookup` calls the `add_pet` FLOW, whose `Build Add Pet Payload` builds it. This is a divergence of the current implementation from ADR-004, under which TEST would provide that data as well.
+
+## 2. Journey Composition (SCENARIO phase)
 
 `exemples/exemple_robot_framework/petstore_api_v_2/src/scenario/pet/get_pet_by_id/get_pet_by_id_scenario.resource` receives that call as `${meuPetId}` and `${meuHTTP}`, and does exactly one thing with them:
 
@@ -30,9 +32,9 @@ PET - GET BY ID - GET
     Pet - Get By Id - GET - By HTTP Status Code    ${meuPetId}    ${meuHTTP}
 ```
 
-SCENARIO receives and forwards the values required by FLOW. This example keeps the keyword concise, but the architectural responsibility is journey composition and data forwarding—not a universal requirement for a pure pass-through implementation.
+SCENARIO receives and forwards the values required by FLOW. This example keeps the keyword concise, but the architectural responsibility is journey composition and data forwarding—not a universal requirement for a pure pass-through implementation. Under the target architecture proposed in ADR-009 (status Proposed, not yet accepted), a journey that needs a resource created by another operation would be composed here as well; the current `get_pet_by_id` SCENARIO does not do so — see §3.
 
-## 3. Algorithmic Evaluation & Assertion Prep (FLOW phase)
+## 3. Functional Orchestration & Validation (FLOW phase)
 
 `exemples/exemple_robot_framework/petstore_api_v_2/src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource` is where the dataset stops being inert. The dispatcher keyword, `Pet - Get By Id - GET - By HTTP Status Code`, routes on `${meuHTTP}`:
 
@@ -51,7 +53,9 @@ Validate Object Schema    ${response.json()}    ${PET_SCHEMA}
 
 FLOW is responsible for functional orchestration and the applicable functional assertions. Technical checks may expose status or transport information, but FLOW interprets the result against the case's functional criteria.
 
-## 4. Imperative Translation (POM phase)
+The seeding step above is the current implementation: when no id is supplied, this FLOW creates the pet itself by calling the `add_pet` FLOW. ADR-009 (status Proposed, not yet accepted) proposes moving that composition to SCENARIO, with this FLOW keyword receiving the pet id. That migration has not been carried out; it will be proposed and reviewed separately (see `doc/05_patterns.md`, "Seed-data pattern").
+
+## 4. Technical Interaction (POM phase)
 
 The FLOW keyword's `Call GET Get Pet By Id` forwards into `exemples/exemple_robot_framework/petstore_api_v_2/src/pom/pet/get_pet_by_id/get_pet_by_id_pom.resource`, whose `GET Get Pet By Id` keyword issues the actual command:
 
@@ -64,7 +68,7 @@ ${response}=    GET On Session
 
 `GET On Session` is the technical HTTP operation encapsulated by POM. POM may perform the technical work needed to execute and return the response, but it does not decide whether the response satisfies a functional requirement.
 
-## 5. Physical Subsystem Impact (SUT Impact)
+## 5. SUT Response & Result Propagation
 
 `GET On Session` actually leaves the process: it is a live HTTP call to `https://petstore.swagger.io/v2/pet/{petId}`, the real Swagger Petstore v2 demo server. The server's response—status code and JSON body—is the external SUT result. POM returns the technical response; FLOW interprets and validates it against functional criteria; SCENARIO maintains the journey composition; and the test runner reports the final outcome to TEST.
 

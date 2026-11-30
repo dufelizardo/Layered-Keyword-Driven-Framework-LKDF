@@ -18,7 +18,7 @@ Same pattern, migrated to target the real **OpenAPI 3.1** reference server (`htt
 
 Targets the public Brazilian postal-code lookup API ViaCEP (`https://viacep.com.br`), which has no published OpenAPI/Swagger spec — every schema here was derived from ViaCEP's docs and confirmed with `curl` against the live API. Two operations, `US-025` (get by CEP code) and `US-026` (search by address), 3 scenarios each. No `KNOWN_ISSUES.md` — nothing wrong was found.
 
-**Architecturally notable**: neither endpoint uses a distinct HTTP status for "not found" — both always return `200`, and only the response body differs (an `{"erro": "true"}` object, or an empty array). The FLOW dispatcher in this example therefore routes on a **scenario name** (`found` / `not_found` / `no_results` / `invalid_format`) instead of a raw status code — see `agent/ARCHITECTURE.md` §4 for this as a general pattern. The four layer responsibilities themselves are unchanged; only the dispatch key adapted to what this API actually does.
+**Architecturally notable**: neither endpoint uses a distinct HTTP status for "not found" — both always return `200`, and only the response body differs (an `{"erro": "true"}` object, or an empty array). The FLOW dispatcher in this example therefore routes on a **scenario name** (`found` / `not_found` / `no_results` / `invalid_format`) instead of a raw status code — see `agent/ARCHITECTURE.md` §5 for this as a general pattern. The four layer responsibilities themselves are unchanged; only the dispatch key adapted to what this API actually does.
 
 ## Playwright (TypeScript)
 

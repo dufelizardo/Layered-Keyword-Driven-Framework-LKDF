@@ -1,6 +1,6 @@
 # 05 — Implementation Patterns (as used in this repository's public examples)
 
-[`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) §4 lists these patterns in portable, tool-agnostic form, for reuse in any project. This page is the repo-specific companion: it names the actual files in this repository's four public examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep` Robot Framework, `viacep` Playwright), quotes short excerpts, and notes which example demonstrates which pattern. It doesn't restate the architectural rules themselves — see [`README.md`](../README.md) and [`doc/03_constraints.md`](03_constraints.md) for those.
+[`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) §5 lists these patterns in portable, tool-agnostic form, for reuse in any project. This page is the repo-specific companion: it names the actual files in this repository's four public examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep` Robot Framework, `viacep` Playwright), quotes short excerpts, and notes which example demonstrates which pattern. It doesn't restate the architectural rules themselves — see [`README.md`](../README.md) and [`doc/03_constraints.md`](03_constraints.md) for those.
 
 ## Common session/auth resource
 
@@ -61,7 +61,11 @@ The real HTTP status is still asserted *inside* each per-scenario keyword either
 
 ## Seed-data pattern
 
-`get_pet_by_id_flow.resource` (`petstore_api_v_2`) needs a real, currently-existing pet id, but the target server is a shared public demo instance whose data isn't under this repo's control — a hardcoded id could vanish at any time. Its `Seed A Pet For Lookup` keyword solves this by invoking the Add Pet operation through FLOW first:
+A case that reads, updates or deletes an existing resource needs a reference to it that is valid right now — an id, or another identifier such as a username. When the target is a shared server whose data isn't under the project's control (as with `petstore_api_v_2`'s public demo instance), a hardcoded reference could vanish at any time, so the case creates the resource first.
+
+### Current implementation (`petstore_api_v_2`)
+
+This is the code in the repository today: the read/update/delete FLOW creates its own precondition by calling the create-operation's FLOW. `get_pet_by_id_flow.resource` does it with:
 
 ```robotframework
 Seed A Pet For Lookup
@@ -70,7 +74,31 @@ Seed A Pet For Lookup
     RETURN    ${response.json()['id']}
 ```
 
-`GET Get Pet By Id - Status Code 200` calls this whenever no explicit `pet_id` is supplied, guaranteeing a valid id without relying on any value persisting on the shared server.
+which `GET Get Pet By Id - Status Code 200` calls whenever no explicit `pet_id` is supplied, guaranteeing a valid id without relying on any value persisting on the shared server. The same shape appears in eight FLOWs: `get_pet_by_id`, `delete_pet` and `update_pet_with_form` (calling `add_pet`); `get_order_by_id` and `delete_order` (calling `place_order`); `get_user_by_name`, `update_user` and `delete_user` (calling `create_user`).
+
+### Proposed target architecture (ADR-009 — status Proposed, not yet accepted)
+
+ADR-009, not yet accepted, proposes that SCENARIO compose the journey: it calls the create-operation's FLOW with the seed payload TEST provides, receives the created id, and forwards it to the read/update/delete FLOW. Each FLOW performs only its own operation and validations; the create-operation's FLOW validates that the creation succeeded before returning the id; SCENARIO forwards the data each step needs. If ADR-009 is accepted, the current shape above stops being the recommended one for new code. Illustrative target shape for `get_pet_by_id` — not in the repository; the names would be defined when the migration is proposed:
+
+```robotframework
+# get_pet_by_id_scenario.resource
+PET - GET BY ID - GET - EXISTING PET
+    [Arguments]    ${seed_payload}
+    ${pet_id}=    POST Add Pet - Create For Precondition    ${seed_payload}
+    GET Get Pet By Id - Status Code 200    ${pet_id}
+
+# add_pet_flow.resource
+POST Add Pet - Create For Precondition
+    [Arguments]    ${payload}
+    ${response}=    POST Add Pet - Status Code 200    ${payload}
+    RETURN    ${response.json()['id']}
+```
+
+The `${payload}` argument in this illustration assumes the seed data is provided by TEST (ADR-004). That is not the current implementation, where `POST Add Pet - Status Code 200` uses data of its own.
+
+### Migration (not carried out)
+
+Nothing in this subsection has been executed. If ADR-009, currently Proposed, is accepted, the eight FLOWs would be migrated in a change proposed and reviewed on its own: remove the create-operation import and the `Seed …` keyword from each FLOW, and have its per-scenario keyword receive the identifier (an id, or a username for the user operations); add one precondition keyword to each create-operation FLOW (`add_pet`, `place_order`, `create_user`); compose create → identifier → operation in each operation's SCENARIO; and adjust the TEST cases that need an existing resource accordingly, keeping their test case names. Until then, this section and the excerpts in `doc/02_layers.md` and `doc/04_runtime_model.md` record the current implementation as it is.
 
 ## The `resource/config/{driven,schema}` aggregator pair (Robot-only)
 
@@ -86,7 +114,7 @@ Resource    ../../schema/store/store_schema.resource
 Resource    ../../schema/user/user_schema.resource
 ```
 
-Every FLOW resource imports this one aggregator rather than reaching into individual schema/data files directly. This aggregation is a Robot Framework-specific organization pattern for its resource/variable model; it is not a mandatory LKDF architectural component. The Playwright port of `viacep` (`exemples/exemple_playwright/viacep/README.md`) drops this pair entirely: TypeScript's ES modules import each symbol by name, so there's no flat-namespace risk to work around, and the aggregator becomes pure indirection with no payoff. **This is a tool-specific workaround, not a portable LKDF rule** — see `agent/ARCHITECTURE.md` §5 for the general caution against carrying a namespace workaround into a tool that doesn't have the underlying problem.
+Every FLOW resource imports this one aggregator rather than reaching into individual schema/data files directly. This aggregation is a Robot Framework-specific organization pattern for its resource/variable model; it is not a mandatory LKDF architectural component. The Playwright port of `viacep` (`exemples/exemple_playwright/viacep/README.md`) drops this pair entirely: TypeScript's ES modules import each symbol by name, so there's no flat-namespace risk to work around, and the aggregator becomes pure indirection with no payoff. **This is a tool-specific workaround, not a portable LKDF rule** — see `agent/ARCHITECTURE.md` §6 for the general caution against carrying a namespace workaround into a tool that doesn't have the underlying problem.
 
 ## Auth via environment variable
 
