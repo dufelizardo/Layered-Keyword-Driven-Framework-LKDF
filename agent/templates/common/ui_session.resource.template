@@ -6,6 +6,8 @@ Library    SeleniumLibrary
     story's POM imports this file rather than opening the browser itself. Swap SeleniumLibrary for
     whatever UI driver library your project actually uses (Browser library, Playwright, etc.) — only
     the library/keyword names change, the responsibility (open/close the session, nothing else) doesn't.
+    With the Browser library, open the session with New Browser + New Page (or New Context + New Page)
+    instead of Open Browser; it has no Maximize Browser Window — set the viewport in New Context instead.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
 ${BASE_URL}    <<https://app.example.com>>

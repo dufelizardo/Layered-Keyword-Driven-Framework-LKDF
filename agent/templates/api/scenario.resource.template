@@ -1,18 +1,53 @@
 *** Settings ***
 Resource    ../../../flow/<<resource-group>>/<<operation>>/<<operation>>_flow.resource
+# VARIANT R only: the create-operation's FLOW, used by the "existing" journey to set up its precondition.
+Resource    ../../../flow/<<resource-group>>/<<create-operation>>/<<create-operation>>_flow.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
     SCENARIO TEMPLATE — API. Copy to src/scenario/<<resource-group>>/<<operation>>/<<operation>>_scenario.resource.
-    One keyword, one line, always. If you're tempted to add anything else here, it belongs in FLOW.
-    Name it so it CANNOT normalize to the same name as the POM keyword it eventually reaches
+    Keep the variant that matches the FLOW variant you kept (and delete the other one, plus the VARIANT R
+    import above if you kept VARIANT W).
+    SCENARIO composes the journey and forwards the data it receives:
+    - VARIANT W — a one-step journey: one forwarding call to the FLOW dispatcher (a concise pattern, not a rule).
+    - VARIANT R — two journeys. "Existing": call the create-operation's FLOW with the seed payload TEST provided,
+      receive the created id, then call the read FLOW with it. "By id": call the read FLOW dispatcher with the
+      id TEST provided (e.g. the unassigned id of not_found). Composing the journey is SCENARIO's job (ADR-001);
+      that the FLOWs it calls do not call each other follows the target proposed in ADR-009 (status Proposed).
+    No business decision, no POM call, no assertion of its own, no hardcoded business data: if you're
+    tempted to add any of those here, it belongs in FLOW (or, for data, in TEST).
+    Name each keyword so it CANNOT normalize to the same name as a POM keyword it eventually reaches
     (`agent/ARCHITECTURE.md` §3) — e.g. `<<RESOURCE>> - <<ACTION>>` here vs. `<<Verb>> <<Operation Name>>` in POM.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
-<<RESOURCE>> - <<ACTION>>
-    [Documentation]    Pure pass-through to the FLOW dispatcher. Zero logic.
-    [Arguments]    ${scenario}    ${<<id_param>>}=${EMPTY}
+# ── VARIANT W — write ──────────────────────────────────────────────────────────────────────────────────────────────
+<<RESOURCE>> - <<WRITE ACTION>>
+    [Documentation]    Composes the <<operation>> journey: forwards the scenario and its payload to the FLOW dispatcher.
+    [Arguments]    ${scenario}    ${<<case_data>>}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${response}=    <<Operation Name>> By Scenario    scenario=${scenario}    <<id_param>>=${<<id_param>>}
+    ${response}=    <<Write Operation Name>> By Scenario    scenario=${scenario}    <<case_data>>=${<<case_data>>}
+
+    RETURN    ${response}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+# ── VARIANT R — read by id ─────────────────────────────────────────────────────────────────────────────────────────
+<<RESOURCE>> - <<READ ACTION>> - EXISTING
+    [Documentation]    Journey: create the <<resource>> from the seed payload TEST provided, then read it by the
+    ...    id the create-operation's FLOW returned.
+    [Arguments]    ${seed_payload}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${<<id_param>>}=    POST <<Create Operation Name>> - Create For Precondition    ${seed_payload}
+    ${response}=    GET <<Read Operation Name>> - Success    ${<<id_param>>}
+
+    RETURN    ${response}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+<<RESOURCE>> - <<READ ACTION>>
+    [Documentation]    Journey: read by the id TEST provided (e.g. the unassigned id of the not_found case).
+    [Arguments]    ${scenario}    ${<<id_param>>}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${response}=    <<Read Operation Name>> By Scenario    scenario=${scenario}    <<id_param>>=${<<id_param>>}
 
     RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════

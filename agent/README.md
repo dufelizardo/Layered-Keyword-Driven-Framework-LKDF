@@ -9,7 +9,7 @@ From this repository, copy exactly two things into the target project's root:
 - `AGENTS.md`
 - `agent/` (the whole directory, including `agent/templates/`)
 
-Do **not** copy `README.md`, `WHITEPAPER.md`, or `doc/*.md` — those document this specific repository (its own history, example catalog, contribution rules), not the portable methodology. Everything the target project needs is already self-contained in the two items above.
+Do **not** copy `README.md`, `WHITEPAPER.md`, or `doc/*.md` — those document this specific repository (its own history, example catalog, contribution rules), not the portable methodology. Everything the target project needs to *operate* is already self-contained in the two items above. `agent/ARCHITECTURE.md` cites the LKDF reference repository's `README.md` and accepted ADRs (`doc/adr/`) as the source of its rules. If the target project needs to consult them, link to the reference repository rather than copying them, so they don't drift.
 
 If the target project already has an `AGENTS.md` with its own content, don't overwrite it — merge: keep the project's existing rules, and add a pointer to the copied `agent/ARCHITECTURE.md`/`agent/IMPLEMENTATION.md` for anything LKDF-specific.
 

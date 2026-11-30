@@ -2,20 +2,22 @@
 
 > **Portability note:** this file is written to be copied into any project, alongside `IMPLEMENTATION.md`, and still be usable on its own. It does not assume any specific repository's file layout exists. Where it needs a concrete example, it shows one inline rather than pointing at a path that might not exist wherever this file has been copied to.
 
-This file does not define new architecture. It restates the LKDF rules — as defined in this framework's `README.md` — in terms concrete enough for an AI agent to apply without inventing an implementation. If anything here ever conflicts with `README.md`, `README.md` wins.
+This file does not define new architecture. It restates the LKDF rules — the foundational principles in this framework's `README.md` and the accepted Architecture Decision Records (ADRs) of the LKDF reference repository (`doc/adr/`) — in terms concrete enough for an AI agent to apply without inventing an implementation. If anything here ever appears to conflict with them, resolve it against the relevant README principle and accepted ADR, and flag the inconsistency instead of silently picking a side.
 
 ## 1. The four layers
 
-LKDF organizes any automated check into four layers, with a **strict downward dependency**: `TEST → SCENARIO → FLOW → POM`. No layer may import, call, or know about a layer above it. Bypassing an intermediate layer (e.g. TEST calling FLOW directly, or SCENARIO calling POM directly) is not a style violation — it is an architectural failure.
+LKDF organizes any automated check into four layers, with a **strict downward dependency**: `TEST → SCENARIO → FLOW → POM` is the functional execution order, and you implement bottom-up (`POM → FLOW → SCENARIO → TEST`). No layer may import, call, or know about a layer above it. Bypassing an intermediate layer (e.g. TEST calling FLOW directly, or SCENARIO calling POM directly) is not a style violation — it is an architectural failure. Composition mechanisms such as runner fixtures or a Robot `Suite Setup` may provision technical resources (a browser or HTTP session) when they are documented and do not bypass the functional responsibilities of the layers (ADR-001).
 
 | Layer | Single responsibility | You add code here when... | Never put this here |
 | --- | --- | --- | --- |
-| **TEST** | Parameterize test execution variants. | ...appending a data variation, a new profile, or an environment key. | `if/else`, loops, business assertions, technical selectors. |
-| **SCENARIO** | Orchestrate the macro-level user journey. | ...the macro user/business workflow itself changes. | Hardcoded data, functional validation assertions, exception handling. |
-| **FLOW** | Process domain logic and assertions. | ...business logic, calculations, or functional criteria evolve. | UI selectors, raw URLs, direct driver/HTTP-client access. |
-| **POM** | Abstract and isolate technical infrastructure. | ...a UI layout, element id, DB schema, or API contract changes. | Cross-cutting business rules, domain validation, logical routing/branching on business meaning. |
+| **TEST** | Declare cases and select/provide their data. | ...appending a data variation, a new profile, or an environment key. | Functional decision logic, acceptance/business assertions, technical selectors. |
+| **SCENARIO** | Compose the macro-level functional journey and forward the data it receives. | ...the macro user/business workflow itself changes. | Hardcoded business data, business decisions, assertions of its own, exception handling that changes the functional outcome or bypasses FLOW, direct POM calls. (Normal error propagation and runner-level technical handling such as setup/teardown are fine.) |
+| **FLOW** | Orchestrate the operation with the data it receives, make functional decisions, own functional assertions. | ...business logic, calculations, or functional criteria evolve. | UI selectors, raw URLs, operations on a driver/HTTP client/DB connection, test data chosen on its own. |
+| **POM** | Abstract and isolate technical infrastructure. For UI, it owns and alone consumes LOCATORS (ADR-008). | ...a UI layout, element id or locator, endpoint, protocol, or the technical side of an API contract (request construction, transport) changes. A response/data schema change also reaches the schema resources and the FLOW keywords that validate them. | Cross-cutting business rules, functional assertions, domain validation, logical routing/branching on business meaning. |
 
 Mental model: **TEST = Variance. SCENARIO = Structure. FLOW = Logic. POM = Technical Execution.**
+
+**Who owns the data (ADR-004):** TEST selects and provides the data → SCENARIO receives and forwards it while composing the journey → FLOW prepares and orchestrates the execution using the data it received → POM performs the technical interaction. FLOW never picks business values or test data on its own: no default argument values that stand in for test data, no literal ids/payloads/inputs inside a FLOW keyword. FLOW keeps the functional *criteria* (the expected status code, the schema, the expected outcome rule). When the expected outcome varies per data variant (e.g. "button X leads to path Y"), it travels with the dataset from TEST.
 
 ### 1.1 What each layer looks like, concretely (API testing, Robot Framework)
 
@@ -49,7 +51,7 @@ GET Get Widget By Id
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
 
-**FLOW** — one keyword *per scenario* (not per operation), each building whatever the request needs and asserting the result. Plus exactly one dispatcher keyword per operation that routes to the right scenario keyword.
+**FLOW** — one keyword *per scenario* (not per operation), each building the request from the data it received and asserting the result. Plus exactly one dispatcher keyword per operation that routes to the right scenario keyword.
 
 ```robotframework
 *** Keywords ***
@@ -63,18 +65,19 @@ GET Get Widget By Id - Success
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET Get Widget By Id - Not Found
-    ${response}=    GET Get Widget By Id    999999999
+    [Arguments]    ${widget_id}
+    ${response}=    GET Get Widget By Id    ${widget_id}
     Should Be Equal As Integers    ${response.status_code}    404
     RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET Get Widget By Id By Scenario
-    [Arguments]    ${scenario}    ${widget_id}=${EMPTY}
+    [Arguments]    ${scenario}    ${widget_id}
     IF    '${scenario}' == 'success'
         ${response}=    GET Get Widget By Id - Success    ${widget_id}
     ELSE IF    '${scenario}' == 'not_found'
-        ${response}=    GET Get Widget By Id - Not Found
+        ${response}=    GET Get Widget By Id - Not Found    ${widget_id}
     ELSE
         Fail    Unknown scenario: ${scenario}
     END
@@ -83,19 +86,19 @@ GET Get Widget By Id By Scenario
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
 
-**SCENARIO** — one keyword per operation, a pure one-line pass-through to the FLOW dispatcher. No logic, no HTTP call, no assertion.
+**SCENARIO** — composes the functional journey and forwards the data it receives to FLOW. For a single API operation, the journey is one step, so the API examples keep it as one forwarding call to the FLOW dispatcher. That is a concise implementation pattern, not a requirement: a multi-step journey (see the UI shape in §1.2) is a declarative sequence of FLOW keywords, and SCENARIO may invoke FLOW validation keywords at the appropriate point of the journey (ADR-003). Target architecture proposed in ADR-009 (status Proposed, not yet accepted): when a journey composes distinct operations — e.g. create a resource, then read it by the id the creation returned — SCENARIO would compose them, calling each operation's FLOW and forwarding the data the next step needs; one operation's FLOW would not depend directly on the FLOW of another, distinct operation, while common FLOWs stay reusable. Either way: no business decision, no POM call, no assertion implemented in SCENARIO, no hardcoded business data.
 
 ```robotframework
 *** Keywords ***
 WIDGETS - GET BY ID
-    [Arguments]    ${scenario}    ${widget_id}=${EMPTY}
+    [Arguments]    ${scenario}    ${widget_id}
     ${response}=    GET Get Widget By Id By Scenario    scenario=${scenario}    widget_id=${widget_id}
     RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
 
-**TEST** — one suite per operation, one test case per scenario, data only. The suite carries a `Metadata` block identifying it, and each test case is named `CT-00N - <suite-id>: Validate <Operation> - <scenario>` with a `[Tags]` line (operation, resource, scenario). **This naming is functional, not cosmetic: it is what makes a test case traceable back to the specific user story/requirement it verifies.** `US-0NN` is the requirement id, `CT-00N` is which case within it — anyone reading a failing test name, a report, or a requirements tracker should be able to walk from one to the other without opening the file. Never invent an ad hoc test name that drops this pairing:
+**TEST** — one suite per operation, one test case per scenario; it declares the case and selects/provides its data (literal values or named variables from the project's data-driven resource), with no functional decision logic and no acceptance assertions. The suite carries a `Metadata` block identifying it, and each test case is named `CT-00N - <suite-id>: Validate <Operation> - <scenario>` with a `[Tags]` line (operation, resource, scenario). **This naming is functional, not cosmetic: it is what makes a test case traceable back to the specific user story/requirement it verifies.** `US-0NN` is the requirement id, `CT-00N` is which case within it — anyone reading a failing test name, a report, or a requirements tracker should be able to walk from one to the other without opening the file. Never invent an ad hoc test name that drops this pairing:
 
 ```robotframework
 *** Settings ***
@@ -123,7 +126,7 @@ CT-002 - US-0NN: Validate GET Get Widget By Id - Not Found
     [Documentation]    Test case to validate the GET widget by id endpoint with a nonexistent id.
     [Tags]    GET    GetWidgetById    NotFound
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    WIDGETS - GET BY ID    scenario=not_found
+    WIDGETS - GET BY ID    scenario=not_found    widget_id=${get_widget_by_id_nonexistent_id}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
@@ -132,10 +135,10 @@ CT-002 - US-0NN: Validate GET Get Widget By Id - Not Found
 
 ### 1.2 The same pattern for a UI story (not just API)
 
-**A story dictates content, never structure.** A "Login" story gets exactly the same physical layout, formatting, `Metadata`/`CT`/`US` naming, and four-layer split as an API operation does — the only thing that changes is what POM actually touches (browser elements instead of an HTTP session) and what FLOW actually asserts (page state instead of a response body). Do not let the target type (UI, API, DB, CLI, ...) change the shape of the solution — only its content. Every example built under this methodology so far happens to be API-only, so here is the UI shape made explicit rather than left to inference from the README's abstract table:
+**A story dictates content, never structure.** A "Login" story gets exactly the same physical layout, formatting, `Metadata`/`CT`/`US` naming, and four-layer split as an API operation does — the only thing that changes is what POM actually touches (browser elements instead of an HTTP session) and what FLOW actually asserts (page state instead of a response body). Do not let the target type (UI, API, DB, CLI, ...) change the shape of the solution — only its content. Here is the UI shape made explicit rather than left to inference from the README's abstract table. The snippets use SeleniumLibrary keywords and locator syntax; with the Browser library only the keyword names and locator prefix change, not the layer responsibilities (see the mapping in `agent/templates/ui/pom.resource.template`):
 
 ```robotframework
-# src/pom/login/perform_login/perform_login_pom.resource — raw element interaction only, zero assertions
+# src/pom/login/perform_login/perform_login_pom.resource — element interaction and observed state only, zero assertions
 *** Keywords ***
 Fill Username Field
     [Arguments]    ${username}
@@ -153,36 +156,55 @@ Click Login Button
     Click Element    id:btn-login
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Get Current Page Url
+    [Documentation]    Technical state only: returns the URL; FLOW decides what it means.
+    ${url}=    Get Location
+    RETURN    ${url}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Get Login Error Message
+    [Documentation]    Waits for the error element (technical synchronization) and returns its text.
+    Wait Until Element Is Visible    css:.error-message    timeout=10s
+    ${text}=    Get Text    css:.error-message
+    RETURN    ${text}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
 
 ```robotframework
-# src/flow/login/perform_login/perform_login_flow.resource — the business rule + assertion, same responsibility as an API FLOW
+# src/flow/login/perform_login/perform_login_flow.resource — the business rule + assertion, same responsibility as an API FLOW.
+# Every input and expected value arrives in ${login_case} from TEST; FLOW only orchestrates POM keywords and asserts.
 *** Keywords ***
 Perform Login - Success
-    [Arguments]    ${username}=user.enterprise@company.com    ${password}=SecurePassword123!
-    Fill Username Field    ${username}
-    Fill Password Field    ${password}
+    [Arguments]    ${login_case}
+    Fill Username Field    ${login_case}[username]
+    Fill Password Field    ${login_case}[password]
     Click Login Button
-    Wait Until Location Is    ${DASHBOARD_URL}
-    RETURN    ${DASHBOARD_URL}
+    ${url}=    Get Current Page Url
+    Should Be Equal    ${url}    ${login_case}[expected_url]
+    RETURN    ${url}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 Perform Login - Invalid Credentials
-    Fill Username Field    user.enterprise@company.com
-    Fill Password Field    wrong-password
+    [Arguments]    ${login_case}
+    Fill Username Field    ${login_case}[username]
+    Fill Password Field    ${login_case}[password]
     Click Login Button
-    Wait Until Element Is Visible    css:.error-message
-    RETURN    ${EMPTY}
+    ${message}=    Get Login Error Message
+    Should Contain    ${message}    ${login_case}[expected_error]
+    RETURN    ${message}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 Perform Login By Scenario
-    [Arguments]    ${scenario}
+    [Arguments]    ${scenario}    ${login_case}
     IF    '${scenario}' == 'success'
-        Perform Login - Success
+        Perform Login - Success    ${login_case}
     ELSE IF    '${scenario}' == 'invalid_credentials'
-        Perform Login - Invalid Credentials
+        Perform Login - Invalid Credentials    ${login_case}
     ELSE
         Fail    Unknown scenario: ${scenario}
     END
@@ -191,25 +213,41 @@ Perform Login By Scenario
 ```
 
 ```robotframework
-# src/scenario/login/perform_login/perform_login_scenario.resource — pure pass-through, same as any API SCENARIO
+# src/scenario/login/perform_login/perform_login_scenario.resource — composes the journey (here one step) and forwards the data
 *** Keywords ***
 LOGIN - PERFORM LOGIN
-    [Arguments]    ${scenario}
-    Perform Login By Scenario    scenario=${scenario}
+    [Arguments]    ${scenario}    ${login_case}
+    Perform Login By Scenario    scenario=${scenario}    login_case=${login_case}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
 
-The TEST layer is identical in shape to §1.1's: a `Metadata` block, `CT-00N - US-0NN: Validate ...` test case names, `[Tags]`, data only — `CT-001 - US-0NN: Validate Perform Login - Success` calling `LOGIN - PERFORM LOGIN    scenario=success`, and so on. Nothing about the TEST or SCENARIO layer's *shape* changed from the API example — only POM's technical vocabulary (element locators instead of HTTP calls) and FLOW's assertion target (page state instead of a response object) did. That is the entire point: replicate the pattern for whatever the story asks for, not just for API stories.
+```robotframework
+# src/resource/data_driven/login/login_driven.resource — the datasets TEST selects. Synthetic values only (ADR-004).
+*** Comments ***
+    Dataset contract — login cases: username (str, required), password (str, required), and either
+    expected_url (str, success cases) or expected_error (str, a fragment of the on-page error message).
+    The expected values vary per scenario, so TEST provides them in the dataset; FLOW still performs the
+    validations (Should Be Equal / Should Contain) against them and owns how the outcome is checked.
+*** Variables ***
+&{login_valid_user}             username=user.enterprise@example.com    password=<synthetic-password>    expected_url=https://app.example.com/dashboard
+&{login_invalid_credentials}    username=user.enterprise@example.com    password=wrong-password    expected_error=Invalid credentials
+```
+
+The TEST layer is identical in shape to §1.1's: a `Metadata` block, `CT-00N - US-0NN: Validate ...` test case names, `[Tags]`, data only — `CT-001 - US-0NN: Validate Perform Login - Success` calling `LOGIN - PERFORM LOGIN    scenario=success    login_case=${login_valid_user}`, and so on. If a browser session is opened and closed around the suite with `Suite Setup`/`Suite Teardown` calling the `pom/common` session keywords, that is a composition mechanism (the Robot equivalent of a runner fixture): allowed when documented, because it provisions a technical resource without bypassing the functional journey (ADR-001). Nothing about the TEST or SCENARIO layer's *shape* changed from the API example — only POM's technical vocabulary (element locators instead of HTTP calls) and FLOW's assertion target (page state instead of a response object) did. That is the entire point: replicate the pattern for whatever the story asks for, not just for API stories.
 
 ## 2. The Four Absolute Structural Prohibitions
 
 These are not guidelines — treat a violation of any of these as a build-breaking error, the same way `README.md` §4.1 does:
 
-1. **No layer may import or reference a layer above it.** Dependency direction is `TEST → SCENARIO → FLOW → POM`, always downward.
+1. **No layer may import or reference a layer above it, or bypass an intermediate one.** Dependency direction is `TEST → SCENARIO → FLOW → POM`, always downward. A documented composition mechanism (fixture, `Suite Setup`) may provision a technical resource; it must not bypass the functional journey.
 2. **SCENARIO may never invoke POM directly.** Every technical call goes through FLOW.
-3. **FLOW may never touch a driver, HTTP client, or raw network/DB connection directly.** That is POM's exclusive territory; FLOW only calls POM keywords/functions.
-4. **TEST may never contain control flow or assertions.** A TEST file is a data provider, nothing else — if you find yourself writing `IF`/`if` or an assertion in a test file, that logic belongs in FLOW.
+3. **FLOW may never operate a driver, `Browser` library, HTTP client/`APIRequestContext`, or raw network/DB connection directly.** That is POM's exclusive territory; FLOW only calls POM keywords/functions. The line is between *passing* and *using* a technical context:
+   - **Allowed:** FLOW receives a technical context (e.g. a Playwright `APIRequestContext`, a page handle) and passes it unchanged to POM, when the adapter's implementation needs it — documented in the example/project where it happens. This does not make FLOW tool-independent: in a typed language FLOW still references the tool's types, which is a compile-time dependency. The rule limits *operations*, not type references.
+   - **Forbidden:** FLOW calls an operation on it — navigating, clicking, reading the URL, sending a request, running a query — or calls a driver library keyword (e.g. SeleniumLibrary `Get Location` / `Click Element`, Browser library `Get Url` / `Click`, RequestsLibrary `GET On Session`). If FLOW needs technical state, POM exposes it as a keyword/function that returns it.
+4. **TEST may never contain functional decision logic or acceptance assertions.** A TEST file declares cases and selects/provides their data.
+   - **Allowed:** parameterization and iteration over data — a data-driven template, a parameterized test, or a loop over a dataset — as long as each iteration only selects data and delegates to SCENARIO. Runner-level technical checks are allowed when clearly identified as such (ADR-003).
+   - **Forbidden:** a business decision, a branch that orchestrates the journey, or a functional/acceptance assertion in a test file. That logic belongs in FLOW, invoked through SCENARIO.
 
 `README.md` illustrates enforcement with a Python `import-linter` config as one possible mechanism. Do not assume that tool exists in the project you're working in — check first. In most LKDF implementations today (including every Robot Framework and Playwright example this methodology has produced so far), enforcement is **structural and reviewed, not statically linted**: the folder layout itself makes the wrong import awkward to write, and violations get caught in review against this table. If the project you're in does have a static enforcement tool (an import linter, an ESLint boundary rule, etc.), respect it — but don't assume you need to install one to comply with LKDF.
 
@@ -250,12 +288,12 @@ This evaluates the Python expression once at load time and binds it to the varia
 
 ## 5. Supporting patterns (apply when the shape of the problem calls for them — not everywhere)
 
-- **Common session/auth resource.** One `pom/common/<api>_common.resource` (or equivalent module) per API/system under test, holding session bootstrap and an auth-header builder. Never hardcode a credential or token — read it from an environment variable with an empty default, so the suite is safe to share/commit and fails predictably (an auth error, not a leaked secret) when run without one configured.
-- **Shallow schema validation.** A generic "validate object/array against schema" FLOW helper that checks top-level required fields, types, and enum membership — deliberately *not* a full recursive JSON-schema validator. Nested business objects are domain data; don't hand-unroll them into the generic validator, model them explicitly if you need to check them.
-- **Dispatch by status code, unless one status code covers multiple business outcomes.** Default: the FLOW dispatcher routes on the literal HTTP status code (or UI/DB equivalent). Switch to dispatching on a business-meaningful scenario *name* string specifically when two distinct outcomes share one status/return code (e.g. a "not found" response that still returns HTTP 200 with an empty payload) — the real status is still asserted inside each per-scenario FLOW keyword either way; only the routing key changes.
-- **Seed data instead of hardcoded ids.** When a read/delete-by-id scenario needs a guaranteed-valid id and there's no safe way to hardcode one (a shared server whose data can change), have the FLOW call the corresponding create-operation's FLOW first to obtain one.
+- **Common session/auth resource.** A `pom/common/<api>_common.resource` (or equivalent module) per API/system under test, holding session bootstrap and, if needed, an auth-header builder — an observed pattern, not a requirement to have exactly one such file. Never hardcode a credential or token in versioned code; read it from the target project's approved secrets/configuration mechanism. An environment variable is one option (the templates show it), not a universal requirement.
+- **Schema validation.** A generic "validate object/array against schema" FLOW helper that checks required fields, types, and enum membership. The examples validate at the top level only; that depth is a choice made for those examples, not an LKDF rule — validate nested structures when the functional criteria and data contracts require it.
+- **Choose a dispatch key that distinguishes the outcomes.** The FLOW dispatcher routes on a key that uniquely identifies the expected outcome: the HTTP status code (or UI/DB equivalent) when it does, a business-meaningful scenario *name* when two distinct outcomes share one status/return code (e.g. a "not found" response that still returns HTTP 200 with an empty payload). The real status is still asserted inside each per-scenario FLOW keyword either way; only the routing key changes.
+- **Seed data instead of hardcoded ids.** When a read/delete-by-id case needs a guaranteed-valid id and there's no safe way to hardcode one (a shared server whose data can change), create the resource first from a seed payload TEST provides — the seed payload is test data like any other input (ADR-004). Where that creation is orchestrated is the subject of ADR-009 (status Proposed, not yet accepted). Its proposed target: SCENARIO composes the journey — it calls the create-operation's FLOW, which validates the creation and returns the id, and forwards that id to the read/delete FLOW; one operation's FLOW does not depend directly on the FLOW of another, distinct operation. The API templates in `agent/templates/api/` follow this proposed target.
 - **Scope negative cases to what's actually verifiable.** Only implement a status/outcome as a test case when there's a genuine, data-triggerable, meaningfully differentiable input for it. Don't add a case just to hit a round number — if a spec documents two codes (say 400 and 422) with no way to tell them apart without observing real behavior, implement the one you can actually justify and say why the other was skipped.
-- **A global, monotonically increasing suite-ID sequence**, not reset per example/module, with deliberate reuse of an ID only when porting the identical requirement to a second tool (see `agent/IMPLEMENTATION.md` §2).
+- **Suite-ID convention.** If the project numbers suites with a global, monotonically increasing sequence (as the LKDF reference repository does with `US-0NN`), continue it rather than restarting per example/module, and reuse an ID only when porting the identical requirement to a second tool (see `agent/IMPLEMENTATION.md` Step 1). The ID scheme itself is a project convention, not an LKDF rule.
 
 ## 6. Adapting to a tool other than Robot Framework
 

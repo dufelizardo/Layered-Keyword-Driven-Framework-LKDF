@@ -5,34 +5,43 @@ Resource    ../../../pom/<<story-group>>/<<story>>/<<story>>_pom.resource
     FLOW TEMPLATE — UI. Copy to src/flow/<<story-group>>/<<story>>/<<story>>_flow.resource. This is
     where the sequence of POM actions AND the assertion of the resulting page state both live — the
     UI equivalent of an API FLOW's status-code + schema assertion.
+    Two boundaries to keep:
+    - Data (ADR-004): every input — and every expected value that varies per data variant — arrives in
+      ${<<story>>_case} from TEST. No default argument values, no literal inputs here.
+    - Technical access (README §4.1, prohibition 3): FLOW only calls POM keywords. It never calls a
+      driver-library keyword itself (SeleniumLibrary: Get Location, Click Element, Input Text, Get Text,
+      Wait Until Element Is Visible; Browser library: Get Url, Click, Fill Text, Get Text, Wait For
+      Elements State) and never uses a locator. When it needs page state, a POM keyword returns it.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 <<Story>> - Success
     [Documentation]    Happy-path sequence: fill the form, submit, assert the resulting page state.
-    [Arguments]    ${<<field_1>>}=<<default value>>    ${<<field_2>>}=<<default value>>
+    [Arguments]    ${<<story>>_case}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Fill <<Field 1>> Field    ${<<field_1>>}
-    Fill <<Field 2>> Field    ${<<field_2>>}
+    Fill <<Field 1>> Field    ${<<story>>_case}[<<field_1>>]
+    Fill <<Field 2>> Field    ${<<story>>_case}[<<field_2>>]
     Click <<Button>>
     Wait For <<Result Element>>
 
-    ${current_url}=    Get Location
-    Should Contain    ${current_url}    <<expected-success-path>>
+    ${current_url}=    Get Current Page Url
+    Should Contain    ${current_url}    ${<<story>>_case}[expected_path]
 
     RETURN    ${current_url}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 <<Story>> - Invalid <<Field>>
-    [Documentation]    Negative case: an invalid <<field>>, expects the on-page error state, not navigation.
+    [Documentation]    Negative case: the invalid <<field>> TEST provided; expects the on-page error state,
+    ...    not navigation.
+    [Arguments]    ${<<story>>_case}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Fill <<Field 1>> Field    <<invalid value, grounded in a real constraint>>
-    Fill <<Field 2>> Field    <<valid value>>
+    Fill <<Field 1>> Field    ${<<story>>_case}[<<field_1>>]
+    Fill <<Field 2>> Field    ${<<story>>_case}[<<field_2>>]
     Click <<Button>>
     Wait For <<Result Element>>
 
     ${error_text}=    Get <<Result Element>> Text
-    Should Contain    ${error_text}    <<expected error message fragment>>
+    Should Contain    ${error_text}    ${<<story>>_case}[expected_error]
 
     RETURN    ${error_text}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -40,14 +49,15 @@ Resource    ../../../pom/<<story-group>>/<<story>>/<<story>>_pom.resource
 
 # ── The dispatcher — every story gets exactly one, this is what SCENARIO calls ───────────────────────────────────────
 <<Story>> By Scenario
-    [Documentation]    Dispatches to the FLOW keyword matching ${scenario}. Only implement a scenario here
-    ...    if it has a genuine, reachable trigger — see `agent/IMPLEMENTATION.md` Step 3.
-    [Arguments]    ${scenario}
+    [Documentation]    Dispatches to the FLOW keyword matching ${scenario}, forwarding the dataset TEST selected.
+    ...    Only implement a scenario here if it has a genuine, reachable trigger — see
+    ...    `agent/IMPLEMENTATION.md` Step 3.
+    [Arguments]    ${scenario}    ${<<story>>_case}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    '${scenario}' == 'success'
-        ${result}=    <<Story>> - Success
+        ${result}=    <<Story>> - Success    ${<<story>>_case}
     ELSE IF    '${scenario}' == 'invalid_<<field>>'
-        ${result}=    <<Story>> - Invalid <<Field>>
+        ${result}=    <<Story>> - Invalid <<Field>>    ${<<story>>_case}
     ELSE
         Fail    Unknown scenario: ${scenario}
     END

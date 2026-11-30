@@ -1,12 +1,18 @@
 *** Settings ***
 Resource    ../../../src/scenario/<<story-group>>/<<story>>/<<story>>_scenario.resource
-Library     <<UI driver library>>    # e.g. SeleniumLibrary — needed here only if a suite-level Setup/Teardown opens/closes the browser
+Resource    ../../../src/resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
     TEST SUITE TEMPLATE — UI. Copy to test/<<story-group>>/<<story>>/<<US-0NN>>.robot. Same shape as the
-    API test suite template — Metadata block, CT/US naming, data only. If every test needs the browser
-    open/closed around it, use Suite Setup/Teardown calling the common resource's Open/Close keywords —
-    that's still data-provider-level wiring, not control flow, so it stays allowed in TEST.
+    API test suite template — Metadata block, CT/US naming, each case selecting its dataset.
+    Composition mechanism (ADR-001): Suite Setup/Teardown below call the pom/common session keywords to
+    open/close the browser. That provisions a technical resource — the Robot equivalent of a runner
+    fixture — and does not bypass the functional journey, which still goes TEST → SCENARIO → FLOW → POM.
+    Document it in the example's README. The keywords are reachable through the SCENARIO import chain,
+    so no driver Library import is needed here.
+    Optional and Robot Framework-specific: keep these two lines only if the suite needs a browser session
+    opened/closed around its tests; otherwise delete them. Other tools use their own mechanism (e.g. a
+    Playwright fixture). LKDF does not require a Suite Setup.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Suite Setup       Open <<App Name>> Browser
 Suite Teardown    Close <<App Name>> Browser
@@ -25,7 +31,7 @@ CT-001 - <<US-0NN>>: Validate <<Story>> - Success
     [Documentation]    Test case to validate <<story description>> with valid input.
     [Tags]    UI    <<StoryName>>    Success
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    <<STORY>> - <<ACTION>>    scenario=success
+    <<STORY>> - <<ACTION>>    scenario=success    <<story>>_case=${<<story>>_valid_case}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -33,6 +39,6 @@ CT-002 - <<US-0NN>>: Validate <<Story>> - Invalid <<Field>>
     [Documentation]    Test case to validate <<story description>> with an invalid <<field>>.
     [Tags]    UI    <<StoryName>>    Invalid<<Field>>
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    <<STORY>> - <<ACTION>>    scenario=invalid_<<field>>
+    <<STORY>> - <<ACTION>>    scenario=invalid_<<field>>    <<story>>_case=${<<story>>_invalid_<<field>>_case}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

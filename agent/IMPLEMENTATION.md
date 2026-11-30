@@ -38,7 +38,7 @@ This is a scoping heuristic, not a hard rule — if the user has already told yo
 
 ## Step 1 — Assign or reuse a suite ID
 
-Suite IDs (`US-0NN` or whatever convention the project uses) are typically **global across the whole project**, not reset per example — check the highest ID already in use anywhere in the project and continue from there, don't restart at 1 for a new example.
+Suite IDs (`US-0NN` or whatever convention the project uses) are a project convention, not an LKDF rule. If the project numbers them **globally** (as the LKDF reference repository does), don't reset per example — check the highest ID already in use anywhere in the project and continue from there, don't restart at 1 for a new example.
 
 Reuse an existing ID (don't increment) only when you are porting the *identical business requirement* to a second tool — e.g. the same "get resource by id" story implemented once in Robot Framework and once in Playwright keeps the same ID in both places, because it's the same requirement being re-proven in a second tool, not a new requirement.
 
@@ -46,7 +46,7 @@ Reuse an existing ID (don't increment) only when you are porting the *identical 
 
 If the system under test is reachable, confirm real behavior (status codes, response shape, edge cases) with a direct call (`curl`, a REPL, whatever's fastest) *before* writing the FLOW assertion for it. Documentation — including an OpenAPI/Swagger spec — describes intent, not always actual behavior; treat any discrepancy you find as a real finding worth recording, not something to silently paper over.
 
-If the system is genuinely unreachable from your environment (an internal/corporate-only host, for instance), you cannot skip this step by assuming the docs are correct — instead, explicitly mark every assertion in that example as spec-derived and unverified, both in a code comment near the relevant keyword and in the example's own README. Never let an unverified assertion read as if it were confirmed.
+If the system is genuinely unreachable from your environment (an internal/corporate-only host, for instance), you cannot skip this step by assuming the docs are correct — instead, explicitly mark the affected assertions as spec-derived and unverified where it is relevant — typically a code comment near the keyword, the example's own README, or both — distinguishing observed behavior, specification-derived expectations, and unverified hypotheses. Never let an unverified assertion read as if it were confirmed.
 
 **When verification turns up a real discrepancy** between the spec/design and what the live system actually does, that is a finding, not a nuisance to route around. Record it in the example's own `KNOWN_ISSUES.md` (create one if it doesn't exist yet — see `agent/templates/KNOWN_ISSUES.md.template`): what the spec says, what you observed, the exact repro (the `curl` command or steps), and what your suite does about it (work around it in the request construction while still asserting the documented contract — never "fix" the assertion to match the buggy behavior). An example with no real findings simply doesn't get this file; don't create an empty one just to have it.
 
@@ -65,24 +65,27 @@ Only after this step do you have your actual scenario list — this is what goes
 Always in this order — each layer depends on the one below it existing first, and building top-down invites guessing at an interface that doesn't exist yet.
 
 1. **POM.** One keyword/function per raw operation. It takes already-built inputs (body, params, headers) and returns the raw response. No assertions. If you're tempted to add a conditional here, that conditional belongs in FLOW.
-2. **FLOW.** One keyword/function per scenario from Step 3, each: builds whatever the request needs (pulling negative-case values from the project's data-driven resource, not inline literals), calls the POM keyword, asserts the status/outcome, and — for success-shaped responses — validates the response against a schema. Then one dispatcher per operation that routes a `scenario` argument to the right per-scenario keyword.
-3. **SCENARIO.** One keyword/function per operation. A single line that calls the FLOW dispatcher and returns its result. If you write more than that, something belongs in FLOW instead. Before naming it, check it doesn't collide with the POM keyword name under your tool's name-resolution rules (`ARCHITECTURE.md` §3).
-4. **TEST.** One suite per operation, one case per scenario, calling the SCENARIO keyword with the scenario name plus whatever data the case needs. No logic.
+2. **FLOW.** One keyword/function per scenario from Step 3, each: builds the request from the data it received (never from default argument values or inline literals standing in for test data — ADR-004), calls the POM keyword, asserts the status/outcome, and — for success-shaped responses — validates the response against a schema. Then one dispatcher per operation that routes a `scenario` argument to the right per-scenario keyword. If FLOW needs technical state (a URL, a text, a response), it gets it from a POM keyword/function — it never calls the driver/client itself (README §4.1, prohibition 3).
+3. **SCENARIO.** One keyword/function per journey. It composes the journey and forwards the data it receives to FLOW. For a single API operation that is usually one call to the FLOW dispatcher; for a multi-step journey it is a declarative sequence of FLOW keywords. No business decision, no POM call, no assertion of its own, no hardcoded business data. Before naming it, check it doesn't collide with the POM keyword name under your tool's name-resolution rules (`ARCHITECTURE.md` §3).
+4. **TEST.** One suite per operation, one case per scenario, calling the SCENARIO keyword with the scenario name plus the data the case needs, taken from the project's data-driven resource (where each dataset's contract is documented — fields, types, purpose). No functional decision logic, no acceptance assertions.
 
 ## Step 5 — Seed data instead of hardcoding fragile ids
 
-If a scenario needs a guaranteed-valid identifier (a "get by id" or "delete by id" case) and the system's data can change out from under you (a shared server, a reset environment), don't hardcode an id you observed once. Have the FLOW call the relevant create-operation's FLOW first to obtain a fresh, guaranteed-valid one.
+If a scenario needs a guaranteed-valid identifier (a "get by id" or "delete by id" case) and the system's data can change out from under you (a shared server, a reset environment), don't hardcode an id you observed once. Following the target proposed in ADR-009 (status Proposed, not yet accepted), compose the journey in SCENARIO: call the create-operation's FLOW with the seed payload TEST provided (from the data-driven resource), receive the created id, then call the read/delete FLOW with it. Under this proposed target, the read/delete FLOW performs only its own operation and validations; it does not call the create-operation's FLOW itself (see the VARIANT R / VARIANT W templates in `agent/templates/api/`).
 
 ## Step 6 — Self-check before calling it done
 
 Walk back through what you wrote against `ARCHITECTURE.md` §1's table and §2's Four Prohibitions:
 - Any assertion in POM? Move it to FLOW.
-- Any direct HTTP/driver/DB call in FLOW? Move it to POM.
-- Any HTTP call, or business logic, in SCENARIO? It shouldn't be there at all — move it to FLOW/POM and make SCENARIO a pass-through again.
-- Any `if`/loop/assertion in TEST? Move it to FLOW.
+- Any direct HTTP/driver/DB operation in FLOW (including a driver-library keyword such as `Get Location` in SeleniumLibrary or `Get Url` in the Browser library)? Move it to POM and have FLOW call the POM keyword. Passing a technical context through unchanged is fine if documented.
+- Any default argument value or inline literal in FLOW that stands in for test data? Move it to the data-driven resource and pass it from TEST.
+- Does one operation's FLOW call the FLOW of another, distinct operation (for example, to create a precondition)? Under the target proposed in ADR-009 (status Proposed, not yet accepted), move that composition to SCENARIO; common FLOWs stay reusable.
+- Any HTTP call, business decision, assertion, or hardcoded business data in SCENARIO? Move it to FLOW/POM/TEST; SCENARIO only composes the journey and forwards data.
+- Any functional decision logic or acceptance assertion in TEST? Move it to FLOW. (Iterating over datasets in TEST is fine, as long as each iteration only selects data and calls SCENARIO.)
+- Any fixture/`Suite Setup` that provisions a technical resource? Make sure it is documented and doesn't bypass the journey (ADR-001).
 - Does any SCENARIO keyword/function name collide with a POM one under your tool's resolution rules?
 - Does every negative case trace back to a real, justified input (Step 3), or did one sneak in as a guess?
 
 ## Step 7 — Hand off
 
-Follow the project's own commit/ownership conventions (see that project's `AGENTS.md` if one exists). As a safe default absent other instructions: don't commit on the user's behalf — stage changes if appropriate and hand them a plain-text commit message to run themselves.
+Follow the project's own commit/ownership conventions (see that project's `AGENTS.md` if one exists). As a safe default absent other instructions: don't commit on the user's behalf — stage changes only if the user authorizes it, and hand them a plain-text commit message to run themselves.
