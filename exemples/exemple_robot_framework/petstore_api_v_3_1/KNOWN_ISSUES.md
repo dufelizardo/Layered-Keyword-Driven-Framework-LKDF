@@ -62,8 +62,8 @@ defects in this suite.
   recorded.
 - **Reproduction commands (not executed for this record)**:
   ```
-  curl https://petstore31.swagger.io/api/v31/pet/1            # expected 400 per spec
-  curl https://petstore31.swagger.io/api/v31/pet/999999999    # expected 404 per spec
+  curl -i https://petstore31.swagger.io/api/v31/pet/1            # expected 400 per spec
+  curl -i https://petstore31.swagger.io/api/v31/pet/999999999    # expected 404 per spec
   ```
 - **Where it's enforced in this repo**: `src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`, keywords
   `GET Get Pet By Id - Status Code 400` and `GET Get Pet By Id - Status Code 404`. The assertions follow the
