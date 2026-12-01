@@ -67,7 +67,7 @@ User - Create With Array Input - POST - By HTTP Status Code
     IF    '${meuHTTP}' == '200'
         POST Create Users With Array Input - Status Code 200    ${meuLista}
     ELSE
-        Fail    HTTP status code '${meuHTTP}' is not supported for Create Users With Array Input    test scenario.
+        Fail    HTTP status code '${meuHTTP}' is not supported for Create Users With Array Input test scenario.
     END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
