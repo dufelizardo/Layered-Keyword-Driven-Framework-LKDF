@@ -94,7 +94,7 @@ graph TD
     FIXTURE["Runner fixture<br>(documented composition mechanism:<br>provisions the session for the test)"] -.->|imports| POM_COMMON
 ```
 
-### The Layered Mental Model
+### 1.1 The Layered Mental Model
 
 * **`TEST` = Variance:** Declares the test case, selects or provides its data (*Data-Driven*), and starts execution through `SCENARIO`. Adding a data variation may require no code change, but it still has a cost: creating, reviewing, validating, and maintaining the data ([ADR-004](doc/adr/ADR-004-test-data-and-parameterization.md)).
 * **`SCENARIO` = Structure:** Composes the functional journey as a declarative sequence of keywords. It receives the selected data and forwards it to `FLOW`. It does not hardcode business values, make business decisions, or implement assertions itself.
@@ -297,7 +297,7 @@ At runtime, a test moves through five stages. They describe responsibilities and
 1. **Test declaration and data selection (`TEST`):** TEST declares the case, selects or provides the required dataset/configuration, and starts execution. The runtime and memory behavior depend on the test runner and are not prescribed by LKDF.
 2. **Journey composition (`SCENARIO`):** SCENARIO composes the functional journey, receives the selected data, and forwards the required values to FLOW. It does not make business decisions or own functional assertions.
 3. **Functional orchestration and validation (`FLOW`):** FLOW prepares and orchestrates the operation with the data it receives, makes the functional decisions required by the case, invokes POM operations, and evaluates functional/business criteria. FLOW does not merely prepare assertions; it owns and executes the applicable functional validations.
-4. **Technical interaction (`POM`):** POM encapsulates the technical interaction with the SUT, such as UI, API, database, or protocol-specific operations. For UI implementations, LOCATORS is an organizational structure subordinate to POM, not a fifth architectural layer. POM alone consumes LOCATORS; TEST, SCENARIO, and FLOW must not access locator definitions directly. LOCATORS is not required for non-UI implementations.
+4. **Technical interaction (`POM`):** POM encapsulates the technical interaction with the SUT, such as UI, API, database, or protocol-specific operations. For UI implementations, LOCATORS is an organizational structure subordinate to POM, not a fifth architectural layer. POM alone consumes LOCATORS; TEST, SCENARIO, and FLOW must not access locator definitions directly. LOCATORS is not required for non-UI implementations ([ADR-008](doc/adr/ADR-008-locators-as-pom-substructure.md)).
 5. **SUT response and result propagation:** The SUT is the external system affected by the interaction, not an additional LKDF layer. Technical results return through POM to FLOW for interpretation and functional validation; SCENARIO maintains journey composition, and TEST receives the runner's final outcome.
 
 ---
@@ -318,7 +318,7 @@ The benefits below are **architectural objectives and hypotheses**, not measured
 
 ## 7.0 Technical Deep Dive
 
-For the architectural rationale, references to standards (ISO/IEC/IEEE 29148, ISO/IEC 25010), and the conceptual cost model, see **[WHITEPAPER.md](WHITEPAPER.md)**. Quantitative statements in the whitepaper should be read according to [ADR-007](doc/adr/ADR-007-claims-and-measurement.md): as hypotheses unless backed by documented evidence.
+For the architectural rationale, references to standards (ISO/IEC/IEEE 29148, ISO/IEC 25010), and the conceptual cost model, see **[WHITEPAPER.md](WHITEPAPER.md)** ([Portuguese version](WHITEPAPER-pt.md)). Quantitative statements in the whitepaper should be read according to [ADR-007](doc/adr/ADR-007-claims-and-measurement.md): as hypotheses unless backed by documented evidence.
 
 ---
 
@@ -326,7 +326,7 @@ For the architectural rationale, references to standards (ISO/IEC/IEEE 29148, IS
 
 | Need | Source |
 | --- | --- |
-| Foundational principles and the four-layer model | This README |
+| Foundational principles and the four-layer model | This README ([Portuguese version](README-pt.md)) |
 | Accepted architectural decisions and their rationale | [`doc/adr/`](doc/adr/) (index: [`doc/README.md`](doc/README.md)) |
 | Operating rules for AI coding agents | [`AGENTS.md`](AGENTS.md) and [`agent/`](agent/) |
 | How the principles appear in this repository | [`doc/01_overview.md`](doc/01_overview.md) … [`doc/08_references.md`](doc/08_references.md) |

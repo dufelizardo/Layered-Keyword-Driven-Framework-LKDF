@@ -110,8 +110,8 @@ Para garantir a integridade do design durante revisões de código (*Code Review
 | --- | --- | --- | --- |
 | **TEST** | Declarar e parametrizar os casos de teste e suas variações de dados. | Inclusão de novas massas de dados, perfis ou chaves de ambiente. | Lógica de decisão funcional, asserções de aceitação/negócio ou seletores técnicos. Verificações técnicas do runner (por exemplo, falha de setup) são admitidas quando claramente identificadas como tal ([ADR-003](doc/adr/ADR-003-assertion-ownership.md)). |
 | **SCENARIO** | Compor a jornada funcional macro. | Alteração no fluxo e processo macro de uso da aplicação. | Dados de negócio fixos (*hardcoded*), decisões de negócio, asserções implementadas no próprio SCENARIO, tratamento de exceções que altere o resultado funcional ou contorne o FLOW, ou chamadas diretas ao POM. O SCENARIO pode invocar keywords de validação do FLOW no ponto adequado da jornada. A propagação normal de erros e o tratamento técnico do runner (por exemplo, setup/teardown) não são restringidos. |
-| **FLOW** | Processar a lógica de negócio e ser dono das asserções funcionais. | Mudança em regras de negócio, cálculos ou critérios de aceitação. | Seletores de tela (XPath/CSS), URLs brutas ou interação direta com engines de driver e clientes de rede/banco de dados. |
-| **POM** | Abstrair e isolar a infraestrutura técnica. | Refatoração de layout do SUT, mudança de IDs ou locators, de endpoints ou de protocolo, ou o lado técnico de mudanças em contratos de API (construção da requisição, transporte). Mudanças de schema também chegam aos resources de schema e aos módulos `FLOW` que os validam (ver §7.0). | Regras de negócio transversais, asserções funcionais/de aceitação, validações de domínio ou roteamento lógico baseado em significado de negócio. |
+| **FLOW** | Processar a lógica de negócio e ser dono das asserções funcionais. | Mudança em regras de negócio, cálculos ou critérios funcionais. | Seletores de tela (XPath/CSS), URLs brutas ou interação direta com engines de driver e clientes de rede/banco de dados. |
+| **POM** | Abstrair e isolar a infraestrutura técnica. | Refatoração de layout do SUT, mudança de IDs ou locators, de endpoints ou de protocolo, ou o lado técnico de mudanças em contratos de API (construção da requisição, transporte). Mudanças de schema também chegam aos resources de schema e aos módulos `FLOW` que os validam (ver §6.0). | Regras de negócio transversais, asserções funcionais/de aceitação, validações de domínio ou roteamento lógico baseado em significado de negócio. |
 
 ---
 
@@ -214,7 +214,7 @@ def test_autenticacao_sucesso_corporativo(driver_instance):
 ```
 
 ---
-## 4.0 Restrições Arquiteturais (Governança e Restrições)
+## 4.0 Restrições Arquiteturais e Verificação
 
 As restrições estruturais do LKDF são definidas independentemente da ferramenta usada para verificá-las ([ADR-006](doc/adr/ADR-006-architecture-enforcement.md)). As regras a seguir são absolutas:
 
@@ -245,7 +245,30 @@ As restrições estruturais do LKDF são definidas independentemente da ferramen
 
 ### 4.2 Verificação das Regras
 
-As regras podem ser verificadas manualmente, de forma automatizada ou combinando as duas, conforme a linguagem, a estrutura e a maturidade do projeto. A automação é recomendada quando traz benefício proporcional, mas o LKDF não a exige para ser aplicado ([ADR-006](doc/adr/ADR-006-architecture-enforcement.md)). O estado atual deste repositório está descrito na §6.0.
+As regras podem ser verificadas manualmente, de forma automatizada ou combinando as duas, conforme a linguagem, a estrutura e a maturidade do projeto. A automação é recomendada quando traz benefício proporcional, mas o LKDF não a exige para ser aplicado ([ADR-006](doc/adr/ADR-006-architecture-enforcement.md)).
+
+**Estado atual deste repositório:** as regras são verificadas **por revisão de código** contra a §2.0 e a §4.1. Não há verificação estática de dependências nem workflow de CI configurado. A organização de pastas e o grafo de `Resource`/`import` tornam as dependências erradas difíceis de escrever, mas não as bloqueiam automaticamente.
+
+Quando um projeto adotar verificação automatizada, deve documentar a ferramenta, a versão, o arquivo de configuração, as regras cobertas, o comando executado e a integração efetiva com a CI.
+
+**Ilustração de uma possível estratégia de enforcement (opcional / futura, não configurada na CI do LKDF):** em uma implementação Python, um contrato estático de dependências com o `import-linter` poderia ter o formato abaixo. Este repositório não tem código Python, nem arquivo `.importlinter`, nem workflow de CI que o execute. O trecho mostra uma forma pela qual um projeto *poderia* automatizar a primeira proibição da §4.1; não descreve uma verificação que rode hoje.
+
+```ini
+[importlinter]
+root_package = src
+
+[contracts]
+name = LKDF Layered Architecture
+type = layers
+layers =
+    src.tests
+    src.scenarios
+    src.flows
+    src.pom
+containers =
+    src
+
+```
 
 ---
 
@@ -277,34 +300,7 @@ Em tempo de execução, um teste passa por cinco etapas. Elas descrevem responsa
 
 ---
 
-## 6.0 Governança e Verificação no Repositório
-
-**Estado atual deste repositório:** as regras são verificadas **por revisão de código** contra a §2.0 e a §4.1. Não há verificação estática de dependências nem workflow de CI configurado. A organização de pastas e o grafo de `Resource`/`import` tornam as dependências erradas difíceis de escrever, mas não as bloqueiam automaticamente.
-
-Quando um projeto adotar verificação automatizada, deve documentar a ferramenta, a versão, o arquivo de configuração, as regras cobertas, o comando executado e a integração efetiva com a CI.
-
-**Ilustração de uma possível estratégia de enforcement (opcional / futura, não configurada na CI do LKDF):** em uma implementação Python, um contrato estático de dependências com o `import-linter` poderia ter o formato abaixo. Este repositório não tem código Python, nem arquivo `.importlinter`, nem workflow de CI que o execute. O trecho mostra uma forma pela qual um projeto *poderia* automatizar a primeira proibição da §4.1; não descreve uma verificação que rode hoje.
-
-```ini
-[importlinter]
-root_package = src
-
-[contracts]
-name = LKDF Layered Architecture
-type = layers
-layers =
-    src.tests
-    src.scenarios
-    src.flows
-    src.pom
-containers =
-    src
-
-```
-
----
-
-## 7.0 Benefícios Pretendidos (Objetivos de Design)
+## 6.0 Benefícios Pretendidos (Objetivos de Design)
 
 Os benefícios abaixo são **objetivos arquiteturais e hipóteses**, não garantias medidas. O efeito real depende da implementação, do SUT, do ambiente, dos dados e da frequência das mudanças. O [ADR-007](doc/adr/ADR-007-claims-and-measurement.md) descreve as evidências e métricas que os sustentariam.
 
@@ -318,9 +314,13 @@ Os benefícios abaixo são **objetivos arquiteturais e hipóteses**, não garant
 
 ---
 
-## 8.0 Documentação Completa
+## 7.0 Aprofundamento Técnico
 
 Para a fundamentação arquitetural, as referências a normas (ISO/IEC/IEEE 29148, ISO/IEC 25010) e o modelo conceitual de custo, consulte o **[WHITEPAPER-pt.md](WHITEPAPER-pt.md)** ([versão em inglês](WHITEPAPER.md)). As afirmações quantitativas do whitepaper devem ser lidas conforme o [ADR-007](doc/adr/ADR-007-claims-and-measurement.md): como hipóteses, salvo quando sustentadas por evidência documentada.
+
+---
+
+## 8.0 Mapa da Documentação
 
 | Necessidade | Fonte |
 | --- | --- |
