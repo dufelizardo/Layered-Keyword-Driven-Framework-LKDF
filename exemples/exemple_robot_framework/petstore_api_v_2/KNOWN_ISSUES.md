@@ -117,13 +117,13 @@ from regressions.
 
 ## Divergences under monitoring
 
-The two entries below are divergences from the documented contract that were observed consistently in every live
-suite run performed so far (O-1: 7 of 7; O-2: 9 of 9), on two days (2026-11-29 and 2026-11-30), against the shared,
+The entries below are divergences from the documented contract observed in live suite runs against the shared,
 publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they
-are recorded so a failing case can be told apart from a regression in this suite. Each entry should be reviewed
-(moved to the numbered findings above, or removed) once additional evidence beyond the two dates currently
-documented is available, such as a direct reproduction on a subsequent day, a live suite run on a third date, or
-independent evidence of the same server behavior.
+are recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs:
+O-1 (7 of 7) and O-2 (9 of 9) on two days (2026-11-29 and 2026-11-30); O-3 and O-4 (2 of 2 each) on one day
+(2026-11-29). Each entry should be reviewed (moved to the numbered findings above, or removed) once additional
+evidence beyond the dates it currently documents is available, such as a direct reproduction on a subsequent day, a
+live suite run on another date, or independent evidence of the same server behavior.
 
 ### O-1. `POST /pet/{petId}` with an invalid form returned `200`, not the documented `405`
 
@@ -175,6 +175,59 @@ independent evidence of the same server behavior.
 - **Where it's enforced in this repo**: `src/flow/pet/delete_pet/delete_pet_flow.resource`, keyword
   `DELETE Delete Pet - Status Code 400`. The assertion follows the documented contract.
 
+### O-3. `GET /pet/findByTags` returned Pets whose `status` is outside the documented enum
+
+- **Suite**: `test/pet/find_by_tags/US-007.robot` (CT-001 — `Validate GET Find Pets By Tags - HTTP 200 OK`)
+- **Method / endpoint**: `GET https://petstore.swagger.io/v2/pet/findByTags?tags=string`
+- **Scenario**: the positive case. The tag `string` is a default set in FLOW (`Build Find Pets By Tags Params`),
+  because TEST passes `${EMPTY}` (see the README, "Other operations whose FLOW still builds or defaults request
+  data itself").
+- **Spec** (`paths./pet/findByTags.get`, read on 2026-12-01): the `200` response is an array of
+  `#/definitions/Pet`; `Pet.status` is a string with `enum: [available, pending, sold]`. The operation is marked
+  `deprecated: true`.
+- **Expected**: every item in the array satisfies `Pet`, including the `status` enum.
+- **Observed**: `200`, with 277 items in the first run and 285 in the second, all tagged `string`. 255 and 257 of
+  them had `"status":"string"`; the second run also had 2 items with `"status":"invalid_status_value"`. No item
+  lacked `name` or `photoUrls`. The schema check stops at the first non-conforming item, which was the first item
+  in both runs: `field status value 'string' not in allowed values ['available', 'pending', 'sold']`.
+- **Origin of the out-of-enum items**: the two `invalid_status_value` items were written by this suite itself in
+  the first run: id `9223372016900050426` by US-003 CT-004 (see O-4) and id `9223372016900050430` by US-009 CT-002
+  (see O-1). The origin of the items with `"status":"string"` was not determined; no payload in this example sends
+  that value.
+- **Runs**: 2 of 2 live suite runs, on 2026-11-29 (test start times, local machine clock, UTC−03:00: 13:53:57,
+  13:54:47). No direct reproduction was recorded.
+- **Test isolation** (not a server behavior): this case reads shared data through a generic tag, including data
+  this suite writes in other cases, so its result depends on the server's state and on the order of execution.
+  A redesign of the case is tracked separately.
+- **Cause**: not determined.
+- **Where it's enforced in this repo**: `src/flow/pet/find_by_tags/find_by_tags_flow.resource`, keyword
+  `GET Find Pets By Tags - Status Code 200`, via `Validate Array Schema` → `Validate Object Schema` against
+  `${PET_SCHEMA}`. The assertion follows the documented contract.
+
+### O-4. `PUT /pet` with an empty `name` and an out-of-enum `status` returned `200`, not the documented `405`
+
+- **Suite**: `test/pet/update_pet/US-003.robot` (CT-004 — `Validate PUT Update Pet - HTTP 405 METHOD NOT ALLOWED`)
+- **Method / endpoint**: `PUT https://petstore.swagger.io/v2/pet`
+- **Scenario**: the payload FLOW builds (`Build Flexible Update Pet PUT Payload`), with `"name": ""` and
+  `"status": "invalid_status_value"` merged in from `${update_pet_invalid_data_405}`. Body as sent:
+  ```json
+  {"id": "0", "category": {"id": "0", "name": "string"}, "name": "", "photoUrls": ["string"], "tags": [{"id": "0", "name": "string"}], "status": "invalid_status_value"}
+  ```
+- **Spec** (`paths./pet.put`, read on 2026-12-01): responses `400` ("Invalid ID supplied"), `404` ("Pet not
+  found"), `405` ("Validation exception"); `Pet.required` is `name`, `photoUrls`; `Pet.status` has
+  `enum: [available, pending, sold]`. `Pet.id` is an integer (`int64`), but the request also sent it as a string
+  (`"0"`).
+- **Expected**: `405`.
+- **Observed**: `200`. The response echoed `"name":""` and `"status":"invalid_status_value"`, with a new id
+  assigned by the server (`9223372016900050426`, `9223372016900050434`).
+- **Runs**: `200 != 405` in 2 of 2 live suite runs, on 2026-11-29 (13:54:04, 13:54:54). No direct reproduction
+  was recorded.
+- **Related**: O-1 (an out-of-enum `status` accepted through the form endpoint); the pet written here was later
+  returned by `findByTags` (O-3).
+- **Cause**: not determined.
+- **Where it's enforced in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
+  `PUT Update Pet - Status Code 405`. The assertion follows the documented contract.
+
 **About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
 clock (Windows, `E. South America Standard Time`, UTC−03:00, no DST). On 2026-11-29 that clock ran about 7 seconds
 ahead of the server's `Date` header (measured three times), so the server `Date` values are the reference for the
@@ -191,4 +244,4 @@ drafts (title + body, and the exact `gh issue create` command) live in
 `github_issues/swagger-api_swagger-petstore/` — they haven't been filed yet
 because `gh` wasn't available in the environment that authored them. See
 `github_issues/README.md` for the submission steps. Findings 3 and 4 have no upstream draft yet. The divergences
-under monitoring (O-1, O-2) should not be reported upstream while they are not classified as confirmed findings.
+under monitoring (O-1 to O-4) should not be reported upstream while they are not classified as confirmed findings.

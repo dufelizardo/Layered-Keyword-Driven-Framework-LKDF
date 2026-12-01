@@ -16,7 +16,7 @@ All 20 documented operations across the three tags, one Robot Framework test sui
 | pet | addPet | US-004 | `test/pet/add_pet` |
 | pet | uploadFile | US-005 | `test/pet/upload_file` |
 | pet | findPetsByStatus | US-006 | `test/pet/find_by_status` |
-| pet | findPetsByTags | US-007 | `test/pet/find_by_tags` |
+| pet | findPetsByTags (deprecated) | US-007 | `test/pet/find_by_tags` |
 | pet | getPetById | US-008 | `test/pet/get_pet_by_id` |
 | pet | updatePetWithForm | US-009 | `test/pet/update_pet_with_form` |
 | pet | deletePet | US-010 | `test/pet/delete_pet` |
@@ -32,6 +32,8 @@ All 20 documented operations across the three tags, one Robot Framework test sui
 | user | getUserByName | US-020 | `test/user/get_user_by_name` |
 | user | updateUser | US-021 | `test/user/update_user` |
 | user | deleteUser | US-022 | `test/user/delete_user` |
+
+`findPetsByTags` is marked `deprecated: true` in the spec (read on 2026-12-01), and it is the only deprecated operation of the 20. It is covered because it is still documented, not because it is a recommended operation.
 
 Each suite has one `CT-00N` test case per HTTP status code the operation actually documents (a `200` happy path is always included even where the spec omits it, matching observed live-server behavior).
 
@@ -72,6 +74,6 @@ VSCode's "Run Test" CodeLens uses a different, repo-wide output path — see `.v
 
 ## Known limitations
 
-`petstore.swagger.io` is a real, shared, public demo instance with no reset between runs. `KNOWN_ISSUES.md` documents four confirmed discrepancies and two additional divergences under monitoring between the live server and its own documented spec (not defects in this suite). Negative test cases (400/404/405) are built from real spec rules. In the live runs recorded so far, several did not return the documented status: some returned `200`, malformed ids returned `404` instead of `400`, and some invalid payloads returned `500`. These observations are limited to the executions recorded so far; only the cases listed in `KNOWN_ISSUES.md` have been formally tracked. The assertions follow the documented contract and have not been changed to match the server's observed behavior.
+`petstore.swagger.io` is a real, shared, public demo instance with no reset between runs. `KNOWN_ISSUES.md` documents four confirmed discrepancies and four additional divergences under monitoring between the live server and its own documented spec. These server-contract observations are not, by themselves, defects in the suite; O-3 separately records a test-isolation concern in US-007 CT-001. Negative test cases (400/404/405) are built from real spec rules. In the live runs recorded so far, several did not return the documented status: some returned `200`, malformed ids returned `404` instead of `400`, and some invalid payloads returned `500`. These observations are limited to the executions recorded so far; only the cases listed in `KNOWN_ISSUES.md` have been formally tracked. The assertions follow the documented contract and have not been changed to match the server's observed behavior.
 
 Two findings from `KNOWN_ISSUES.md` have ready-to-submit upstream issue drafts in `github_issues/swagger-api_swagger-petstore/` (not yet filed — see that folder's `README.md`).
