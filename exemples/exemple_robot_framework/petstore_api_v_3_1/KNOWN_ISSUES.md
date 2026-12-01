@@ -5,92 +5,115 @@ This file documents real discrepancies between the official OpenAPI 3.1 spec
 of the public demo server (`https://petstore31.swagger.io`), discovered while
 building and running this example. The findings below were identified
 through this example's test results and, where applicable, direct HTTP
-reproduction. The assertions follow the documented contract. These are not
+reproduction. The assertions follow the contract documented when this example's tests were authored. These are not
 defects in this suite.
+
+**About the spec references below:** the OpenAPI details quoted in each entry (documented responses, the
+`petId` range) were recorded when this file was first written. They have not been re-checked against the current
+`openapi.json`, so they are marked "not re-verified" until they are.
 
 ---
 
-## 1. `PUT /pet` returns HTTP 500 when updating a Pet id that already exists
-
-- **Suite**: `test/pet/update_pet/US-002.robot`
-- **Spec**: `PUT /pet` (`updatePet`) documents 200/400/404/405 - no crash is documented for any input.
-- **Expected**: updating an existing pet returns 200 with the updated Pet.
-- **Actual**: the very first `PUT` for a given `id` succeeds (200, effectively a create).
-  Every subsequent `PUT` for that *same* `id` returns:
-  ```
-  Internal Server Error: Unexpected error
-  ```
-  with HTTP 500. Confirmed directly with curl - ids that are "famous" test
-  values almost certainly already claimed by other users of this shared
-  public server (`0`, `1`, `10`, `999999999`) crash immediately; a
-  freshly-chosen large random id succeeds once and then crashes on every
-  later attempt to update it again.
-- **Repro**:
-  ```
-  curl -X PUT https://petstore31.swagger.io/api/v31/pet -H "Content-Type: application/json" \
-    -d '{"name":"doggie","photoUrls":["string"],"id":555000111}'   # -> 200, creates it
-  curl -X PUT https://petstore31.swagger.io/api/v31/pet -H "Content-Type: application/json" \
-    -d '{"name":"doggie","photoUrls":["string"],"id":555000111}'   # -> 500, same id again
-  ```
-- **Impact**: `updatePet` cannot actually update an existing pet without
-  crashing - its only reliable use is as a one-shot create. This repo's
-  `update_pet_flow.resource` works around it by generating a fresh random id
-  on every call (`Generate Fresh Pet Id`), which is why the 200 test case
-  passes reliably while a genuine "update an existing record" scenario is
-  untestable against this server.
-- **Side effect on this suite's 404 case**: the `update_pet_nonexistent_id_404`
-  test data (`id=999999999`) also hits this bug (that id has clearly already
-  been claimed by another user historically), so CT-003 fails with 500
-  instead of the documented 404 - it is not possible to reliably test "Pet
-  not found" via `updatePet` against this shared server for the same reason.
-
-## 2. No field-level validation is enforced on `PUT /pet` / `POST /pet` beyond type-checking
+## V31-F-1. `PUT /pet` accepts a payload containing an empty `name` and an out-of-enum `status`; a type mismatch on `POST /pet` returns `400`, not `405`
 
 - **Suites**: `test/pet/update_pet/US-002.robot` (CT-004), `test/pet/add_pet/US-023.robot` (CT-002)
-- **Spec**: `updatePet` documents 405 "Validation exception"; `addPet` documents 405 "Invalid input".
-- **Expected**: an empty `name` (required field) or a `status` value outside
-  the documented enum (`available`/`pending`/`sold`) triggers a 405.
-- **Actual**: both are silently accepted with HTTP 200 - the server echoes
-  back `"name": ""` and `"status": "invalid_status_value"` verbatim, no
-  validation error at all.
-- **What does actually get rejected**: a genuine JSON *type* mismatch, e.g.
-  sending `photoUrls` as a string instead of an array:
-  ```
-  curl -X POST https://petstore31.swagger.io/api/v31/pet -H "Content-Type: application/json" \
-    -d '{"name":"","photoUrls":""}'
-  ```
-  returns **400** (not 405), with a Jackson deserialization error:
-  `Cannot coerce empty String ("") to element of java.util.ArrayList`.
-- **Impact**: the documented 405 "validation" responses are not reachable
-  through any content-based negative input we tried; the only way to reach a
-  4xx at all is a type mismatch, and it comes back as 400, not 405.
+- **Spec** (not re-verified): `updatePet` documents 405 "Validation exception"; `addPet` documents 405 "Invalid input".
+- **`PUT /pet`, US-002 CT-004**: the payload FLOW builds, with `"name": ""` and `"status": "invalid_status_value"`
+  merged in from `${update_pet_invalid_data_405}`.
+  - Expected: `405`.
+  - Actual: `200`. The server echoes back `"name":""` and `"status":"invalid_status_value"`.
+- **`POST /pet` with a type mismatch, US-023 CT-002**: the payload FLOW builds, with `"name": ""` and
+  `"photoUrls": ""` (a string instead of an array) merged in from `${add_pet_invalid_data_405}`.
+  - Expected: `405`.
+  - Actual: `400`, with a deserialization error in the body:
+    ```
+    Cannot coerce empty String ("") to element of `java.util.ArrayList` (but could if coercion was enabled using `CoercionConfig`)
+    ```
+- **Not covered by the recorded runs**: `POST /pet` with correctly typed but invalid values (an empty `name` with
+  `photoUrls` as an array, or an out-of-enum `status`). An earlier version of this file stated that it is also
+  accepted with `200`; no recorded execution supports or contradicts that.
+- **Verified**: suite runs only, on 2026-11-29 (test start times, local machine clock, UTC−03:00).
+  - US-002 CT-004: `200 != 405` in 2 of 2 runs (13:55:32, 13:55:41).
+  - US-023 CT-002: `400 != 405` in 2 of 2 runs (13:55:27, 13:55:36).
+  - No direct reproduction was recorded.
+- **Impact**: for these inputs the documented `405` is not returned. The content violations on `PUT` are accepted,
+  and the type mismatch on `POST` comes back as `400`.
+- **Where it's enforced in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
+  `PUT Update Pet - Status Code 405`; `src/flow/pet/add_pet/add_pet_flow.resource`, keyword
+  `POST Add Pet - Status Code 405`. The assertions follow the contract documented when this example's tests were authored.
 
-## 3. `GET /pet/{petId}` does not enforce its own documented `petId` range
+## V31-F-2. `GET /pet/{petId}` does not return the documented status for `petId=1` and `petId=999999999`
 
-- **Suite**: `test/pet/get_pet_by_id/US-024.robot`
-- **Spec**: the `petId` path parameter is documented with
-  `exclusiveMinimum: 1, exclusiveMaximum: 10` (only 2-9 are valid) and a 400
-  "Invalid ID supplied" response for violations.
-- **Expected**: `petId=1` (on the excluded boundary) returns 400.
-- **Actual**: `petId=1` returns **200** with a valid Pet body - the boundary
-  is not enforced.
-- **Expected** (404 case): a very large, presumably nonexistent id
-  (`999999999`) returns 404 "Pet not found".
-- **Actual**: returns **400** "Invalid ID supplied" instead - the server
-  appears to apply *some* upper-bound sanity check that isn't the documented
-  `exclusiveMaximum: 10`, and never actually returns 404 for the values tried.
-- **Repro**:
+- **Suite**: `test/pet/get_pet_by_id/US-024.robot` (CT-002, CT-003)
+- **Spec** (not re-verified): the `petId` path parameter is documented with `exclusiveMinimum: 1,
+  exclusiveMaximum: 10` (only 2-9 valid), with `400` "Invalid ID supplied" and `404` "Pet not found".
+- **`petId=1`, CT-002** (`${get_pet_by_id_invalid_id_400}`):
+  - Expected: `400`.
+  - Actual: `200`, with a Pet body (`"id":1`, `"name":"Cat 1"`).
+- **`petId=999999999`, CT-003** (`${get_pet_by_id_nonexistent_id_404}`):
+  - Expected: `404`.
+  - Actual: `400`, body `Bad Request: Invalid ID supplied`.
+- **Verified**: suite runs only, on 2026-11-29 (test start times, local machine clock, UTC−03:00).
+  - CT-002: `200 != 400` in 2 of 2 runs (13:55:28, 13:55:37).
+  - CT-003: `400 != 404` in 2 of 2 runs (13:55:29, 13:55:38).
+  - No direct reproduction was recorded.
+- **Hypothesis (not verified)**: the server may apply an upper-bound check that differs from the documented range.
+  An earlier version of this file also stated that no value tried returned `404`; the values tried were not
+  recorded.
+- **Reproduction commands (not executed for this record)**:
   ```
-  curl https://petstore31.swagger.io/api/v31/pet/1            # -> 200, expected 400 per spec
-  curl https://petstore31.swagger.io/api/v31/pet/999999999    # -> 400, expected 404 per spec
+  curl https://petstore31.swagger.io/api/v31/pet/1            # expected 400 per spec
+  curl https://petstore31.swagger.io/api/v31/pet/999999999    # expected 404 per spec
   ```
+- **Where it's enforced in this repo**: `src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`, keywords
+  `GET Get Pet By Id - Status Code 400` and `GET Get Pet By Id - Status Code 404`. The assertions follow the
+  contract documented when this example's tests were authored.
+
+---
+
+## Under monitoring
+
+The entry below was first recorded as a confirmed finding. The evidence recorded since contradicts its main
+claims, so it is no longer classified as a confirmed issue. Both observations are kept until it can be checked
+again.
+
+### V31-O-1. `PUT /pet` was reported to return HTTP 500 when updating an existing pet id
+
+- **Suite**: `test/pet/update_pet/US-002.robot` (CT-001 avoids it with a random id; CT-003 sends an existing id)
+- **Spec** (not re-verified): `updatePet` documents 200/400/404/405; no 500.
+- **Original observation**: A previous direct HTTP observation reportedly returned HTTP 500 when updating an
+  existing pet ID. That reproduction was not retained with a date or response record. As originally written:
+  the first `PUT` for a new `id` returned `200` (effectively a create), every later `PUT` for the same `id`
+  returned `Internal Server Error: Unexpected error` with HTTP 500, and ids such as `0`, `1`, `10` and
+  `999999999` were reported to fail immediately.
+- **Recorded evidence**: In the two recorded suite executions on 2026-11-29, the same ID (`999999999`) returned
+  HTTP 200 in both recorded executions (US-002 CT-003, test start times 13:55:31 and 13:55:40, about 9 seconds apart; the
+  response echoed the Pet with `"id":999999999`). The test failed with `200 != 404`, not with the `500` an earlier
+  version of this file reported for this case. Ids `0`, `1` and `10` were not exercised.
+- **Status**: The original behavior has not been independently reproduced or verified since. This item remains
+  under monitoring and is not classified as a confirmed issue.
+- **Effect on this suite**: `src/flow/pet/update_pet/update_pet_flow.resource` generates a fresh random id on
+  every call (`Generate Fresh Pet Id`) because of the original observation. That workaround is unchanged.
+- **Repro** (as originally recorded, not re-run):
+  ```
+  curl -X PUT https://petstore31.swagger.io/api/v31/pet -H "Content-Type: application/json" \
+    -d '{"name":"doggie","photoUrls":["string"],"id":555000111}'   # reported: 200, creates it
+  curl -X PUT https://petstore31.swagger.io/api/v31/pet -H "Content-Type: application/json" \
+    -d '{"name":"doggie","photoUrls":["string"],"id":555000111}'   # reported: 500, same id again
+  ```
+
+**About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
+clock (UTC−03:00). Both runs are from 2026-11-29; no other live execution of this example has been recorded.
 
 ---
 
 ## Reporting upstream
 
-All three findings are reproducible against the public demo. Ready-to-submit
-issue drafts for `swagger-api/swagger-petstore` live in
-`github_issues/swagger-api_swagger-petstore/` (same convention as
-`petstore_api_v_2`) - not yet filed, since `gh` was not available when this
-was authored. See `github_issues/README.md` for the exact submission steps.
+Ready-to-submit issue drafts for `swagger-api/swagger-petstore` live in
+`github_issues/swagger-api_swagger-petstore/` (same convention as `petstore_api_v_2`) - not yet filed, since `gh`
+was not available when this was authored. See `github_issues/README.md` for the submission steps.
+
+- The draft for V31-F-1 (`no_field_validation_enforced.body.md`) also says that `POST /pet` accepts invalid
+  values with `200`, which the recorded runs do not cover; review it against V31-F-1 before filing.
+- The draft for V31-O-1 (`put_pet_500_on_existing_id.body.md`) is kept but suspended: it should not be filed while
+  V31-O-1 is under monitoring.
