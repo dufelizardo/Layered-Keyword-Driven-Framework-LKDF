@@ -42,7 +42,7 @@ So each FLOW module's dispatcher routes by a scenario name instead of by status 
 
 ```bash
 cd exemples/exemple_playwright/viacep   # important - see note below
-npm install        # no `npx playwright install` needed - no browser is used
+npm ci             # installs the exact versions pinned in package-lock.json; no `npx playwright install` needed - no browser is used
 npx playwright test
 ```
 
