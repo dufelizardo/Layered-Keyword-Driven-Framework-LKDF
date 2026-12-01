@@ -42,10 +42,10 @@ src/
 ├── pom/                      # raw HTTP calls only, zero assertions
 │   ├── common/                   shared session bootstrap (Get Petstore V2 Session)
 │   └── {pet,store,user}/<op>/    one *_pom.resource per operation
-├── flow/                      # payload builders, dispatch-by-status-code, assertions, schema checks
+├── flow/                      # dispatch by status code, functional assertions, schema checks; some FLOWs still build request data (see below)
 │   ├── common/                   shared schema_validation_flow.resource (4 generic Validate* keywords)
 │   └── {pet,store,user}/<op>/
-├── scenario/                  # pure pass-through, zero logic
+├── scenario/                  # composes the journey and forwards the data to FLOW
 │   └── {pet,store,user}/<op>/
 └── resource/
     ├── config/{driven,schema}/   single aggregators every test imports

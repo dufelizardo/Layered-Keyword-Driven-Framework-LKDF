@@ -3,9 +3,10 @@
 This file documents real discrepancies between the official OpenAPI 3.1 spec
 (`https://petstore31.swagger.io/api/v31/openapi.json`) and the actual behavior
 of the public demo server (`https://petstore31.swagger.io`), discovered while
-building and running this example. As with `petstore_api_v_2`'s
-`KNOWN_ISSUES.md`, every finding below came from a passing, correctly-written
-test whose assertion caught a real mismatch - not a defect in this suite.
+building and running this example. The findings below were identified
+through this example's test results and, where applicable, direct HTTP
+reproduction. The assertions follow the documented contract. These are not
+defects in this suite.
 
 ---
 

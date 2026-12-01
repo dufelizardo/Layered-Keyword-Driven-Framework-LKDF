@@ -27,7 +27,7 @@ No browser is used or installed — ViaCEP has no UI, so these tests use Playwri
 
 **One deliberate structural difference**: there's no `resource/config/{driven,schema}` aggregator pair here. That pattern existed in the Robot version specifically to work around Robot Framework's flat, global variable namespace (every test imports one aggregator, so every dictionary needs a unique prefixed name). TypeScript's module system has no such problem — every file `import`s exactly what it needs by name — so the aggregator indirection is simply unnecessary here. Dropping it is an adaptation to the tool, not a departure from the architecture.
 
-**One deliberate improvement enabled by the tool**: the scenario dispatch key (`'found' | 'not_found' | 'invalid_format'`) is a TypeScript union type, not a free string like in Robot. An invalid scenario name is a compile-time error here, not a runtime `Fail`.
+**One deliberate improvement enabled by the tool**: the scenario dispatch keys are TypeScript union types, not free strings like in Robot: `GetCepByCodeScenario` (`'found' | 'not_found' | 'invalid_format'`) and `SearchAddressScenario` (`'found' | 'no_results' | 'invalid_format'`). An invalid scenario name is a compile-time error here, not a runtime `Fail`.
 
 ## Why scenario-based dispatch (not pure HTTP status)
 
