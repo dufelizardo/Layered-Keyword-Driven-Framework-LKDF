@@ -4,7 +4,7 @@ Resource    ../../../src/resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-020
 Metadata    Test Suite Description        This test suite validates the GET user by name endpoint of the Petstore API v2.
-Metadata    Test Suite Owner              Eduardo Felizardo Candido
+Metadata    Test Suite Owner              Eduardo Felizardo Cândido
 Metadata    Test Suite Version            1.0
 Metadata    Test Suite Tags               GET    GetUserByName    PetstoreAPIv2    US-020
 Metadata    Test Suite Created On         2026-09-06

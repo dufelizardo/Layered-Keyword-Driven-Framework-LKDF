@@ -4,7 +4,7 @@ Resource    ../../../src/resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-024
 Metadata    Test Suite Description        This test suite validates the GET pet by id endpoint of the Petstore OpenAPI 3.1 API.
-Metadata    Test Suite Owner              Eduardo Felizardo Candido
+Metadata    Test Suite Owner              Eduardo Felizardo Cândido
 Metadata    Test Suite Version            1.0
 Metadata    Test Suite Tags               GET    GetPetById    PetstoreAPIv31    US-024
 Metadata    Test Suite Created On         2026-09-06

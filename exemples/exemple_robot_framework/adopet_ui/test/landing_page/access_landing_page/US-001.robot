@@ -9,7 +9,7 @@ Suite Teardown    Close Adopet Browser
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-001
 Metadata    Test Suite Description        This test suite validates the AdoPet landing page: its welcome content and its navigation links.
-Metadata    Test Suite Owner              Eduardo Felizardo Candido
+Metadata    Test Suite Owner              Eduardo Felizardo Cândido
 Metadata    Test Suite Version            2.0
 Metadata    Test Suite Tags               UI    AccessLandingPage    AdoPet    US-001
 Metadata    Test Suite Created On         2026-09-05

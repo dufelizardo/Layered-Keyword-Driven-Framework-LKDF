@@ -3,7 +3,7 @@ Resource    ../../../src/scenario/pet/upload_file/upload_file_scenario.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-005
 Metadata    Test Suite Description        This test suite validates the POST upload pet image endpoint of the Petstore API v2.
-Metadata    Test Suite Owner              Eduardo Felizardo Candido
+Metadata    Test Suite Owner              Eduardo Felizardo Cândido
 Metadata    Test Suite Version            1.0
 Metadata    Test Suite Tags               POST    UploadPetImage    PetstoreAPIv2    US-005
 Metadata    Test Suite Created On         2026-09-06
