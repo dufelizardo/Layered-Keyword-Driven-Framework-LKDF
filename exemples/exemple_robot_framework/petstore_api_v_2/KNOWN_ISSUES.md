@@ -121,9 +121,11 @@ The entries below are divergences from the documented contract observed in live 
 publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they
 are recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs:
 O-1 (7 of 7) and O-2 (9 of 9) on two days (2026-11-29 and 2026-11-30); O-3 and O-4 (2 of 2 each) on one day
-(2026-11-29). Each entry should be reviewed (moved to the numbered findings above, or removed) once additional
-evidence beyond the dates it currently documents is available, such as a direct reproduction on a subsequent day, a
-live suite run on another date, or independent evidence of the same server behavior.
+(2026-11-29). On 2026-12-01 each of the four was observed again in a direct reproduction (Python `requests`, one
+request per step, no suite run). Each entry should be reviewed (moved to the numbered findings above, or removed)
+once additional evidence beyond the dates it currently documents is available, such as a direct reproduction on a
+subsequent day, a live suite run on another date, or independent evidence of the same server behavior. With the
+2026-12-01 reproductions each entry now has such evidence. No reclassification decision has been made.
 
 ### O-1. `POST /pet/{petId}` with an invalid form returned `200`, not the documented `405`
 
@@ -135,14 +137,19 @@ live suite run on another date, or independent evidence of the same server behav
 - **Spec** (`paths./pet/{petId}.post`): `petId` is `integer`/`int64`; `name` and `status` are `formData` strings;
   the only documented response is `405` ("Invalid input").
 - **Expected**: `405`.
-- **Observed**: `200`, body `{"code":200,"type":"unknown","message":"<petId>"}`. In the direct reproduction of
-  2026-11-29, reading the pet back right after returned it with `"status":"invalid_status_value"` and
-  `"name":"doggie"` (unchanged).
+- **Observed**: `200`, body `{"code":200,"type":"unknown","message":"<petId>"}`. In the direct reproductions of
+  2026-11-29 and 2026-12-01, reading the pet back right after returned it with `"status":"invalid_status_value"`
+  and `"name":"doggie"` (unchanged): the out-of-enum `status` was stored, the empty `name` was not.
 - **Runs**: `200 != 405` in 7 of 7 live suite runs, on 2 days (test start times, local machine clock, UTC−03:00).
   - 2026-11-29: all 5 runs (13:54:06, 13:54:56, 14:13:15, 14:13:28, 14:13:40). Direct reproduction with Python
     `requests` (the library RequestsLibrary uses): seed, form update and read-back at server
     `Date: Sun, 29 Nov 2026 17:20:54–17:20:55 GMT`. The seeded pet was deleted afterwards.
   - 2026-11-30: both runs (14:25:48, 14:26:06). No direct reproduction that day.
+  - 2026-12-01: direct reproduction with Python `requests` (seed, form update, read-back) at server
+    `Date: Tue, 01 Dec 2026 21:42:54 GMT`. No suite run that day. This reproduction skipped its cleanup: the
+    read-back state did not match the state its cleanup rule required, so it did not delete the seeded pet. The
+    O-4 reproduction then received the same id, replaced that record and deleted it (see "Server-assigned ids on
+    2026-12-01" below).
 - **Repro**:
   ```
   curl -s -X POST https://petstore.swagger.io/v2/pet -H "Content-Type: application/json" -H "Accept: application/json" \
@@ -170,6 +177,8 @@ live suite run on another date, or independent evidence of the same server behav
   - 2026-11-29: all 7 runs (13:53:50, 13:54:39, 13:56:19, 13:56:28, 14:13:18, 14:13:31, 14:13:43). Direct
     reproduction with Python `requests` at server `Date: Sun, 29 Nov 2026 17:20:57 GMT`.
   - 2026-11-30: both runs (14:25:51, 14:26:09). No direct reproduction that day.
+  - 2026-12-01: direct reproduction with Python `requests` at server `Date: Tue, 01 Dec 2026 21:42:54 GMT`:
+    `404`, same body. No suite run that day.
 - **Repro**: `curl -i -X DELETE https://petstore.swagger.io/v2/pet/not-a-numeric-id -H "Accept: application/json"`
 - **Cause**: not determined.
 - **Where it's enforced in this repo**: `src/flow/pet/delete_pet/delete_pet_flow.resource`, keyword
@@ -186,16 +195,22 @@ live suite run on another date, or independent evidence of the same server behav
   `#/definitions/Pet`; `Pet.status` is a string with `enum: [available, pending, sold]`. The operation is marked
   `deprecated: true`.
 - **Expected**: every item in the array satisfies `Pet`, including the `status` enum.
-- **Observed**: `200`, with 277 items in the first run and 285 in the second, all tagged `string`. 255 and 257 of
-  them had `"status":"string"`; the second run also had 2 items with `"status":"invalid_status_value"`. No item
-  lacked `name` or `photoUrls`. The schema check stops at the first non-conforming item, which was the first item
-  in both runs: `field status value 'string' not in allowed values ['available', 'pending', 'sold']`.
+- **Observed (2026-11-29 suite runs)**: `200`, with 277 items in the first run and 285 in the second, all tagged
+  `string`. 255 and 257 of them had `"status":"string"`; the second run also had 2 items with
+  `"status":"invalid_status_value"`. No item lacked `name` or `photoUrls`. The schema check stops at the first
+  non-conforming item, which was the first item in both runs:
+  `field status value 'string' not in allowed values ['available', 'pending', 'sold']`.
+- **Observed (2026-12-01 direct reproduction)**: `200` at server `Date: Tue, 01 Dec 2026 21:42:54 GMT`, with 42
+  items, all tagged `string`, none lacking `name`, `photoUrls` or `status`. 17 of them had a `status` outside the
+  enum: 15 `"string"` and 2 `""` (empty). The first item had `"status":"string"`. The 42 items carried 40 distinct
+  ids (`4820` and `4294967297` appeared twice each). Why the result was much smaller than on 2026-11-29 was not
+  determined.
 - **Origin of the out-of-enum items**: the two `invalid_status_value` items were written by this suite itself in
   the first run: id `9223372016900050426` by US-003 CT-004 (see O-4) and id `9223372016900050430` by US-009 CT-002
   (see O-1). The origin of the items with `"status":"string"` was not determined; no payload in this example sends
-  that value.
+  that value. The origin of the out-of-enum items seen on 2026-12-01 was not determined either.
 - **Runs**: 2 of 2 live suite runs, on 2026-11-29 (test start times, local machine clock, UTC−03:00: 13:53:57,
-  13:54:47). No direct reproduction was recorded.
+  13:54:47). One direct reproduction with Python `requests` on 2026-12-01 (above); no suite run that day.
 - **Test isolation** (not a server behavior): in that design the case read shared data through a generic tag,
   including data this suite writes in other cases, so its result depended on the server's state and on the order
   of execution. The case now creates its own Pet with a randomly suffixed tag generated for the suite and asserts
@@ -225,9 +240,13 @@ live suite run on another date, or independent evidence of the same server behav
   (`"0"`).
 - **Expected**: `405`.
 - **Observed**: `200`. The response echoed `"name":""` and `"status":"invalid_status_value"`, with a new id
-  assigned by the server (`9223372016900050426`, `9223372016900050434`).
-- **Runs**: `200 != 405` in 2 of 2 live suite runs, on 2026-11-29 (13:54:04, 13:54:54). No direct reproduction
-  was recorded.
+  assigned by the server (`9223372016900050426`, `9223372016900050434`). The 2026-12-01 direct reproduction also
+  got `200` with the same echo; the id returned was `9223372036854775807` (see "Server-assigned ids on
+  2026-12-01" below).
+- **Runs**: `200 != 405` in 2 of 2 live suite runs, on 2026-11-29 (13:54:04, 13:54:54). One direct reproduction
+  with Python `requests` on 2026-12-01 at server `Date: Tue, 01 Dec 2026 21:42:55 GMT`; no suite run that day. The
+  record it wrote, at the id it shared with the O-1 reproduction (`9223372036854775807`), was read back with the
+  same content and then deleted.
 - **Related**: O-1 (an out-of-enum `status` accepted through the form endpoint); the pet written here was later
   returned by `findByTags` (O-3).
 - **Cause**: not determined.
@@ -237,7 +256,21 @@ live suite run on another date, or independent evidence of the same server behav
 **About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
 clock (Windows, `E. South America Standard Time`, UTC−03:00, no DST). On 2026-11-29 that clock ran about 7 seconds
 ahead of the server's `Date` header (measured three times), so the server `Date` values are the reference for the
-direct reproductions. The offset was not measured on 2026-11-30, when no direct reproduction was made.
+direct reproductions. The offset was not measured on 2026-11-30, when no direct reproduction was made. On
+2026-12-01 the local timestamps of the direct reproductions were about 1 second later than the server's `Date`
+header, which has one-second resolution; no clock offset was measured that day.
+
+## Server-assigned ids on 2026-12-01 (observation, not a contract divergence)
+
+- **Fact**: in the 2026-12-01 direct reproductions, two distinct write requests, both sending `"id": "0"`,
+  received the same id: the O-1 seed (`POST /pet`) and the O-4 write (`PUT /pet`) both got
+  `9223372036854775807`, which is 2^63−1, the largest `int64` value. The O-4 write replaced the record the O-1
+  reproduction had left, and the O-4 cleanup deleted it. On 2026-11-29 the assigned ids were distinct and
+  increasing (`9223372016900050426`, `…050430`, `…050434`, `…050436`). The 2026-12-01 `findByTags` result
+  contained ids up to `9223372036854775789`.
+- **Hypothesis (not verified)**: the server's id sequence may have reached its limit.
+- **Observed implication**: receiving an id from a write request did not show that the record belonged only to
+  that request.
 
 ---
 

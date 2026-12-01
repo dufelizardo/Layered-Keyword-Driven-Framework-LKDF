@@ -90,6 +90,11 @@ again.
   HTTP 200 in both recorded executions (US-002 CT-003, test start times 13:55:31 and 13:55:40, about 9 seconds apart; the
   response echoed the Pet with `"id":999999999`). The test failed with `200 != 404`, not with the `500` an earlier
   version of this file reported for this case. Ids `0`, `1` and `10` were not exercised.
+- **Attempt on 2026-12-01 (no new evidence)**: a direct reproduction with Python `requests` was prepared, using
+  the original repro body with a random nine-digit id. Its pre-check, `GET /pet/<id>` to check whether the id was
+  already in use, returned `400` with body `Bad Request: Invalid ID supplied` (server `Date: Tue, 01 Dec 2026
+  21:42:56 GMT`), as `999999999` did in V31-F-2. That response shows neither that the id exists nor that it is
+  absent, so the two `PUT` requests were not sent. This attempt produced no evidence about the reported `500`.
 - **Status**: The original behavior has not been independently reproduced or verified since. This item remains
   under monitoring and is not classified as a confirmed issue.
 - **Effect on this suite**: `src/flow/pet/update_pet/update_pet_flow.resource` generates a fresh random id on
@@ -103,7 +108,8 @@ again.
   ```
 
 **About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
-clock (UTC−03:00). Both runs are from 2026-11-29; no other live execution of this example has been recorded.
+clock (UTC−03:00). Both runs are from 2026-11-29; no other live suite execution of this example has been
+recorded. The 2026-12-01 pre-check noted under V31-O-1 was a single direct request, not a suite run.
 
 ---
 
