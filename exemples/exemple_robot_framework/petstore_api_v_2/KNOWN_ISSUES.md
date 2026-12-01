@@ -179,9 +179,9 @@ live suite run on another date, or independent evidence of the same server behav
 
 - **Suite**: `test/pet/find_by_tags/US-007.robot` (CT-001 — `Validate GET Find Pets By Tags - HTTP 200 OK`)
 - **Method / endpoint**: `GET https://petstore.swagger.io/v2/pet/findByTags?tags=string`
-- **Scenario**: the positive case. The tag `string` is a default set in FLOW (`Build Find Pets By Tags Params`),
-  because TEST passes `${EMPTY}` (see the README, "Other operations whose FLOW still builds or defaults request
-  data itself").
+- **Scenario**: in the runs recorded on 2026-11-29, the positive case queried the tag `string`, a default set in
+  FLOW (`Build Find Pets By Tags Params`) because TEST passed `${EMPTY}`. The case has since been redesigned (see
+  "Test isolation" below); the observations in this entry come from that earlier design.
 - **Spec** (`paths./pet/findByTags.get`, read on 2026-12-01): the `200` response is an array of
   `#/definitions/Pet`; `Pet.status` is a string with `enum: [available, pending, sold]`. The operation is marked
   `deprecated: true`.
@@ -196,13 +196,19 @@ live suite run on another date, or independent evidence of the same server behav
   that value.
 - **Runs**: 2 of 2 live suite runs, on 2026-11-29 (test start times, local machine clock, UTC−03:00: 13:53:57,
   13:54:47). No direct reproduction was recorded.
-- **Test isolation** (not a server behavior): this case reads shared data through a generic tag, including data
-  this suite writes in other cases, so its result depends on the server's state and on the order of execution.
-  A redesign of the case is tracked separately.
+- **Test isolation** (not a server behavior): in that design the case read shared data through a generic tag,
+  including data this suite writes in other cases, so its result depended on the server's state and on the order
+  of execution. The case now creates its own Pet with a randomly suffixed tag generated for the suite and asserts
+  that this Pet is returned (README, "Pilot"). It therefore no longer reads the shared data in which these
+  out-of-enum items were observed, and will not produce new evidence for this entry. The Pet it creates is not
+  deleted afterwards.
 - **Cause**: not determined.
 - **Where it's enforced in this repo**: `src/flow/pet/find_by_tags/find_by_tags_flow.resource`, keyword
   `GET Find Pets By Tags - Status Code 200`, via `Validate Array Schema` → `Validate Object Schema` against
-  `${PET_SCHEMA}`. The assertion follows the documented contract.
+  `${PET_SCHEMA}` (reached through the SCENARIO `PET - FIND BY TAGS - GET - EXISTING PET`). The FLOW also asserts
+  that the returned array contains the id of the Pet created by the SCENARIO for this case. The schema assertion
+  follows the documented response contract; the id assertion verifies that the Pet created as this case's
+  precondition is present in the search result.
 
 ### O-4. `PUT /pet` with an empty `name` and an out-of-enum `status` returned `200`, not the documented `405`
 

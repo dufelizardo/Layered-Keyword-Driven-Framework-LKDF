@@ -32,6 +32,16 @@ POST Add Pet - Status Code 405
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
+POST Add Pet - Create For Precondition
+    [Documentation]    Creates the Pet TEST provided for another journey that needs it to exist, asserts the
+    ...    creation (status 200 and schema, via POST Add Pet - Status Code 200) and returns the new id.
+    [Arguments]    ${payload}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${response}=    POST Add Pet - Status Code 200    ${payload}
+    RETURN    ${response.json()['id']}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
 Call POST Add Pet
     [Documentation]    Calls the POST Add Pet keyword from the POM.
     [Arguments]    ${payload}

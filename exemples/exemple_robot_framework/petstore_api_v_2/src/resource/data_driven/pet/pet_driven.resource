@@ -10,6 +10,13 @@
     does not alter the request; the server assigns the real id.
     Datasets derived from add_pet_valid_payload are deep copies (copy.deepcopy), so no dataset shares a nested
     object (category, photoUrls, tags) with another.
+
+    Dataset contract — find_by_tags 200 case: find_by_tags_random_tag is "lkdf-us007-" plus 12 random hex
+    characters. Robot evaluates it when a suite imports this resource, so the generated value is reused
+    throughout that suite. A new value is generated on each resource import. The 48-bit random suffix makes a
+    collision with another suite or run unlikely, not impossible. find_by_tags_seed_pet is the valid Pet
+    carrying that tag (the precondition), and find_by_tags_query_tags is the query list with that tag. The
+    value is generated here, in the data layer selected by TEST, not in FLOW.
 *** Variables ***
 # add_pet (POST /pet) — a complete, valid Pet
 ${add_pet_valid_payload}                    ${{ {'id': '0', 'category': {'id': '0', 'name': 'string'}, 'name': 'doggie', 'photoUrls': ['string'], 'tags': [{'id': '0', 'name': 'string'}], 'status': 'available'} }}
@@ -25,7 +32,11 @@ ${add_pet_invalid_data_405}                 ${{ dict(copy.deepcopy($add_pet_vali
 # find_by_status (GET /pet/findByStatus) — 400=Invalid status value (outside enum available|pending|sold)
 @{find_by_status_invalid_value_400}         invalid_status_value
 
-# find_by_tags (GET /pet/findByTags) — 400: no documented enum for tags; business rule: a blank tag is invalid
+# find_by_tags (GET /pet/findByTags) — 200: the Pet to create with a randomly suffixed tag generated for this suite, and the query using it
+${find_by_tags_random_tag}                 ${{ 'lkdf-us007-' + uuid.uuid4().hex[:12] }}
+${find_by_tags_seed_pet}                   ${{ dict(copy.deepcopy($add_pet_valid_payload), tags=[{'id': '0', 'name': $find_by_tags_random_tag}]) }}
+${find_by_tags_query_tags}                 ${{ [$find_by_tags_random_tag] }}
+# find_by_tags — 400: no documented enum for tags; business rule: a blank tag is invalid
 @{find_by_tags_invalid_value_400}           ${EMPTY}
 
 # get_pet_by_id (GET /pet/{petId}) — 200: the pet to seed before the lookup (precondition data, selected by TEST)
