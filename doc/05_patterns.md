@@ -10,8 +10,10 @@ Robot Framework examples in this repository use a `pom/common/*.resource` file f
 *** Keywords ***
 Get Petstore V2 Session
     [Documentation]    Creates (or reuses) the shared RequestsLibrary session for the Petstore v2 API.
-    Create Session    petstore_v2_session    ${HOST_URL}    verify=False
+    Create Session    petstore_v2_session    ${HOST_URL}    verify=${TLS_VERIFY}
 ```
+
+`${TLS_VERIFY}` is defined in the same file as `${True}`, so TLS certificates are verified by default. It is passed explicitly because RequestsLibrary's own `Create Session` default is `verify=False`. On a network that intercepts TLS, a CA bundle path can be supplied with `--variable TLS_VERIFY:<path/to/ca-bundle.pem>` instead of disabling verification.
 
 In the Robot Framework API examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep`), every POM keyword calls this one keyword to obtain its session rather than hardcoding `Create Session` itself. The other examples provision their technical resource differently: the Playwright `viacep` example receives the `APIRequestContext` from a test fixture, and the UI example `adopet_ui` opens its browser through a documented `Suite Setup` (ADR-001); see their READMEs. Where an API requires an auth header, the same file is where a header-builder keyword belongs — none of the public examples need one, since Petstore v2/v3.1, ViaCEP, and the AdoPet landing page are unauthenticated for the operations covered here. When authentication is needed, credentials must not be hardcoded in versioned examples. The source should follow the target project's infrastructure and approved secrets/configuration mechanism; environment variables are one possible option, not a universal empty-default requirement.
 
