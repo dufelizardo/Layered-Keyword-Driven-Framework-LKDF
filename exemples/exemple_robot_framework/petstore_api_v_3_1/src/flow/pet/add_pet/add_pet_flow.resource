@@ -4,9 +4,9 @@ Resource    ../../common/schema_validation_flow.resource
 Resource    ../../../resource/config/schema/schema.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
-    Note: the base payload deliberately omits "id" - the live server crashes with HTTP 500 when POST /pet is
-    given an id that already exists on this shared public demo (see KNOWN_ISSUES.md). Omitting it lets the
-    server assign a safe, non-colliding id itself.
+    Note: the base payload deliberately omits "id" and lets the server assign one. This follows an earlier,
+    unrecorded report that POST /pet returned HTTP 500 for an id that already exists; that report is not in
+    KNOWN_ISSUES.md and has not been verified.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 Build Add Pet Payload
@@ -66,7 +66,7 @@ POST Add Pet - Status Code 405
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${payload}=    Build Add Pet Payload    ${custom_fields}
     ${response}=    Call POST Add Pet    ${payload}
-    # Known live-server issue — see KNOWN_ISSUES.md #2: this actually returns 400, not the documented 405.
+    # Known live-server issue — see KNOWN_ISSUES.md, V31-F-1: this actually returns 400, not the documented 405.
     Should Be Equal As Integers    ${response.status_code}    405
 
     RETURN    ${response}

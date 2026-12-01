@@ -31,8 +31,8 @@ GET Get Pet By Id - Status Code 400
         ${pet_id}=    Set Variable    1
     END
     ${response}=    Call GET Get Pet By Id    ${pet_id}
-    # Known live-server issue — see KNOWN_ISSUES.md #3: the documented exclusiveMinimum=1 boundary isn't
-    # enforced, this actually returns 200, not 400.
+    # Known live-server issue — see KNOWN_ISSUES.md, V31-F-2: the documented exclusiveMinimum=1 boundary (not
+    # re-verified against the current spec) isn't enforced; this returned 200, not 400.
     Should Be Equal As Integers    ${response.status_code}    400
 
     RETURN    ${response}
@@ -46,7 +46,7 @@ GET Get Pet By Id - Status Code 404
         ${pet_id}=    Set Variable    999999999
     END
     ${response}=    Call GET Get Pet By Id    ${pet_id}
-    # Known live-server issue — see KNOWN_ISSUES.md #3: this actually returns 400, not the documented 404.
+    # Known live-server issue — see KNOWN_ISSUES.md, V31-F-2: this actually returns 400, not the documented 404.
     Should Be Equal As Integers    ${response.status_code}    404
 
     RETURN    ${response}

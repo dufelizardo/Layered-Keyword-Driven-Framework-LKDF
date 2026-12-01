@@ -4,10 +4,11 @@ Resource    ../../common/schema_validation_flow.resource
 Resource    ../../../resource/config/schema/schema.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
-    Note: the live server crashes with HTTP 500 when PUT-updating a Pet id that already exists (see
-    KNOWN_ISSUES.md) - it only succeeds the first time a given id is used (an implicit create). A fresh random
-    id is generated on every call to avoid colliding with pets created by this suite's own earlier runs, or by
-    any of the countless other users of this shared public demo server.
+    Note: a fresh random id is generated on every call because of an earlier report that the live server returns
+    HTTP 500 when PUT /pet updates an existing id (KNOWN_ISSUES.md, V31-O-1, under monitoring). The recorded runs
+    of 2026-11-29 contradict that report: id 999999999 returned 200 in both. The workaround is kept while V31-O-1
+    is under monitoring; it also avoids reusing ids written by earlier runs or by other users of this shared
+    public demo server.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 Generate Fresh Pet Id
@@ -89,8 +90,8 @@ PUT Update Pet - Status Code 404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${payload}=    Build Flexible Update Pet PUT Payload    ${custom_fields}
     ${response}=    Call PUT Update Pet    ${payload}
-    # Known live-server issue — see KNOWN_ISSUES.md #1: this id likely already exists on the shared demo
-    # server, so this actually returns 500, not the documented 404.
+    # Recorded runs of 2026-11-29: this id returned 200, not the documented 404 (KNOWN_ISSUES.md, V31-O-1,
+    # recorded evidence).
     Should Be Equal As Integers    ${response.status_code}    404
 
     RETURN    ${response}
@@ -102,7 +103,7 @@ PUT Update Pet - Status Code 405
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${payload}=    Build Flexible Update Pet PUT Payload    ${custom_fields}
     ${response}=    Call PUT Update Pet    ${payload}
-    # Known live-server issue — see KNOWN_ISSUES.md #2: invalid enum/empty required fields aren't validated,
+    # Known live-server issue — see KNOWN_ISSUES.md, V31-F-1: invalid enum/empty required fields aren't validated,
     # this actually returns 200, not the documented 405.
     Should Be Equal As Integers    ${response.status_code}    405
 
