@@ -20,7 +20,7 @@ CT-001 - US-009: Validate POST Update Pet With Form - HTTP 200 OK
     [Documentation]    Test case to validate the POST update pet with form endpoint with HTTP 200 OK response.
     [Tags]    POST    UpdatePetWithForm    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    PET - UPDATE WITH FORM - POST    ${EMPTY}    ${EMPTY}    200
+    PET - UPDATE WITH FORM - POST    ${update_pet_with_form_seed_pet}    ${update_pet_with_form_valid_form}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -28,6 +28,6 @@ CT-002 - US-009: Validate POST Update Pet With Form - HTTP 405 METHOD NOT ALLOWE
     [Documentation]    Test case to validate the POST update pet with form endpoint with HTTP 405 METHOD NOT ALLOWED response.
     [Tags]    POST    UpdatePetWithForm    HTTP405
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    PET - UPDATE WITH FORM - POST    ${EMPTY}    ${update_pet_with_form_invalid_data_405}    405
+    PET - UPDATE WITH FORM - POST    ${update_pet_with_form_seed_pet}    ${update_pet_with_form_invalid_data_405}    405
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

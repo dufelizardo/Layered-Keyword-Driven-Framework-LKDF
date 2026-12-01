@@ -12,24 +12,24 @@ Below is that same lifecycle, traced through one real, complete request/response
 
 ## 1. Test Declaration & Data Selection (TEST phase)
 
-In `exemples/exemple_robot_framework/petstore_api_v_2/test/pet/get_pet_by_id/US-008.robot`, `CT-001` calls the SCENARIO keyword with literal data and nothing else:
+In `exemples/exemple_robot_framework/petstore_api_v_2/test/pet/get_pet_by_id/US-008.robot`, `CT-001` calls the SCENARIO keyword with the selected dataset and the expected status, and nothing else:
 
 ```robotframework
-PET - GET BY ID - GET    ${EMPTY}    200
+PET - GET BY ID - GET    ${get_pet_by_id_seed_pet}    200
 ```
 
-At this point TEST selects/provides the values for the case. The exact storage and memory allocation are Robot Framework runner details, not an LKDF architectural guarantee. `${EMPTY}`, `200`, and the referenced variables are inputs; technical resources such as sessions and clients are managed separately from test datasets.
+At this point TEST selects/provides the values for the case. The exact storage and memory allocation are Robot Framework runner details, not an LKDF architectural guarantee. `${get_pet_by_id_seed_pet}` (the payload of the pet to create), `200`, and the referenced variables are inputs; technical resources such as sessions and clients are managed separately from test datasets.
 
-In the current example, TEST provides only `${EMPTY}` (no pet id) and `200`. The payload used to create the pet is generated inside FLOW: `Seed A Pet For Lookup` calls the `add_pet` FLOW, whose `Build Add Pet Payload` builds it. This is a divergence of the current implementation from ADR-004, under which TEST would provide that data as well.
+In this example, TEST provides every value the case uses: the payload of the pet to create (`${get_pet_by_id_seed_pet}`, defined in `src/resource/data_driven/pet/pet_driven.resource`) and the expected status `200`. FLOW only uses what it receives (ADR-004).
 
 ## 2. Journey Composition (SCENARIO phase)
 
-`exemples/exemple_robot_framework/petstore_api_v_2/src/scenario/pet/get_pet_by_id/get_pet_by_id_scenario.resource` receives that call as `${meuPetId}` and `${meuHTTP}`, and does exactly one thing with them:
+`exemples/exemple_robot_framework/petstore_api_v_2/src/scenario/pet/get_pet_by_id/get_pet_by_id_scenario.resource` receives that call as `${meuPetData}` and `${meuHTTP}`, and does exactly one thing with them:
 
 ```robotframework
 PET - GET BY ID - GET
-    [Arguments]    ${meuPetId}    ${meuHTTP}
-    Pet - Get By Id - GET - By HTTP Status Code    ${meuPetId}    ${meuHTTP}
+    [Arguments]    ${meuPetData}    ${meuHTTP}
+    Pet - Get By Id - GET - By HTTP Status Code    ${meuPetData}    ${meuHTTP}
 ```
 
 SCENARIO receives and forwards the values required by FLOW. This example keeps the keyword concise, but the architectural responsibility is journey composition and data forwarding—not a universal requirement for a pure pass-through implementation. Under the target architecture proposed in ADR-009 (status Proposed, not yet accepted), a journey that needs a resource created by another operation would be composed here as well; the current `get_pet_by_id` SCENARIO does not do so — see §3.
@@ -40,17 +40,17 @@ SCENARIO receives and forwards the values required by FLOW. This example keeps t
 
 ```robotframework
 IF    '${meuHTTP}' == '200'
-    GET Get Pet By Id - Status Code 200    ${meuPetId}
+    GET Get Pet By Id - Status Code 200    ${meuPetData}
 ELSE IF    '${meuHTTP}' == '400'
-    GET Get Pet By Id - Status Code 400    ${meuPetId}
+    GET Get Pet By Id - Status Code 400    ${meuPetData}
 ELSE IF    '${meuHTTP}' == '404'
-    GET Get Pet By Id - Status Code 404    ${meuPetId}
+    GET Get Pet By Id - Status Code 404    ${meuPetData}
 ELSE
     Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
 END
 ```
 
-and the per-scenario keyword it lands on, `GET Get Pet By Id - Status Code 200`, seeds a valid pet id if none was supplied, then, once the POM call returns, evaluates the result:
+and the per-scenario keyword it lands on, `GET Get Pet By Id - Status Code 200`, seeds a fresh pet from the payload TEST provided, then, once the POM call returns, evaluates the result:
 
 ```robotframework
 Should Be Equal As Integers    ${response.status_code}    200
@@ -59,7 +59,7 @@ Validate Object Schema    ${response.json()}    ${PET_SCHEMA}
 
 FLOW is responsible for functional orchestration and the applicable functional assertions. Technical checks may expose status or transport information, but FLOW interprets the result against the case's functional criteria.
 
-The seeding step above is the current implementation: when no id is supplied, this FLOW creates the pet itself by calling the `add_pet` FLOW. ADR-009 (status Proposed, not yet accepted) proposes moving that composition to SCENARIO, with this FLOW keyword receiving the pet id. That migration has not been carried out; it will be proposed and reviewed separately (see `doc/05_patterns.md`, "Seed-data pattern").
+The seeding step above is the current implementation: this FLOW creates the pet itself, from the payload TEST provided, by calling the `add_pet` FLOW. ADR-009 (status Proposed, not yet accepted) proposes moving that composition to SCENARIO, with this FLOW keyword receiving the pet id. That migration has not been carried out; it will be proposed and reviewed separately (see `doc/05_patterns.md`, "Seed-data pattern").
 
 ## 4. Technical Interaction (POM phase)
 

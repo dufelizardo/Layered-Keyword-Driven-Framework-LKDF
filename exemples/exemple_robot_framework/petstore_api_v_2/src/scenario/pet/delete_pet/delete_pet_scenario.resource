@@ -6,8 +6,8 @@ Resource    ../../../flow/pet/delete_pet/delete_pet_flow.resource
 *** Keywords ***
 PET - DELETE - DELETE
     [Documentation]    Test scenario for deleting a pet (DELETE /pet/{petId}) on the Swagger Petstore v2 API.
-    [Arguments]    ${meuPetId}    ${meuHTTP}
+    [Arguments]    ${meuPetData}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Pet - Delete - DELETE - By HTTP Status Code    ${meuPetId}    ${meuHTTP}
+    Pet - Delete - DELETE - By HTTP Status Code    ${meuPetData}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

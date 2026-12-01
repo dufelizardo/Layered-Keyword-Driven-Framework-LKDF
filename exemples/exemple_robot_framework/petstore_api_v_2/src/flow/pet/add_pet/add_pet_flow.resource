@@ -4,42 +4,14 @@ Resource    ../../common/schema_validation_flow.resource
 Resource    ../../../resource/config/schema/schema.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
+    Data (ADR-004): every payload — including the one other FLOWs use to seed a pet — is selected by TEST from
+    src/resource/data_driven/pet/pet_driven.resource and arrives here as an argument. This FLOW sends it and
+    asserts the outcome; it does not build or choose pet data itself.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
-Build Add Pet Payload
-    [Documentation]    Builds a flexible payload for adding a new pet, based on the Swagger Petstore v2 Pet schema.
-    [Arguments]    ${custom_fields}=${EMPTY}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${category}=    Create Dictionary
-    ...    id=0
-    ...    name=string
-    ${tag}=    Create Dictionary
-    ...    id=0
-    ...    name=string
-    ${tags}=    Create List    ${tag}
-    ${photo_urls}=    Create List    string
-    ${base}=    Create Dictionary
-    ...    id=0
-    ...    category=${category}
-    ...    name=doggie
-    ...    photoUrls=${photo_urls}
-    ...    tags=${tags}
-    ...    status=available
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    $custom_fields == ''
-        ${payload}=    Set Variable    ${base}
-    ELSE
-        ${payload}=    Evaluate    dict(${base}, **${custom_fields})
-    END
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    RETURN    ${payload}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-
 POST Add Pet - Status Code 200
-    [Arguments]    ${custom_fields}=${EMPTY}
+    [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${payload}=    Build Add Pet Payload    ${custom_fields}
     ${response}=    Call POST Add Pet    ${payload}
     Should Be Equal As Integers    ${response.status_code}    200
     # Note: the 200 response body is not documented in the OpenAPI spec (only 405 is) — this validates the
@@ -51,9 +23,8 @@ POST Add Pet - Status Code 200
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 POST Add Pet - Status Code 405
-    [Arguments]    ${custom_fields}=${EMPTY}
+    [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${payload}=    Build Add Pet Payload    ${custom_fields}
     ${response}=    Call POST Add Pet    ${payload}
     Should Be Equal As Integers    ${response.status_code}    405
 

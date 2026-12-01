@@ -6,8 +6,8 @@ Resource    ../../../flow/pet/get_pet_by_id/get_pet_by_id_flow.resource
 *** Keywords ***
 PET - GET BY ID - GET
     [Documentation]    Test scenario for fetching a pet by id (GET /pet/{petId}) on the Swagger Petstore v2 API.
-    [Arguments]    ${meuPetId}    ${meuHTTP}
+    [Arguments]    ${meuPetData}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Pet - Get By Id - GET - By HTTP Status Code    ${meuPetId}    ${meuHTTP}
+    Pet - Get By Id - GET - By HTTP Status Code    ${meuPetData}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

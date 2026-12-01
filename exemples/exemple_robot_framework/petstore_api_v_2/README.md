@@ -49,13 +49,17 @@ src/
 │   └── {pet,store,user}/<op>/
 └── resource/
     ├── config/{driven,schema}/   single aggregators every test imports
-    ├── data_driven/{pet,store,user}/   negative-case dictionaries, grounded in the OpenAPI spec
+    ├── data_driven/{pet,store,user}/   datasets selected by TEST (pet: valid, seed and negative cases; store/user: negative cases), grounded in the OpenAPI spec
     └── schema/{pet,store,user}/        response schemas (Pet/Order/User/ApiResponse) for Validate Object/Array Schema
 test/
 └── {pet,store,user}/<op>/US-0NN.robot
 ```
 
-Endpoints requiring a specific id/username (`get_pet_by_id`, `delete_pet`, `get_order_by_id`, `delete_order`, `get_user_by_name`, `update_user`, `delete_user`) seed a fresh resource via the corresponding create-operation's FLOW when no id is supplied, so the `200` case always has something real to act on rather than a hardcoded id that may no longer exist on the shared public server.
+Endpoints that need an existing resource (a pet, order, or user) create a fresh one first, so the `200` case always has something real to act on rather than a hardcoded id that may no longer exist on the shared public server. In the current implementation, the operation's FLOW creates it by calling the create-operation's FLOW; ADR-009 (Proposed) identifies this cross-operation FLOW composition as a responsibility to be moved to SCENARIO (see `doc/05_patterns.md`, "Seed-data pattern").
+
+- **Pet operations (`add_pet`, `get_pet_by_id`, `delete_pet`, `update_pet_with_form`)** follow ADR-004: TEST selects every dataset from `src/resource/data_driven/pet/pet_driven.resource`, including the payload of the pet to seed (`*_seed_pet`) and the form fields. Their FLOWs use only the data they receive and do not build pet data themselves.
+- **Store and user operations (`get_order_by_id`, `delete_order`, `get_user_by_name`, `update_user`, `delete_user`)** still use the earlier form and have not been changed yet. The order operations create the resource by calling the `place_order` FLOW, which builds the order data. The user operations build their seed data inside their own FLOWs; `update_user` also builds its update payload.
+- **Other operations whose FLOW still builds or defaults request data itself** (`update_pet`, `find_by_status`, `find_by_tags`, `upload_file`; `place_order`; `create_user`, `create_users_with_array_input`, `create_users_with_list_input`, `login_user`) are outside this change.
 
 ## Running
 

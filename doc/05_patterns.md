@@ -39,13 +39,13 @@ The default in this repo is to dispatch on the literal HTTP status code. `petsto
 
 ```robotframework
 Pet - Get By Id - GET - By HTTP Status Code
-    [Arguments]    ${meuPetId}    ${meuHTTP}
+    [Arguments]    ${meuPetData}    ${meuHTTP}
     IF    '${meuHTTP}' == '200'
-        GET Get Pet By Id - Status Code 200    ${meuPetId}
+        GET Get Pet By Id - Status Code 200    ${meuPetData}
     ELSE IF    '${meuHTTP}' == '400'
-        GET Get Pet By Id - Status Code 400    ${meuPetId}
+        GET Get Pet By Id - Status Code 400    ${meuPetData}
     ELSE IF    '${meuHTTP}' == '404'
-        GET Get Pet By Id - Status Code 404    ${meuPetId}
+        GET Get Pet By Id - Status Code 404    ${meuPetData}
     ELSE
         Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
     END
@@ -79,12 +79,12 @@ This is the code in the repository today: the read/update/delete FLOW creates it
 
 ```robotframework
 Seed A Pet For Lookup
-    [Documentation]    Creates a fresh pet via the Add Pet flow so this test has a guaranteed valid petId to look up.
-    ${response}=    POST Add Pet - Status Code 200
+    [Arguments]    ${seed_payload}
+    ${response}=    POST Add Pet - Status Code 200    ${seed_payload}
     RETURN    ${response.json()['id']}
 ```
 
-which `GET Get Pet By Id - Status Code 200` calls whenever no explicit `pet_id` is supplied, guaranteeing a valid id without relying on any value persisting on the shared server. The same shape appears in eight FLOWs: `get_pet_by_id`, `delete_pet` and `update_pet_with_form` (calling `add_pet`); `get_order_by_id` and `delete_order` (calling `place_order`); `get_user_by_name`, `update_user` and `delete_user` (calling `create_user`).
+which `GET Get Pet By Id - Status Code 200` always calls before the lookup, with the seed payload TEST selected (`${get_pet_by_id_seed_pet}` in `pet_driven.resource`), guaranteeing a valid id without relying on any value persisting on the shared server. The same shape appears in eight FLOWs: `get_pet_by_id`, `delete_pet` and `update_pet_with_form` (calling `add_pet`); `get_order_by_id` and `delete_order` (calling `place_order`); `get_user_by_name`, `update_user` and `delete_user` (calling `create_user`). In the three pet FLOWs the seed payload comes from TEST (ADR-004); the order and user FLOWs still build their seed data inside FLOW.
 
 ### Proposed target architecture (ADR-009 — status Proposed, not yet accepted)
 
@@ -104,7 +104,7 @@ POST Add Pet - Create For Precondition
     RETURN    ${response.json()['id']}
 ```
 
-The `${payload}` argument in this illustration assumes the seed data is provided by TEST (ADR-004). That is not the current implementation, where `POST Add Pet - Status Code 200` uses data of its own.
+The `${payload}` argument in this illustration assumes the seed data is provided by TEST (ADR-004), as the current `POST Add Pet - Status Code 200` already does.
 
 ### Migration (not carried out)
 
