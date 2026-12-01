@@ -333,10 +333,10 @@ Para a fundamentação arquitetural, as referências a normas (ISO/IEC/IEEE 2914
 Se duas fontes parecerem conflitantes, identifique o princípio ou a decisão específica envolvida e resolva a divergência com base no princípio do README e no ADR aceito correspondente ([`doc/01_overview.md`](doc/01_overview.md)).
 
 ---
-## 👤 Author
+## 👤 Autor
 
 **Eduardo Felizardo Cândido**  
 Senior QA Automation Engineer | Software Architecture in Test Systems  
-LKDF Framework Designer
+Designer do Framework LKDF
 
 ---

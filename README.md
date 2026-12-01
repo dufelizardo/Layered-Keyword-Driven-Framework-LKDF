@@ -338,7 +338,7 @@ If two sources appear to conflict, identify the specific principle or decision i
 
 ## Author
 
-**Eduardo Felizardo**  
+**Eduardo Felizardo Cândido**  
 Senior QA Automation Engineer | Software Architecture in Test Systems   
 São Paulo, Brazil
 
