@@ -72,6 +72,6 @@ VSCode's "Run Test" CodeLens uses a different, repo-wide output path — see `.v
 
 ## Known limitations
 
-`petstore.swagger.io` is a real, shared, public demo instance with no reset between runs and only loose validation. `KNOWN_ISSUES.md` documents two confirmed discrepancies the schema-validation layer caught between the live server and its own documented spec (not defects in this suite). Negative test cases (400/404/405) are built from real spec rules but frequently still return `200` in practice, since the server doesn't enforce most of them — this is expected and called out where relevant, not a bug to fix.
+`petstore.swagger.io` is a real, shared, public demo instance with no reset between runs and only loose validation. `KNOWN_ISSUES.md` documents four confirmed discrepancies and two additional divergences under monitoring between the live server and its own documented spec (not defects in this suite). Negative test cases (400/404/405) are built from real spec rules but frequently still return `200` in practice, since the server doesn't enforce most of them — this is expected and called out where relevant, not a bug to fix.
 
 Two findings from `KNOWN_ISSUES.md` have ready-to-submit upstream issue drafts in `github_issues/swagger-api_swagger-petstore/` (not yet filed — see that folder's `README.md`).
