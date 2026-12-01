@@ -3,15 +3,19 @@ Resource    ../../../flow/<<story-group>>/<<story>>/<<story>>_flow.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
     SCENARIO TEMPLATE — UI. Copy to src/scenario/<<story-group>>/<<story>>/<<story>>_scenario.resource.
-    Identical shape to the API version: one keyword, one line, no logic. Name it so it cannot normalize
-    to the same name as any POM keyword in this chain (`agent/ARCHITECTURE.md` §3).
+    Same responsibility as the API version: compose the journey and forward the data it receives. A
+    one-step journey is one call to the FLOW dispatcher (below); a multi-step journey is a declarative
+    sequence of FLOW keywords (Given/When/Then style is fine), and may invoke FLOW validation keywords
+    at the right point (ADR-003). No business decision, no POM call, no assertion of its own, no
+    hardcoded business data. Name it so it cannot normalize to the same name as any POM keyword in this
+    chain (`agent/ARCHITECTURE.md` §3).
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 <<STORY>> - <<ACTION>>
-    [Documentation]    Pure pass-through to the FLOW dispatcher. Zero logic.
-    [Arguments]    ${scenario}
+    [Documentation]    Composes the <<story>> journey: forwards the scenario and its dataset to FLOW.
+    [Arguments]    ${scenario}    ${<<story>>_case}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${result}=    <<Story>> By Scenario    scenario=${scenario}
+    ${result}=    <<Story>> By Scenario    scenario=${scenario}    <<story>>_case=${<<story>>_case}
 
     RETURN    ${result}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════

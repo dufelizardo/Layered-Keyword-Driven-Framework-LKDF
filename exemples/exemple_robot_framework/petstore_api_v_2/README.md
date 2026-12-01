@@ -1,6 +1,6 @@
 # Petstore API v2 — LKDF Robot Framework Example
 
-A full-surface example of the Layered Keyword-Driven Framework (POM → FLOW → SCENARIO → TEST), targeting the classic **Swagger Petstore v2** public demo:
+A full-surface example of the Layered Keyword-Driven Framework (functional execution order TEST → SCENARIO → FLOW → POM; implementation order POM → FLOW → SCENARIO → TEST), targeting the classic **Swagger Petstore v2** public demo:
 
 - Docs: https://petstore.swagger.io/#/
 - Spec: https://petstore.swagger.io/v2/swagger.json
@@ -16,7 +16,7 @@ All 20 documented operations across the three tags, one Robot Framework test sui
 | pet | addPet | US-004 | `test/pet/add_pet` |
 | pet | uploadFile | US-005 | `test/pet/upload_file` |
 | pet | findPetsByStatus | US-006 | `test/pet/find_by_status` |
-| pet | findPetsByTags | US-007 | `test/pet/find_by_tags` |
+| pet | findPetsByTags (deprecated) | US-007 | `test/pet/find_by_tags` |
 | pet | getPetById | US-008 | `test/pet/get_pet_by_id` |
 | pet | updatePetWithForm | US-009 | `test/pet/update_pet_with_form` |
 | pet | deletePet | US-010 | `test/pet/delete_pet` |
@@ -33,6 +33,8 @@ All 20 documented operations across the three tags, one Robot Framework test sui
 | user | updateUser | US-021 | `test/user/update_user` |
 | user | deleteUser | US-022 | `test/user/delete_user` |
 
+`findPetsByTags` is marked `deprecated: true` in the spec (read on 2026-12-01), and it is the only deprecated operation of the 20. It is covered because it is still documented, not because it is a recommended operation.
+
 Each suite has one `CT-00N` test case per HTTP status code the operation actually documents (a `200` happy path is always included even where the spec omits it, matching observed live-server behavior).
 
 ## Structure
@@ -42,20 +44,25 @@ src/
 ├── pom/                      # raw HTTP calls only, zero assertions
 │   ├── common/                   shared session bootstrap (Get Petstore V2 Session)
 │   └── {pet,store,user}/<op>/    one *_pom.resource per operation
-├── flow/                      # payload builders, dispatch-by-status-code, assertions, schema checks
+├── flow/                      # dispatch by status code, functional assertions, schema checks; some FLOWs still build request data (see below)
 │   ├── common/                   shared schema_validation_flow.resource (4 generic Validate* keywords)
 │   └── {pet,store,user}/<op>/
-├── scenario/                  # pure pass-through, zero logic
+├── scenario/                  # composes the journey and forwards the data to FLOW
 │   └── {pet,store,user}/<op>/
 └── resource/
     ├── config/{driven,schema}/   single aggregators every test imports
-    ├── data_driven/{pet,store,user}/   negative-case dictionaries, grounded in the OpenAPI spec
+    ├── data_driven/{pet,store,user}/   datasets selected by TEST (pet: valid, seed and negative cases; store/user: negative cases), grounded in the OpenAPI spec
     └── schema/{pet,store,user}/        response schemas (Pet/Order/User/ApiResponse) for Validate Object/Array Schema
 test/
 └── {pet,store,user}/<op>/US-0NN.robot
 ```
 
-Endpoints requiring a specific id/username (`get_pet_by_id`, `delete_pet`, `get_order_by_id`, `delete_order`, `get_user_by_name`, `update_user`, `delete_user`) seed a fresh resource via the corresponding create-operation's FLOW when no id is supplied, so the `200` case always has something real to act on rather than a hardcoded id that may no longer exist on the shared public server.
+Endpoints that need an existing resource (a pet, order, or user) create a fresh one first, so the `200` case always has something real to act on rather than a hardcoded id that may no longer exist on the shared public server. In the current implementation, the operation's FLOW creates it by calling the create-operation's FLOW; ADR-009 (Accepted) places this cross-operation composition in SCENARIO; these FLOWs have not been migrated yet (see `doc/05_patterns.md`, "Seed-data pattern").
+
+- **Pet operations (`add_pet`, `get_pet_by_id`, `delete_pet`, `update_pet_with_form`)** follow ADR-004: TEST selects every dataset from `src/resource/data_driven/pet/pet_driven.resource`, including the payload of the pet to seed (`*_seed_pet`) and the form fields. Their FLOWs use only the data they receive and do not build pet data themselves.
+- **Store and user operations (`get_order_by_id`, `delete_order`, `get_user_by_name`, `update_user`, `delete_user`)** still use the earlier form and have not been changed yet. The order operations create the resource by calling the `place_order` FLOW, which builds the order data. The user operations build their seed data inside their own FLOWs; `update_user` also builds its update payload.
+- **Pilot: `find_by_tags` (US-007 CT-001)** composes its precondition in SCENARIO instead: `PET - FIND BY TAGS - GET - EXISTING PET` calls `POST Add Pet - Create For Precondition` (the `add_pet` FLOW, which asserts the creation and returns the id) and then `GET Find Pets By Tags - Status Code 200` with the tag TEST selected and that id. TEST provides the Pet and a tag generated for the suite with a random suffix, to avoid collisions (`find_by_tags_*` in `pet_driven.resource`). This follows ADR-009 (Accepted); it is the only case in this example that does so, and it has not been run against the live server. The Pet it creates is not deleted afterwards.
+- **Other operations whose FLOW still builds or defaults request data itself** (`update_pet`, `find_by_status`, `upload_file`; `place_order`; `create_user`, `create_users_with_array_input`, `create_users_with_list_input`, `login_user`) are outside this change.
 
 ## Running
 
@@ -68,6 +75,6 @@ VSCode's "Run Test" CodeLens uses a different, repo-wide output path — see `.v
 
 ## Known limitations
 
-`petstore.swagger.io` is a real, shared, public demo instance with no reset between runs and only loose validation. `KNOWN_ISSUES.md` documents two confirmed discrepancies the schema-validation layer caught between the live server and its own documented spec (not defects in this suite). Negative test cases (400/404/405) are built from real spec rules but frequently still return `200` in practice, since the server doesn't enforce most of them — this is expected and called out where relevant, not a bug to fix.
+`petstore.swagger.io` is a real, shared, public demo instance. `KNOWN_ISSUES.md` documents four confirmed discrepancies and four additional divergences under monitoring between the live server and its own documented spec. These server-contract observations are not, by themselves, defects in the suite; O-3 also records the test-isolation concern US-007 CT-001 had in the runs of 2026-11-29, since addressed by the pilot redesign above. Negative test cases (400/404/405) are built from real spec rules. In the live runs recorded so far, several did not return the documented status: some returned `200`, malformed ids returned `404` instead of `400`, and some invalid payloads returned `500`. These observations are limited to the executions recorded so far; only the cases listed in `KNOWN_ISSUES.md` have been formally tracked. The assertions follow the documented contract and have not been changed to match the server's observed behavior.
 
 Two findings from `KNOWN_ISSUES.md` have ready-to-submit upstream issue drafts in `github_issues/swagger-api_swagger-petstore/` (not yet filed — see that folder's `README.md`).

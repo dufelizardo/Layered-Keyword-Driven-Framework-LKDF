@@ -5,17 +5,25 @@ Library    Collections
 *** Comments ***
     Copy to src/pom/common/<<api_name>>_common.resource. One of these per example/API — every operation's
     POM imports this file rather than calling `Create Session` itself.
+    Credentials: never hardcode a token in a versioned file. ${AUTH_TOKEN} below reads an environment
+    variable — one option, not a universal requirement. Replace it with the target project's approved
+    secrets/configuration mechanism (secret store, CI-managed variable, local config) when one exists.
+    TLS: certificate verification is on by default (${TLS_VERIFY} is ${True}). RequestsLibrary's own
+    `Create Session` default is verify=False, so the value is passed explicitly. On a network that
+    intercepts TLS, provide the CA bundle path instead of disabling verification:
+    --variable TLS_VERIFY:<path/to/ca-bundle.pem>. Disabling verification is not a recommended setting.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
 ${HOST_URL}      <<https://api.example.com>>
 ${BASE_URL}      <</api/v1>>
 ${AUTH_TOKEN}    %{<<ENV_VAR_NAME>>=}
+${TLS_VERIFY}    ${True}
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 Get <<Api Name>> Session
     [Documentation]    Creates (or reuses) the shared RequestsLibrary session for the <<Api Name>> API.
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Create Session    <<api_name>>_session    ${HOST_URL}    verify=False
+    Create Session    <<api_name>>_session    ${HOST_URL}    verify=${TLS_VERIFY}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 

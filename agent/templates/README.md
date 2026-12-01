@@ -19,7 +19,7 @@ Fill-in-the-blank starting points, not prose. `agent/ARCHITECTURE.md` and `agent
 | A UI story's FLOW | `ui/flow.resource.template` |
 | A UI story's SCENARIO | `ui/scenario.resource.template` |
 | A UI story's TEST suite | `ui/test_suite.robot.template` |
-| The data-driven negative-case value resource for an operation | `data_driven/data_driven.resource.template` |
+| The datasets TEST selects for an operation (valid, seed, and negative-case values, with their contract) | `data_driven/data_driven.resource.template` |
 | Recording a real discrepancy found during live verification (`agent/IMPLEMENTATION.md` Step 2) | `KNOWN_ISSUES.md.template` |
 
 ## Non-negotiable when filling one of these in
@@ -28,4 +28,5 @@ Fill-in-the-blank starting points, not prose. `agent/ARCHITECTURE.md` and `agent
 - Keep the `# ══...` separator convention (§1.1 "Formatting") exactly as it appears in the template — don't strip it out because it looks decorative; it's there for consistency with every other file in the project.
 - Keep the `CT-00N - US-0NN: Validate <Operation> - <scenario>` test case naming and the suite's `Metadata` block (§1.1 "TEST") — this is what makes a test traceable back to its requirement, not optional flavor.
 - Give the SCENARIO keyword a name that cannot collide with the POM keyword it eventually reaches under your tool's name-resolution rules (`agent/ARCHITECTURE.md` §3) — the templates already do this correctly; if you rename either keyword, re-check the pair.
+- Keep test data out of FLOW: TEST selects each dataset from the data-driven resource and passes it through SCENARIO. FLOW keeps the functional criteria and operates only through POM keywords (`agent/ARCHITECTURE.md` §1 and §2).
 - Delete every pattern variant and comment block you didn't use — a finished file should contain only what the operation actually needs, no leftover template scaffolding.

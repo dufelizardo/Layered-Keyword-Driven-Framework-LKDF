@@ -73,9 +73,14 @@ User - Delete - DELETE - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuUsername}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    DELETE Delete User - Status Code 200    ${meuUsername}
-    ...    ELSE IF    '${meuHTTP}' == '400'    DELETE Delete User - Status Code 400    ${meuUsername}
-    ...    ELSE IF    '${meuHTTP}' == '404'    DELETE Delete User - Status Code 404    ${meuUsername}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Delete User test scenario.
+    IF    '${meuHTTP}' == '200'
+        DELETE Delete User - Status Code 200    ${meuUsername}
+    ELSE IF    '${meuHTTP}' == '400'
+        DELETE Delete User - Status Code 400    ${meuUsername}
+    ELSE IF    '${meuHTTP}' == '404'
+        DELETE Delete User - Status Code 404    ${meuUsername}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Delete User test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

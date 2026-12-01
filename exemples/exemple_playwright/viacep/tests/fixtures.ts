@@ -1,9 +1,11 @@
 import { test as base, APIRequestContext } from '@playwright/test';
 import { getViaCepSession } from '../src/pom/common/viacepSession';
 
-// TEST-layer plumbing: creates/disposes the shared ViaCEP session (POM layer) around every test,
-// the idiomatic Playwright equivalent of calling "Get ViaCEP Session" at the start of each keyword
-// in the Robot Framework version of this example.
+// Composition mechanism (ADR-001), documented in this example's README: this runner fixture creates and
+// disposes the ViaCEP session (provided by POM's common module) around every test - the idiomatic
+// Playwright equivalent of calling "Get ViaCEP Session" at the start of each POM keyword in the Robot
+// Framework version. It provisions a technical resource only; it does not bypass the functional journey,
+// which still runs TEST -> SCENARIO -> FLOW -> POM.
 type ViaCepFixtures = {
     viacepSession: APIRequestContext;
 };

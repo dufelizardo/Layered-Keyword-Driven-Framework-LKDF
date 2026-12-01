@@ -3,9 +3,12 @@ Resource    ../../../src/scenario/<<resource-group>>/<<operation>>/<<operation>>
 Resource    ../../../src/resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
-    TEST SUITE TEMPLATE — API. Copy to test/<<resource-group>>/<<operation>>/<<US-0NN>>.robot. <<US-0NN>>
-    is the next number in the project's global suite-ID sequence (`agent/IMPLEMENTATION.md` Step 1) —
-    do not restart numbering per example. Data only below: no IF, no assertion, ever.
+    TEST SUITE TEMPLATE — API. Copy to test/<<resource-group>>/<<operation>>/<<US-0NN>>.robot. If the
+    project numbers suites globally, <<US-0NN>> is the next number in that sequence
+    (`agent/IMPLEMENTATION.md` Step 1) — do not restart numbering per example. TEST declares each case
+    and selects its data from the data-driven resource; no functional decision logic and no acceptance
+    assertions here.
+    Keep the cases of the variant you kept in FLOW and SCENARIO (VARIANT W or VARIANT R) and delete the others.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - <<US-0NN>>
 Metadata    Test Suite Description        This test suite validates the <<operation description>>.
@@ -17,11 +20,12 @@ Metadata    Test Suite Last Modified      XXXX-XX-XX
 Metadata    Project                       <<project name>>
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Test Cases ***
+# ── VARIANT W — write ──────────────────────────────────────────────────────────────────────────────────────────────
 CT-001 - <<US-0NN>>: Validate <<Operation Name>> - Success
     [Documentation]    Test case to validate <<operation description>> with a valid request.
     [Tags]    <<HTTP METHOD>>    <<OperationName>>    Success
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    <<RESOURCE>> - <<ACTION>>    scenario=success    <<id_param>>=${EMPTY}
+    <<RESOURCE>> - <<WRITE ACTION>>    scenario=success    <<case_data>>=${<<operation>>_valid_payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -29,8 +33,27 @@ CT-002 - <<US-0NN>>: Validate <<Operation Name>> - Invalid <<Field>>
     [Documentation]    Test case to validate <<operation description>> with an invalid <<field>>.
     [Tags]    <<HTTP METHOD>>    <<OperationName>>    Invalid<<Field>>
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    # ${<<operation>>_invalid_<<field>>} is resolved from the data_driven aggregator imported above — it must
-    # trace back to a real constraint (enum/min/max) in the target's own spec, see agent/IMPLEMENTATION.md Step 3.
-    <<RESOURCE>> - <<ACTION>>    scenario=invalid_<<field>>    <<id_param>>=${<<operation>>_invalid_<<field>>}
+    # ${<<operation>>_invalid_<<field>>_payload} is resolved from the data_driven aggregator imported above —
+    # it must trace back to a real constraint (enum/min/max) in the target's own spec,
+    # see agent/IMPLEMENTATION.md Step 3.
+    <<RESOURCE>> - <<WRITE ACTION>>    scenario=invalid_<<field>>    <<case_data>>=${<<operation>>_invalid_<<field>>_payload}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+# ── VARIANT R — read by id ─────────────────────────────────────────────────────────────────────────────────────────
+CT-001 - <<US-0NN>>: Validate <<Operation Name>> - Success
+    [Documentation]    Test case to validate <<operation description>> for an existing <<resource>>, created from
+    ...    the seed payload as the journey's precondition.
+    [Tags]    <<HTTP METHOD>>    <<OperationName>>    Success
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    <<RESOURCE>> - <<READ ACTION>> - EXISTING    seed_payload=${<<operation>>_seed_payload}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+CT-002 - <<US-0NN>>: Validate <<Operation Name>> - Not Found
+    [Documentation]    Test case to validate <<operation description>> with a well-formed but unassigned id.
+    [Tags]    <<HTTP METHOD>>    <<OperationName>>    NotFound
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    <<RESOURCE>> - <<READ ACTION>>    scenario=not_found    <<id_param>>=${<<operation>>_nonexistent_<<id_field>>}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

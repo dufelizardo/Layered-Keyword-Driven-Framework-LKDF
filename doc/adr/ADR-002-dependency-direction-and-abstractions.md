@@ -11,7 +11,7 @@ A documentação caracteriza o LKDF como baseado em Clean Architecture e Depende
 
 Clean Architecture não é sinônimo de uma pilha de chamadas descendentes. A direção das dependências de código deve ser explicada e demonstrada separadamente.
 
-## Decisão proposta
+## Decisão
 
 1. Não declarar conformidade plena com Clean Architecture ou Dependency Inversion apenas com base na existência das quatro camadas.
 2. Interfaces, protocolos ou ports não são obrigatórios por definição. Devem ser introduzidos somente quando houver necessidade concreta de desacoplamento, substituição, testabilidade ou fronteira de mudança, mediante decisão explícita.

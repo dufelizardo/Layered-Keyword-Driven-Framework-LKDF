@@ -4,9 +4,10 @@ This file documents real discrepancies between the official OpenAPI spec
 (`https://petstore.swagger.io/v2/swagger.json`) and the actual behavior of the
 public demo server (`https://petstore.swagger.io`), discovered while building
 and running the `petstore_api_v_2` example. These are not defects in this
-test suite — every finding below was produced by a passing, correctly-written
-test whose assertion caught a real mismatch. They're recorded here so the
-suite's "expected" failures are distinguishable from regressions.
+test suite. Every finding below was identified by a correctly written test whose
+assertion exposed a mismatch between the expected and actual API behavior.
+They're recorded here so the suite's "expected" failures are distinguishable
+from regressions.
 
 ---
 
@@ -54,12 +55,232 @@ suite's "expected" failures are distinguishable from regressions.
 
 ---
 
+## 3. `POST /pet` with an invalid Pet returns `500`, not the documented `405`
+
+- **Suite**: `test/pet/add_pet/US-004.robot` (CT-002 — `Validate POST Add Pet - HTTP 405 METHOD NOT ALLOWED`)
+- **Method / endpoint**: `POST https://petstore.swagger.io/v2/pet`
+- **Scenario**: a Pet whose required fields `name` and `photoUrls` are emptied (`${add_pet_invalid_data_405}` in
+  `src/resource/data_driven/pet/pet_driven.resource`). Body as sent by the suite:
+  ```json
+  {"id": "0", "category": {"id": "0", "name": "string"}, "name": "", "photoUrls": "", "tags": [{"id": "0", "name": "string"}], "status": "available"}
+  ```
+- **Spec** (`paths./pet.post.responses`): only `405` is documented (`"Invalid input"`).
+- **Expected**: `405`.
+- **Actual**: `500`, body:
+  ```json
+  {"code":500,"type":"unknown","message":"something bad happened"}
+  ```
+- **Repro** (body above saved as `add_pet_405_payload.json`):
+  ```
+  curl -i -X POST https://petstore.swagger.io/v2/pet -H "Content-Type: application/json" -H "Accept: application/json" --data-binary @add_pet_405_payload.json
+  ```
+- **Verified**: `500 != 405` in 9 of 9 live suite runs, on 2 days (test start times, local machine clock, UTC−03:00).
+  - 2026-11-29: all 7 runs (13:28:00, 13:28:06, 13:53:48, 13:54:37, 14:13:10, 14:13:23, 14:13:35). Direct
+    reproduction: a request with the same body returned `500` with server `Date: Sun, 29 Nov 2026 17:21:16 GMT`.
+  - 2026-11-30: both runs (14:25:43, 14:26:01). No direct reproduction that day.
+- **Cause**: not determined. The response body gives no detail, and these observations don't identify which part
+  of the request (the emptied required fields, `photoUrls` sent as a string rather than an array, or the `id`
+  fields sent as strings) the server rejects.
+- **Impact**: a client relying on the documented `405` to detect invalid input gets a `500` instead.
+- **Where it's enforced in this repo**: `src/flow/pet/add_pet/add_pet_flow.resource`, keyword
+  `POST Add Pet - Status Code 405`. The assertion follows the documented contract; it was not changed to match the
+  server.
+
+---
+
+## 4. `GET /pet/{petId}` with a non-numeric id returns `404`, not the documented `400`
+
+- **Suite**: `test/pet/get_pet_by_id/US-008.robot` (CT-002 — `Validate GET Get Pet By Id - HTTP 400 BAD REQUEST`)
+- **Method / endpoint**: `GET https://petstore.swagger.io/v2/pet/not-a-numeric-id`
+- **Scenario**: a `petId` that is not an integer (`${get_pet_by_id_invalid_id_400}` = `not-a-numeric-id`).
+- **Spec** (`paths./pet/{petId}.get`): `petId` is `integer`/`int64`; responses `200` (successful operation),
+  `400` ("Invalid ID supplied"), `404` ("Pet not found").
+- **Expected**: `400`.
+- **Actual**: `404`, body:
+  ```json
+  {"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"not-a-numeric-id\""}
+  ```
+- **Repro**: `curl -i https://petstore.swagger.io/v2/pet/not-a-numeric-id -H "Accept: application/json"`
+- **Verified**: `404 != 400` in 9 of 9 live suite runs, on 2 days (test start times, local machine clock, UTC−03:00).
+  - 2026-11-29: all 7 runs (13:28:02, 13:28:08, 13:54:00, 13:54:50, 14:13:12, 14:13:25, 14:13:38). Direct
+    reproduction: a request returned `404` with server `Date: Sun, 29 Nov 2026 17:21:16 GMT`.
+  - 2026-11-30: both runs (14:25:45, 14:26:03). No direct reproduction that day.
+- **Cause**: not determined. The body is quoted verbatim above; this file does not infer the server's internal
+  handling from it.
+- **Impact**: a client relying on the documented `400` to distinguish a malformed id from a missing pet can't, since
+  both return `404`.
+- **Where it's enforced in this repo**: `src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`, keyword
+  `GET Get Pet By Id - Status Code 400`. The assertion follows the documented contract; it was not changed to match
+  the server.
+
+---
+
+## Divergences under monitoring
+
+The entries below are divergences from the documented contract observed in live suite runs against the shared,
+publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they
+are recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs:
+O-1 (7 of 7) and O-2 (9 of 9) on two days (2026-11-29 and 2026-11-30); O-3 and O-4 (2 of 2 each) on one day
+(2026-11-29). On 2026-12-01 each of the four was observed again in a direct reproduction (Python `requests`, one
+request per step, no suite run). Each entry should be reviewed (moved to the numbered findings above, or removed)
+once additional evidence beyond the dates it currently documents is available, such as a direct reproduction on a
+subsequent day, a live suite run on another date, or independent evidence of the same server behavior. With the
+2026-12-01 reproductions each entry now has such evidence. No reclassification decision has been made.
+
+### O-1. `POST /pet/{petId}` with an invalid form returned `200`, not the documented `405`
+
+- **Suite**: `test/pet/update_pet_with_form/US-009.robot` (CT-002 — `Validate POST Update Pet With Form - HTTP 405 METHOD NOT ALLOWED`)
+- **Method / endpoint**: `POST https://petstore.swagger.io/v2/pet/{petId}` (`application/x-www-form-urlencoded`)
+- **Scenario**: a pet is first seeded with `POST /pet` (`${update_pet_with_form_seed_pet}`), then its form is posted
+  with `name` empty and `status` outside the `Pet.status` enum (`available, pending, sold`):
+  `name=&status=invalid_status_value` (`${update_pet_with_form_invalid_data_405}`).
+- **Spec** (`paths./pet/{petId}.post`): `petId` is `integer`/`int64`; `name` and `status` are `formData` strings;
+  the only documented response is `405` ("Invalid input").
+- **Expected**: `405`.
+- **Observed**: `200`, body `{"code":200,"type":"unknown","message":"<petId>"}`. In the direct reproductions of
+  2026-11-29 and 2026-12-01, reading the pet back right after returned it with `"status":"invalid_status_value"`
+  and `"name":"doggie"` (unchanged): the out-of-enum `status` was stored, the empty `name` was not.
+- **Runs**: `200 != 405` in 7 of 7 live suite runs, on 2 days (test start times, local machine clock, UTC−03:00).
+  - 2026-11-29: all 5 runs (13:54:06, 13:54:56, 14:13:15, 14:13:28, 14:13:40). Direct reproduction with Python
+    `requests` (the library RequestsLibrary uses): seed, form update and read-back at server
+    `Date: Sun, 29 Nov 2026 17:20:54–17:20:55 GMT`. The seeded pet was deleted afterwards.
+  - 2026-11-30: both runs (14:25:48, 14:26:06). No direct reproduction that day.
+  - 2026-12-01: direct reproduction with Python `requests` (seed, form update, read-back) at server
+    `Date: Tue, 01 Dec 2026 21:42:54 GMT`. No suite run that day. This reproduction skipped its cleanup: the
+    read-back state did not match the state its cleanup rule required, so it did not delete the seeded pet. The
+    O-4 reproduction then received the same id, replaced that record and deleted it (see "Server-assigned ids on
+    2026-12-01" below).
+- **Repro**:
+  ```
+  curl -s -X POST https://petstore.swagger.io/v2/pet -H "Content-Type: application/json" -H "Accept: application/json" \
+    -d '{"id":"0","category":{"id":"0","name":"string"},"name":"doggie","photoUrls":["string"],"tags":[{"id":"0","name":"string"}],"status":"available"}'
+  # use the returned id as <petId>
+  curl -i -X POST https://petstore.swagger.io/v2/pet/<petId> -H "Accept: application/json" --data "name=&status=invalid_status_value"
+  ```
+- **Cause**: not determined.
+- **Where it's enforced in this repo**: `src/flow/pet/update_pet_with_form/update_pet_with_form_flow.resource`,
+  keyword `POST Update Pet With Form - Status Code 405`. The assertion follows the documented contract.
+
+### O-2. `DELETE /pet/{petId}` with a non-numeric id returned `404`, not the documented `400`
+
+- **Suite**: `test/pet/delete_pet/US-010.robot` (CT-002 — `Validate DELETE Delete Pet - HTTP 400 BAD REQUEST`)
+- **Method / endpoint**: `DELETE https://petstore.swagger.io/v2/pet/not-a-numeric-id`
+- **Scenario**: a `petId` that is not an integer (`${delete_pet_invalid_id_400}` = `not-a-numeric-id`). No body,
+  no `api_key` header (the spec declares `api_key` as an optional header).
+- **Spec** (`paths./pet/{petId}.delete`): `petId` is `integer`/`int64`; responses `400` ("Invalid ID supplied"),
+  `404` ("Pet not found").
+- **Expected**: `400`.
+- **Observed**: `404`, body
+  `{"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"not-a-numeric-id\""}`
+  (quoted verbatim, not interpreted here).
+- **Runs**: `404 != 400` in 9 of 9 live suite runs, on 2 days (test start times, local machine clock, UTC−03:00).
+  - 2026-11-29: all 7 runs (13:53:50, 13:54:39, 13:56:19, 13:56:28, 14:13:18, 14:13:31, 14:13:43). Direct
+    reproduction with Python `requests` at server `Date: Sun, 29 Nov 2026 17:20:57 GMT`.
+  - 2026-11-30: both runs (14:25:51, 14:26:09). No direct reproduction that day.
+  - 2026-12-01: direct reproduction with Python `requests` at server `Date: Tue, 01 Dec 2026 21:42:54 GMT`:
+    `404`, same body. No suite run that day.
+- **Repro**: `curl -i -X DELETE https://petstore.swagger.io/v2/pet/not-a-numeric-id -H "Accept: application/json"`
+- **Cause**: not determined.
+- **Where it's enforced in this repo**: `src/flow/pet/delete_pet/delete_pet_flow.resource`, keyword
+  `DELETE Delete Pet - Status Code 400`. The assertion follows the documented contract.
+
+### O-3. `GET /pet/findByTags` returned Pets whose `status` is outside the documented enum
+
+- **Suite**: `test/pet/find_by_tags/US-007.robot` (CT-001 — `Validate GET Find Pets By Tags - HTTP 200 OK`)
+- **Method / endpoint**: `GET https://petstore.swagger.io/v2/pet/findByTags?tags=string`
+- **Scenario**: in the runs recorded on 2026-11-29, the positive case queried the tag `string`, a default set in
+  FLOW (`Build Find Pets By Tags Params`) because TEST passed `${EMPTY}`. The case has since been redesigned (see
+  "Test isolation" below); the observations in this entry come from that earlier design.
+- **Spec** (`paths./pet/findByTags.get`, read on 2026-12-01): the `200` response is an array of
+  `#/definitions/Pet`; `Pet.status` is a string with `enum: [available, pending, sold]`. The operation is marked
+  `deprecated: true`.
+- **Expected**: every item in the array satisfies `Pet`, including the `status` enum.
+- **Observed (2026-11-29 suite runs)**: `200`, with 277 items in the first run and 285 in the second, all tagged
+  `string`. 255 and 257 of them had `"status":"string"`; the second run also had 2 items with
+  `"status":"invalid_status_value"`. No item lacked `name` or `photoUrls`. The schema check stops at the first
+  non-conforming item, which was the first item in both runs:
+  `field status value 'string' not in allowed values ['available', 'pending', 'sold']`.
+- **Observed (2026-12-01 direct reproduction)**: `200` at server `Date: Tue, 01 Dec 2026 21:42:54 GMT`, with 42
+  items, all tagged `string`, none lacking `name`, `photoUrls` or `status`. 17 of them had a `status` outside the
+  enum: 15 `"string"` and 2 `""` (empty). The first item had `"status":"string"`. The 42 items carried 40 distinct
+  ids (`4820` and `4294967297` appeared twice each). Why the result was much smaller than on 2026-11-29 was not
+  determined.
+- **Origin of the out-of-enum items**: the two `invalid_status_value` items were written by this suite itself in
+  the first run: id `9223372016900050426` by US-003 CT-004 (see O-4) and id `9223372016900050430` by US-009 CT-002
+  (see O-1). The origin of the items with `"status":"string"` was not determined; no payload in this example sends
+  that value. The origin of the out-of-enum items seen on 2026-12-01 was not determined either.
+- **Runs**: 2 of 2 live suite runs, on 2026-11-29 (test start times, local machine clock, UTC−03:00: 13:53:57,
+  13:54:47). One direct reproduction with Python `requests` on 2026-12-01 (above); no suite run that day.
+- **Test isolation** (not a server behavior): in that design the case read shared data through a generic tag,
+  including data this suite writes in other cases, so its result depended on the server's state and on the order
+  of execution. The case now creates its own Pet with a randomly suffixed tag generated for the suite and asserts
+  that this Pet is returned (README, "Pilot"). It therefore no longer reads the shared data in which these
+  out-of-enum items were observed, and will not produce new evidence for this entry. The Pet it creates is not
+  deleted afterwards.
+- **Cause**: not determined.
+- **Where it's enforced in this repo**: `src/flow/pet/find_by_tags/find_by_tags_flow.resource`, keyword
+  `GET Find Pets By Tags - Status Code 200`, via `Validate Array Schema` → `Validate Object Schema` against
+  `${PET_SCHEMA}` (reached through the SCENARIO `PET - FIND BY TAGS - GET - EXISTING PET`). The FLOW also asserts
+  that the returned array contains the id of the Pet created by the SCENARIO for this case. The schema assertion
+  follows the documented response contract; the id assertion verifies that the Pet created as this case's
+  precondition is present in the search result.
+
+### O-4. `PUT /pet` with an empty `name` and an out-of-enum `status` returned `200`, not the documented `405`
+
+- **Suite**: `test/pet/update_pet/US-003.robot` (CT-004 — `Validate PUT Update Pet - HTTP 405 METHOD NOT ALLOWED`)
+- **Method / endpoint**: `PUT https://petstore.swagger.io/v2/pet`
+- **Scenario**: the payload FLOW builds (`Build Flexible Update Pet PUT Payload`), with `"name": ""` and
+  `"status": "invalid_status_value"` merged in from `${update_pet_invalid_data_405}`. Body as sent:
+  ```json
+  {"id": "0", "category": {"id": "0", "name": "string"}, "name": "", "photoUrls": ["string"], "tags": [{"id": "0", "name": "string"}], "status": "invalid_status_value"}
+  ```
+- **Spec** (`paths./pet.put`, read on 2026-12-01): responses `400` ("Invalid ID supplied"), `404` ("Pet not
+  found"), `405` ("Validation exception"); `Pet.required` is `name`, `photoUrls`; `Pet.status` has
+  `enum: [available, pending, sold]`. `Pet.id` is an integer (`int64`), but the request also sent it as a string
+  (`"0"`).
+- **Expected**: `405`.
+- **Observed**: `200`. The response echoed `"name":""` and `"status":"invalid_status_value"`, with a new id
+  assigned by the server (`9223372016900050426`, `9223372016900050434`). The 2026-12-01 direct reproduction also
+  got `200` with the same echo; the id returned was `9223372036854775807` (see "Server-assigned ids on
+  2026-12-01" below).
+- **Runs**: `200 != 405` in 2 of 2 live suite runs, on 2026-11-29 (13:54:04, 13:54:54). One direct reproduction
+  with Python `requests` on 2026-12-01 at server `Date: Tue, 01 Dec 2026 21:42:55 GMT`; no suite run that day. The
+  record it wrote, at the id it shared with the O-1 reproduction (`9223372036854775807`), was read back with the
+  same content and then deleted.
+- **Related**: O-1 (an out-of-enum `status` accepted through the form endpoint); the pet written here was later
+  returned by `findByTags` (O-3).
+- **Cause**: not determined.
+- **Where it's enforced in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
+  `PUT Update Pet - Status Code 405`. The assertion follows the documented contract.
+
+**About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
+clock (Windows, `E. South America Standard Time`, UTC−03:00, no DST). On 2026-11-29 that clock ran about 7 seconds
+ahead of the server's `Date` header (measured three times), so the server `Date` values are the reference for the
+direct reproductions. The offset was not measured on 2026-11-30, when no direct reproduction was made. On
+2026-12-01 the local timestamps of the direct reproductions were about 1 second later than the server's `Date`
+header, which has one-second resolution; no clock offset was measured that day.
+
+## Server-assigned ids on 2026-12-01 (observation, not a contract divergence)
+
+- **Fact**: in the 2026-12-01 direct reproductions, two distinct write requests, both sending `"id": "0"`,
+  received the same id: the O-1 seed (`POST /pet`) and the O-4 write (`PUT /pet`) both got
+  `9223372036854775807`, which is 2^63−1, the largest `int64` value. The O-4 write replaced the record the O-1
+  reproduction had left, and the O-4 cleanup deleted it. On 2026-11-29 the assigned ids were distinct and
+  increasing (`9223372016900050426`, `…050430`, `…050434`, `…050436`). The 2026-12-01 `findByTags` result
+  contained ids up to `9223372036854775789`.
+- **Hypothesis (not verified)**: the server's id sequence may have reached its limit.
+- **Observed implication**: receiving an id from a write request did not show that the record belonged only to
+  that request.
+
+---
+
 ## Reporting upstream
 
-Both findings are reproducible against the public demo and are reasonable
+Findings 1 and 2 are reproducible against the public demo and are reasonable
 candidates to report to the maintainers of the hosted Swagger Petstore
 instance (`swagger-api/swagger-petstore` on GitHub). Ready-to-submit issue
 drafts (title + body, and the exact `gh issue create` command) live in
 `github_issues/swagger-api_swagger-petstore/` — they haven't been filed yet
 because `gh` wasn't available in the environment that authored them. See
-`github_issues/README.md` for the submission steps.
+`github_issues/README.md` for the submission steps. Findings 3 and 4 have no upstream draft yet. The divergences
+under monitoring (O-1 to O-4) should not be reported upstream while they are not classified as confirmed findings.

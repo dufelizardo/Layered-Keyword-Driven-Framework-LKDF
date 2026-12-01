@@ -9,7 +9,7 @@
 
 O LKDF posiciona TEST como responsável por selecionar e injetar datasets e descreve SCENARIO como declarativo e livre de valores concretos. Os exemplos utilizam dicionários e acessos por strings, como `dataset["username_input"]`. É necessário definir o contrato dos dados e evitar que parametrização seja confundida com custo de engenharia nulo.
 
-## Decisão proposta
+## Decisão
 
 1. TEST seleciona e fornece os dados necessários à execução; não implementa regras de negócio para interpretar esses dados.
 2. O contrato de cada dataset deve ser documentado: campos obrigatórios, tipos, formatos, restrições, valores opcionais e finalidade.

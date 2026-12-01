@@ -3,7 +3,7 @@ Resource    ../../../src/scenario/user/create_user/create_user_scenario.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-015
 Metadata    Test Suite Description        This test suite validates the POST create user endpoint of the Petstore API v2.
-Metadata    Test Suite Owner              Eduardo Felizardo Candido
+Metadata    Test Suite Owner              Eduardo Felizardo Cândido
 Metadata    Test Suite Version            1.0
 Metadata    Test Suite Tags               POST    CreateUser    PetstoreAPIv2    US-015
 Metadata    Test Suite Created On         2026-09-06

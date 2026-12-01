@@ -4,7 +4,7 @@ Resource    ../../../src/resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-025
 Metadata    Test Suite Description        This test suite validates the GET cep by code endpoint of the ViaCEP API.
-Metadata    Test Suite Owner              Eduardo Felizardo Candido
+Metadata    Test Suite Owner              Eduardo Felizardo Cândido
 Metadata    Test Suite Version            1.0
 Metadata    Test Suite Tags               GET    GetCepByCode    ViaCEP    US-025
 Metadata    Test Suite Created On         2026-09-06
@@ -20,7 +20,7 @@ CT-001 - US-025: Validate GET Get Cep By Code - Found
     [Documentation]    Test case to validate the GET cep by code endpoint with a valid, existing CEP.
     [Tags]    GET    GetCepByCode    Found
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    CEP - GET BY CODE - GET    ${EMPTY}    found
+    CEP - GET BY CODE - GET    ${get_cep_by_code_found}    found
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 

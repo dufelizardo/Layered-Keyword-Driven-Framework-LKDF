@@ -71,9 +71,14 @@ Store - Get Order By Id - GET - By HTTP Status Code
     ...    HTTP status code.
     [Arguments]    ${meuOrderId}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    GET Get Order By Id - Status Code 200    ${meuOrderId}
-    ...    ELSE IF    '${meuHTTP}' == '400'    GET Get Order By Id - Status Code 400    ${meuOrderId}
-    ...    ELSE IF    '${meuHTTP}' == '404'    GET Get Order By Id - Status Code 404    ${meuOrderId}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Get Order By Id test scenario.
+    IF    '${meuHTTP}' == '200'
+        GET Get Order By Id - Status Code 200    ${meuOrderId}
+    ELSE IF    '${meuHTTP}' == '400'
+        GET Get Order By Id - Status Code 400    ${meuOrderId}
+    ELSE IF    '${meuHTTP}' == '404'
+        GET Get Order By Id - Status Code 404    ${meuOrderId}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Get Order By Id test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

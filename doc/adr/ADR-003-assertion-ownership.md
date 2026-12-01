@@ -9,7 +9,7 @@
 
 A documentação posiciona validações funcionais na camada FLOW e proíbe domain/business assertions em TEST. Entretanto, exemplos de TEST incluem uma asserção direta sobre a URL final, e outro exemplo executa uma validação chamando FLOW diretamente após a execução do SCENARIO. Isso torna ambíguo o contrato de validação e pode violar a regra de não-bypass.
 
-## Decisão proposta
+## Decisão
 
 - **FLOW** é responsável pelas validações funcionais e de negócio que fazem parte da regra ou do comportamento esperado do caso.
 - **POM/Adapters** executam operações técnicas e, quando necessário, expõem estado técnico observado; não decidem se o comportamento atende ao requisito.

@@ -2,22 +2,31 @@
 Resource    ../../../pom/<<resource-group>>/<<operation>>/<<operation>>_pom.resource
 Resource    ../../common/schema_validation_flow.resource
 Resource    ../../../resource/config/schema/schema.resource
-Resource    ../../../resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
     FLOW TEMPLATE — API. Copy to src/flow/<<resource-group>>/<<operation>>/<<operation>>_flow.resource.
-    Below are the request-building + assertion patterns you'll actually need — keep the ones matching
-    your operation, delete the rest, then always keep the dispatcher at the bottom (renamed to match).
+    This template holds TWO alternative variants. Keep exactly ONE — the one matching your operation —
+    and delete the other one completely, including its dispatcher:
+    - VARIANT R — read by id (e.g. GET /<<resource>>/{id}): a success case and a not-found case.
+    - VARIANT W — write (e.g. POST/PUT /<<resource>>): a success case, an invalid-field case and, only if
+      another journey needs this resource to exist first, a keyword that creates it and returns its id.
+    Each variant has its own dispatcher; SCENARIO calls the dispatcher of the variant you kept.
+    ADR-009 (Accepted): this FLOW does not call the FLOW of another, distinct operation (common FLOWs stay
+    reusable). When a journey needs a precondition created by another
+    operation (e.g. read an existing resource), SCENARIO composes it.
+    Data ownership (ADR-004): every input arrives as an argument from TEST, through SCENARIO. No default
+    argument values standing in for test data, no literal ids/payloads inside a keyword. FLOW keeps the
+    functional criteria (expected status, schema).
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
-# ── PATTERN A: simple per-scenario keyword, status + schema assertion ────────────────────────────────────────────────
-GET <<Operation Name>> - Success
-    [Arguments]    ${<<id_param>>}=${EMPTY}
+# ── VARIANT R — read by id ─────────────────────────────────────────────────────────────────────────────────────────
+# Read only: performs the read and its functional validations. The id comes from SCENARIO — the one it obtained
+# from the create-operation's FLOW (success) or the unassigned one TEST selected (not_found).
+GET <<Read Operation Name>> - Success
+    [Documentation]    Looks up the existing <<resource>> whose id SCENARIO passed; expects 200 and a valid body.
+    [Arguments]    ${<<id_param>>}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    $<<id_param>> == ''
-        ${<<id_param>>}=    Seed A <<Resource>> For Lookup
-    END
-    ${response}=    GET <<Operation Name>>    ${<<id_param>>}
+    ${response}=    GET <<Read Operation Name>>    ${<<id_param>>}
     Should Be Equal As Integers    ${response.status_code}    200
     Validate Object Schema    ${response.json()}    ${<<RESOURCE>>_SCHEMA}
 
@@ -25,37 +34,46 @@ GET <<Operation Name>> - Success
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-# ── PATTERN B: seed-data — call the create-operation's FLOW instead of hardcoding a fragile id ───────────────────────
-Seed A <<Resource>> For Lookup
-    [Documentation]    Creates a fresh <<resource>> via the Add <<Resource>> flow so this test has a guaranteed
-    ...    valid id to look up, instead of relying on a hardcoded id that could stop existing on a shared server.
+GET <<Read Operation Name>> - Not Found
+    [Documentation]    Looks up the well-formed but unassigned id TEST provided; expects the documented 404.
+    [Arguments]    ${<<id_param>>}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${response}=    POST Add <<Resource>> - Success
-    RETURN    ${response.json()['id']}
+    ${response}=    GET <<Read Operation Name>>    ${<<id_param>>}
+    Should Be Equal As Integers    ${response.status_code}    404
+
+    RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-# ── PATTERN C: build a valid base payload, override one field for the negative case ──────────────────────────────────
-# This is the standard way to construct a POST/PUT body in this methodology — build one valid, spec-compliant
-# payload once, then use `Set To Dictionary` to mutate exactly the field a given negative case needs to break.
-# Ground every negative value in the spec's own constraints (enum/min/max/required) — see
-# `agent/IMPLEMENTATION.md` Step 3 — never an arbitrary guess.
-Build Valid <<Operation Name>> Payload
-    [Documentation]    A minimal but complete request body, valid against every declared constraint.
+<<Read Operation Name>> By Scenario
+    [Documentation]    VARIANT R dispatcher. ${<<id_param>>} is the id to look up, received from SCENARIO.
+    ...    Only implement a scenario here if it has a genuine, data-triggerable input — see
+    ...    `agent/IMPLEMENTATION.md` Step 3.
+    [Arguments]    ${scenario}    ${<<id_param>>}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${payload}=    Evaluate    {'<<field_1>>': <<valid_value_1>>, '<<field_2>>': '<<valid_value_2>>'}
+    IF    '${scenario}' == 'success'
+        ${response}=    GET <<Read Operation Name>> - Success    ${<<id_param>>}
+    ELSE IF    '${scenario}' == 'not_found'
+        ${response}=    GET <<Read Operation Name>> - Not Found    ${<<id_param>>}
+    ELSE
+        Fail    Unknown scenario: ${scenario}
+    END
 
-    RETURN    ${payload}
+    RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-POST <<Operation Name>> - Success
+# ── VARIANT W — write ──────────────────────────────────────────────────────────────────────────────────────────────
+# The valid payload and its one-field-broken variants are defined once in the data-driven resource
+# (see data_driven.resource.template) and selected by TEST. Ground every negative value in the spec's own
+# constraints (enum/min/max/required) — see `agent/IMPLEMENTATION.md` Step 3 — never an arbitrary guess.
+POST <<Write Operation Name>> - Success
     [Documentation]    A fully valid payload, expects the documented success status.
+    [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${headers}=    Get <<Api Name>> Auth Headers
-    ${body}=    Build Valid <<Operation Name>> Payload
 
-    ${response}=    POST <<Operation Name>>    body=${body}    headers=${headers}
+    ${response}=    POST <<Write Operation Name>>    body=${payload}    headers=${headers}
 
     Should Be Equal As Integers    ${response.status_code}    201
     Validate Object Schema    ${response.json()}    ${<<RESOURCE>>_SCHEMA}
@@ -64,15 +82,14 @@ POST <<Operation Name>> - Success
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-POST <<Operation Name>> - Invalid <<Field>>
-    [Documentation]    <<field>> outside its declared constraint (enum/min/max/type), expects the documented
-    ...    error status. Ground ${<<OPERATION>>_INVALID_<<FIELD>>} in the spec's own constraint, never a guess.
+POST <<Write Operation Name>> - Invalid <<Field>>
+    [Documentation]    A payload whose <<field>> is outside its declared constraint (enum/min/max/type),
+    ...    expects the documented error status.
+    [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${headers}=    Get <<Api Name>> Auth Headers
-    ${body}=    Build Valid <<Operation Name>> Payload
-    Set To Dictionary    ${body}    <<field_1>>=${<<OPERATION>>_INVALID_<<FIELD>>}
 
-    ${response}=    POST <<Operation Name>>    body=${body}    headers=${headers}
+    ${response}=    POST <<Write Operation Name>>    body=${payload}    headers=${headers}
 
     Should Be Equal As Integers    ${response.status_code}    400
 
@@ -80,17 +97,28 @@ POST <<Operation Name>> - Invalid <<Field>>
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-# ── The dispatcher — every operation gets exactly one, this is what SCENARIO calls ───────────────────────────────────
-<<Operation Name>> By Scenario
-    [Documentation]    Dispatches to the FLOW keyword matching ${scenario}. Only implement a scenario here if
-    ...    it has a genuine, data-triggerable, meaningfully differentiable input — see
-    ...    `agent/IMPLEMENTATION.md` Step 3 before adding a case just to round out a set of status codes.
-    [Arguments]    ${scenario}    ${<<id_param>>}=${EMPTY}
+POST <<Write Operation Name>> - Create For Precondition
+    [Documentation]    Creates a <<resource>> from the payload TEST provided, for another journey that needs it to
+    ...    exist (e.g. read by id), asserts the creation, and returns the new id to SCENARIO.
+    ...    Keep it only if some SCENARIO uses this operation as a precondition.
+    [Arguments]    ${payload}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${response}=    POST <<Write Operation Name>> - Success    ${payload}
+
+    RETURN    ${response.json()['<<id_field>>']}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+<<Write Operation Name>> By Scenario
+    [Documentation]    VARIANT W dispatcher. ${<<case_data>>} is the payload TEST selected for the scenario.
+    ...    Only implement a scenario here if it has a genuine, data-triggerable, meaningfully differentiable
+    ...    input — see `agent/IMPLEMENTATION.md` Step 3 before adding a case just to round out a set of codes.
+    [Arguments]    ${scenario}    ${<<case_data>>}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    '${scenario}' == 'success'
-        ${response}=    GET <<Operation Name>> - Success    ${<<id_param>>}
+        ${response}=    POST <<Write Operation Name>> - Success    ${<<case_data>>}
     ELSE IF    '${scenario}' == 'invalid_<<field>>'
-        ${response}=    POST <<Operation Name>> - Invalid <<Field>>
+        ${response}=    POST <<Write Operation Name>> - Invalid <<Field>>    ${<<case_data>>}
     ELSE
         Fail    Unknown scenario: ${scenario}
     END

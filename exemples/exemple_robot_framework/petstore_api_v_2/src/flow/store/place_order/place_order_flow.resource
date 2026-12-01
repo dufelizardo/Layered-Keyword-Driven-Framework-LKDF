@@ -66,8 +66,12 @@ Store - Place Order - POST - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuOrder}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    POST Place Order - Status Code 200    ${meuOrder}
-    ...    ELSE IF    '${meuHTTP}' == '400'    POST Place Order - Status Code 400    ${meuOrder}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Place Order test scenario.
+    IF    '${meuHTTP}' == '200'
+        POST Place Order - Status Code 200    ${meuOrder}
+    ELSE IF    '${meuHTTP}' == '400'
+        POST Place Order - Status Code 400    ${meuOrder}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Place Order test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

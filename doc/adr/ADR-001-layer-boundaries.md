@@ -9,7 +9,7 @@
 
 O LKDF define quatro camadas: TEST, SCENARIO, FLOW e POM. A documentação atribui a cada camada uma responsabilidade distinta, mas também estabelece proibições absolutas de acesso e bypass. Exemplos documentados precisam respeitar essas regras; caso contrário, a arquitetura ensinada contradiz a própria especificação.
 
-## Decisão proposta
+## Decisão
 
 Adotar os seguintes limites como contrato arquitetural:
 

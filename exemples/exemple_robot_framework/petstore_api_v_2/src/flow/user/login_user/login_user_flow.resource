@@ -48,8 +48,12 @@ User - Login - GET - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuUsername}    ${meuSenha}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    GET Login User - Status Code 200    ${meuUsername}    ${meuSenha}
-    ...    ELSE IF    '${meuHTTP}' == '400'    GET Login User - Status Code 400    ${meuUsername}    ${meuSenha}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Login User test scenario.
+    IF    '${meuHTTP}' == '200'
+        GET Login User - Status Code 200    ${meuUsername}    ${meuSenha}
+    ELSE IF    '${meuHTTP}' == '400'
+        GET Login User - Status Code 400    ${meuUsername}    ${meuSenha}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Login User test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

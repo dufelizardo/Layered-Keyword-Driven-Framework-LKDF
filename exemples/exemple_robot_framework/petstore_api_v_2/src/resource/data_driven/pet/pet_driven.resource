@@ -1,29 +1,58 @@
 *** Comments ***
-    Swagger Petstore v2 - Pet data-driven dictionaries.
+    Swagger Petstore v2 - Pet datasets selected by the TEST layer (ADR-004: TEST selects and provides the data,
+    including payloads used to seed preconditions; FLOW only uses what it receives).
     Every variable is prefixed with its exact operation name to stay unique inside the shared
     config/driven/data_driven.resource aggregator namespace.
+
+    Dataset contract — Pet payload (Swagger Petstore v2 `Pet` schema): name (str, required), photoUrls (list of
+    str, required), id, category {id, name}, tags [{id, name}], status (available|pending|sold).
+    The id fields are sent as the string "0", exactly as the previous FLOW-built payload did, so this change
+    does not alter the request; the server assigns the real id.
+    Datasets derived from add_pet_valid_payload are deep copies (copy.deepcopy), so no dataset shares a nested
+    object (category, photoUrls, tags) with another.
+
+    Dataset contract — find_by_tags 200 case: find_by_tags_random_tag is "lkdf-us007-" plus 12 random hex
+    characters. Robot evaluates it when a suite imports this resource, so the generated value is reused
+    throughout that suite. A new value is generated on each resource import. The 48-bit random suffix makes a
+    collision with another suite or run unlikely, not impossible. find_by_tags_seed_pet is the valid Pet
+    carrying that tag (the precondition), and find_by_tags_query_tags is the query list with that tag. The
+    value is generated here, in the data layer selected by TEST, not in FLOW.
 *** Variables ***
+# add_pet (POST /pet) — a complete, valid Pet
+${add_pet_valid_payload}                    ${{ {'id': '0', 'category': {'id': '0', 'name': 'string'}, 'name': 'doggie', 'photoUrls': ['string'], 'tags': [{'id': '0', 'name': 'string'}], 'status': 'available'} }}
+
 # update_pet (PUT /pet) — 400=Invalid ID supplied, 404=Pet not found, 405=Validation exception
 &{update_pet_invalid_id_400}                id=invalid-id-format
 &{update_pet_nonexistent_id_404}            id=999999999
 &{update_pet_invalid_data_405}              name=${EMPTY}    status=invalid_status_value
 
-# add_pet (POST /pet) — 405=Invalid input (required fields name/photoUrls violated)
-&{add_pet_invalid_data_405}                 name=${EMPTY}    photoUrls=${EMPTY}
+# add_pet (POST /pet) — 405=Invalid input: the valid Pet with its required fields name/photoUrls emptied
+${add_pet_invalid_data_405}                 ${{ dict(copy.deepcopy($add_pet_valid_payload), name='', photoUrls='') }}
 
 # find_by_status (GET /pet/findByStatus) — 400=Invalid status value (outside enum available|pending|sold)
 @{find_by_status_invalid_value_400}         invalid_status_value
 
-# find_by_tags (GET /pet/findByTags) — 400: no documented enum for tags; business rule: a blank tag is invalid
+# find_by_tags (GET /pet/findByTags) — 200: the Pet to create with a randomly suffixed tag generated for this suite, and the query using it
+${find_by_tags_random_tag}                 ${{ 'lkdf-us007-' + uuid.uuid4().hex[:12] }}
+${find_by_tags_seed_pet}                   ${{ dict(copy.deepcopy($add_pet_valid_payload), tags=[{'id': '0', 'name': $find_by_tags_random_tag}]) }}
+${find_by_tags_query_tags}                 ${{ [$find_by_tags_random_tag] }}
+# find_by_tags — 400: no documented enum for tags; business rule: a blank tag is invalid
 @{find_by_tags_invalid_value_400}           ${EMPTY}
 
-# get_pet_by_id (GET /pet/{petId}) — 400=Invalid ID supplied (petId is not int64), 404=Pet not found
+# get_pet_by_id (GET /pet/{petId}) — 200: the pet to seed before the lookup (precondition data, selected by TEST)
+${get_pet_by_id_seed_pet}                   ${{ copy.deepcopy($add_pet_valid_payload) }}
+# get_pet_by_id — 400=Invalid ID supplied (petId is not int64), 404=Pet not found
 ${get_pet_by_id_invalid_id_400}             not-a-numeric-id
 ${get_pet_by_id_nonexistent_id_404}         999999999
 
-# update_pet_with_form (POST /pet/{petId}) — 405=Invalid input
-&{update_pet_with_form_invalid_data_405}    name=${EMPTY}    status=invalid_status_value
+# update_pet_with_form (POST /pet/{petId}) — the pet to seed, the valid form fields, and the 405 variant
+# (405=Invalid input: the valid form with name emptied and status outside available|pending|sold)
+${update_pet_with_form_seed_pet}           ${{ copy.deepcopy($add_pet_valid_payload) }}
+&{update_pet_with_form_valid_form}         name=doggie    status=available
+${update_pet_with_form_invalid_data_405}    ${{ dict($update_pet_with_form_valid_form, name='', status='invalid_status_value') }}
 
-# delete_pet (DELETE /pet/{petId}) — 400=Invalid ID supplied, 404=Pet not found
+# delete_pet (DELETE /pet/{petId}) — 200: the pet to seed before deleting it (precondition data, selected by TEST)
+${delete_pet_seed_pet}                     ${{ copy.deepcopy($add_pet_valid_payload) }}
+# delete_pet — 400=Invalid ID supplied, 404=Pet not found
 ${delete_pet_invalid_id_400}                not-a-numeric-id
 ${delete_pet_nonexistent_id_404}            999999999

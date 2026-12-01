@@ -4,7 +4,7 @@ Resource    ../../../src/resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-026
 Metadata    Test Suite Description        This test suite validates the GET search address by query endpoint of the ViaCEP API.
-Metadata    Test Suite Owner              Eduardo Felizardo Candido
+Metadata    Test Suite Owner              Eduardo Felizardo Cândido
 Metadata    Test Suite Version            1.0
 Metadata    Test Suite Tags               GET    SearchAddressByQuery    ViaCEP    US-026
 Metadata    Test Suite Created On         2026-09-06
@@ -20,7 +20,11 @@ CT-001 - US-026: Validate GET Search Address By Query - Found
     [Documentation]    Test case to validate the search address endpoint with a valid UF/city/street combination.
     [Tags]    GET    SearchAddressByQuery    Found
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    CEP - SEARCH ADDRESS - GET    ${EMPTY}    ${EMPTY}    ${EMPTY}    found
+    CEP - SEARCH ADDRESS - GET
+    ...    ${search_address_found}[uf]
+    ...    ${search_address_found}[city]
+    ...    ${search_address_found}[street]
+    ...    found
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 

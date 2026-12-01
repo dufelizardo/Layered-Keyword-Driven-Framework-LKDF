@@ -1,6 +1,6 @@
 # 05 — Implementation Patterns (as used in this repository's public examples)
 
-[`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) §4 lists these patterns in portable, tool-agnostic form, for reuse in any project. This page is the repo-specific companion: it names the actual files in this repository's four public examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep` Robot Framework, `viacep` Playwright), quotes short excerpts, and notes which example demonstrates which pattern. It doesn't restate the architectural rules themselves — see [`README.md`](../README.md) and [`doc/03_constraints.md`](03_constraints.md) for those.
+[`agent/ARCHITECTURE.md`](../agent/ARCHITECTURE.md) §5 lists these patterns in portable, tool-agnostic form, for reuse in any project. This page is the repo-specific companion: it names the actual files in this repository's public examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep` Robot Framework, `viacep` Playwright, and the UI example `adopet_ui`), quotes short excerpts, and notes which example demonstrates which pattern. It doesn't restate the architectural rules themselves — see [`README.md`](../README.md) and [`doc/03_constraints.md`](03_constraints.md) for those.
 
 ## Common session/auth resource
 
@@ -10,10 +10,12 @@ Robot Framework examples in this repository use a `pom/common/*.resource` file f
 *** Keywords ***
 Get Petstore V2 Session
     [Documentation]    Creates (or reuses) the shared RequestsLibrary session for the Petstore v2 API.
-    Create Session    petstore_v2_session    ${HOST_URL}    verify=False
+    Create Session    petstore_v2_session    ${HOST_URL}    verify=${TLS_VERIFY}
 ```
 
-Every POM keyword calls this one keyword to obtain its session rather than hardcoding `Create Session` itself. Where an API requires an auth header, the same file is where a header-builder keyword belongs — none of the four public examples need one, since Petstore v2/v3.1 and ViaCEP are unauthenticated for the operations covered here. When authentication is needed, credentials must not be hardcoded in versioned examples. The source should follow the target project's infrastructure and approved secrets/configuration mechanism; environment variables are one possible option, not a universal empty-default requirement.
+`${TLS_VERIFY}` is defined in the same file as `${True}`, so TLS certificates are verified by default. It is passed explicitly because RequestsLibrary's own `Create Session` default is `verify=False`. On a network that intercepts TLS, a CA bundle path can be supplied with `--variable TLS_VERIFY:<path/to/ca-bundle.pem>` instead of disabling verification.
+
+In the Robot Framework API examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep`), every POM keyword calls this one keyword to obtain its session rather than hardcoding `Create Session` itself. The other examples provision their technical resource differently: the Playwright `viacep` example receives the `APIRequestContext` from a test fixture, and the UI example `adopet_ui` opens its browser through a documented `Suite Setup` (ADR-001); see their READMEs. Where an API requires an auth header, the same file is where a header-builder keyword belongs — none of the public examples need one, since Petstore v2/v3.1, ViaCEP, and the AdoPet landing page are unauthenticated for the operations covered here. When authentication is needed, credentials must not be hardcoded in versioned examples. The source should follow the target project's infrastructure and approved secrets/configuration mechanism; environment variables are one possible option, not a universal empty-default requirement.
 
 ## Shallow schema validation
 
@@ -39,11 +41,16 @@ The default in this repo is to dispatch on the literal HTTP status code. `petsto
 
 ```robotframework
 Pet - Get By Id - GET - By HTTP Status Code
-    [Arguments]    ${meuPetId}    ${meuHTTP}
-    Run Keyword If    '${meuHTTP}' == '200'    GET Get Pet By Id - Status Code 200    ${meuPetId}
-    ...    ELSE IF    '${meuHTTP}' == '400'    GET Get Pet By Id - Status Code 400    ${meuPetId}
-    ...    ELSE IF    '${meuHTTP}' == '404'    GET Get Pet By Id - Status Code 404    ${meuPetId}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
+    [Arguments]    ${meuPetData}    ${meuHTTP}
+    IF    '${meuHTTP}' == '200'
+        GET Get Pet By Id - Status Code 200    ${meuPetData}
+    ELSE IF    '${meuHTTP}' == '400'
+        GET Get Pet By Id - Status Code 400    ${meuPetData}
+    ELSE IF    '${meuHTTP}' == '404'
+        GET Get Pet By Id - Status Code 404    ${meuPetData}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
+    END
 ```
 
 `viacep` cannot do this: both of its endpoints return `200` for a valid-but-unassigned/no-match lookup as well as for a real hit — only the response *body* differs. Its dispatcher, `Cep - Get By Code - By Scenario` in `exemples/exemple_robot_framework/viacep/src/flow/cep/get_cep_by_code/get_cep_by_code_flow.resource`, routes on a scenario-name string (`found` / `not_found` / `invalid_format`) instead:
@@ -51,26 +58,63 @@ Pet - Get By Id - GET - By HTTP Status Code
 ```robotframework
 Cep - Get By Code - By Scenario
     [Arguments]    ${cep}    ${scenario}
-    Run Keyword If    '${scenario}' == 'found'             GET Get Cep By Code - Found    ${cep}
-    ...    ELSE IF    '${scenario}' == 'not_found'          GET Get Cep By Code - Not Found    ${cep}
-    ...    ELSE IF    '${scenario}' == 'invalid_format'     GET Get Cep By Code - Invalid Format    ${cep}
-    ...    ELSE    Fail    Scenario '${scenario}' is not supported for Get Cep By Code test scenario.
+    IF    '${scenario}' == 'found'
+        GET Get Cep By Code - Found    ${cep}
+    ELSE IF    '${scenario}' == 'not_found'
+        GET Get Cep By Code - Not Found    ${cep}
+    ELSE IF    '${scenario}' == 'invalid_format'
+        GET Get Cep By Code - Invalid Format    ${cep}
+    ELSE
+        Fail    Scenario '${scenario}' is not supported for Get Cep By Code test scenario.
+    END
 ```
 
 The real HTTP status is still asserted *inside* each per-scenario keyword either way (`GET Get Cep By Code - Not Found` asserts `200`, `GET Get Cep By Code - Invalid Format` asserts `400`); only the *routing key* changed. `viacep`'s own README explains why: since "not found" isn't a distinct HTTP status on this API, a status-code dispatcher couldn't tell `found` from `not_found` apart. The pattern shown here selects a dispatch key that can distinguish the outcomes defined by the API contract and the test case. HTTP status is suitable when it uniquely identifies the expected outcome; a scenario name or another explicit discriminator may be appropriate when the same status covers multiple business outcomes.
 
 ## Seed-data pattern
 
-`get_pet_by_id_flow.resource` (`petstore_api_v_2`) needs a real, currently-existing pet id, but the target server is a shared public demo instance whose data isn't under this repo's control — a hardcoded id could vanish at any time. Its `Seed A Pet For Lookup` keyword solves this by invoking the Add Pet operation through FLOW first:
+A case that reads, updates or deletes an existing resource needs a reference to it that is valid right now — an id, or another identifier such as a username. When the target is a shared server whose data isn't under the project's control (as with `petstore_api_v_2`'s public demo instance), a hardcoded reference could vanish at any time, so the case creates the resource first.
+
+### Current implementation (`petstore_api_v_2`)
+
+This is the code in the repository today: the read/update/delete FLOW creates its own precondition by calling the create-operation's FLOW. `get_pet_by_id_flow.resource` does it with:
 
 ```robotframework
 Seed A Pet For Lookup
-    [Documentation]    Creates a fresh pet via the Add Pet flow so this test has a guaranteed valid petId to look up.
-    ${response}=    POST Add Pet - Status Code 200
+    [Arguments]    ${seed_payload}
+    ${response}=    POST Add Pet - Status Code 200    ${seed_payload}
     RETURN    ${response.json()['id']}
 ```
 
-`GET Get Pet By Id - Status Code 200` calls this whenever no explicit `pet_id` is supplied, guaranteeing a valid id without relying on any value persisting on the shared server.
+which `GET Get Pet By Id - Status Code 200` always calls before the lookup, with the seed payload TEST selected (`${get_pet_by_id_seed_pet}` in `pet_driven.resource`), guaranteeing a valid id without relying on any value persisting on the shared server. The same shape appears in eight FLOWs: `get_pet_by_id`, `delete_pet` and `update_pet_with_form` (calling `add_pet`); `get_order_by_id` and `delete_order` (calling `place_order`); `get_user_by_name`, `update_user` and `delete_user` (calling `create_user`). In the three pet FLOWs the seed payload comes from TEST (ADR-004); the order and user FLOWs still build their seed data inside FLOW.
+
+### Target architecture (ADR-009 — Accepted)
+
+ADR-009 decides that SCENARIO composes the journey: it calls the create-operation's FLOW with the seed payload TEST provides, receives the created id, and forwards it to the read/update/delete FLOW. Each FLOW performs only its own operation and validations; the create-operation's FLOW validates that the creation succeeded before returning the id; SCENARIO forwards the data each step needs. The current shape above is not the recommended one for new code. Illustrative target shape for `get_pet_by_id`. The SCENARIO part is not in the repository; `POST Add Pet - Create For Precondition` now exists in `add_pet_flow.resource`, added for the pilot below. The other names would be defined when the migration is proposed:
+
+```robotframework
+# get_pet_by_id_scenario.resource
+PET - GET BY ID - GET - EXISTING PET
+    [Arguments]    ${seed_payload}
+    ${pet_id}=    POST Add Pet - Create For Precondition    ${seed_payload}
+    GET Get Pet By Id - Status Code 200    ${pet_id}
+
+# add_pet_flow.resource
+POST Add Pet - Create For Precondition
+    [Arguments]    ${payload}
+    ${response}=    POST Add Pet - Status Code 200    ${payload}
+    RETURN    ${response.json()['id']}
+```
+
+The `${payload}` argument in this illustration assumes the seed data is provided by TEST (ADR-004), as the current `POST Add Pet - Status Code 200` already does.
+
+### Pilot (`find_by_tags`, US-007 CT-001)
+
+One case is implemented in the shape above, as a pilot, introduced while ADR-009 was still Proposed. Only its structure has been checked (dry-run); it has not been run against the live server. `find_by_tags_scenario.resource` composes the 200 journey: `PET - FIND BY TAGS - GET - EXISTING PET` calls `POST Add Pet - Create For Precondition` with the Pet TEST provided, which carries a tag generated for the suite with a random suffix, and then `GET Find Pets By Tags - Status Code 200` with that tag and the returned id; the find FLOW asserts that the created Pet is returned. No FLOW depends on another operation's FLOW in this case. It is a single example: the migration described below has not been carried out. The Pet this case creates is not deleted afterwards.
+
+### Migration (not carried out)
+
+Nothing in this subsection has been executed. With ADR-009 accepted, migration of the eight FLOWs is out of scope of this decision and must be proposed and reviewed separately. Such a migration would: remove the create-operation import and the `Seed …` keyword from each FLOW, and have its per-scenario keyword receive the identifier (an id, or a username for the user operations); add one precondition keyword to each create-operation FLOW (`place_order`, `create_user`; `add_pet` already has one, added for the pilot); compose create → identifier → operation in each operation's SCENARIO; and adjust the TEST cases that need an existing resource accordingly, keeping their test case names. Until then, this section and the excerpts in `doc/02_layers.md` and `doc/04_runtime_model.md` record the current implementation as it is.
 
 ## The `resource/config/{driven,schema}` aggregator pair (Robot-only)
 
@@ -86,11 +130,11 @@ Resource    ../../schema/store/store_schema.resource
 Resource    ../../schema/user/user_schema.resource
 ```
 
-Every FLOW resource imports this one aggregator rather than reaching into individual schema/data files directly. This aggregation is a Robot Framework-specific organization pattern for its resource/variable model; it is not a mandatory LKDF architectural component. The Playwright port of `viacep` (`exemples/exemple_playwright/viacep/README.md`) drops this pair entirely: TypeScript's ES modules import each symbol by name, so there's no flat-namespace risk to work around, and the aggregator becomes pure indirection with no payoff. **This is a tool-specific workaround, not a portable LKDF rule** — see `agent/ARCHITECTURE.md` §5 for the general caution against carrying a namespace workaround into a tool that doesn't have the underlying problem.
+Every FLOW resource imports this one aggregator rather than reaching into individual schema/data files directly. This aggregation is a Robot Framework-specific organization pattern for its resource/variable model; it is not a mandatory LKDF architectural component. The Playwright port of `viacep` (`exemples/exemple_playwright/viacep/README.md`) drops this pair entirely: TypeScript's ES modules import each symbol by name, so there's no flat-namespace risk to work around, and the aggregator becomes pure indirection with no payoff. **This is a tool-specific workaround, not a portable LKDF rule** — see `agent/ARCHITECTURE.md` §6 for the general caution against carrying a namespace workaround into a tool that doesn't have the underlying problem.
 
 ## Auth via environment variable
 
-None of this repo's four public examples require authentication, so none demonstrate this pattern in a committed file. The general rule is to keep secrets out of version control and use the destination project's approved secrets/configuration mechanism. Environment variables, secret stores, CI-managed variables, or local configuration may be appropriate depending on the infrastructure. Examples should use synthetic values and must not prescribe an empty environment-variable default as a universal requirement.
+None of this repo's public examples require authentication, so none demonstrate this pattern in a committed file. The general rule is to keep secrets out of version control and use the destination project's approved secrets/configuration mechanism. Environment variables, secret stores, CI-managed variables, or local configuration may be appropriate depending on the infrastructure. Examples should use synthetic values and must not prescribe an empty environment-variable default as a universal requirement.
 
 
 ## UI locator organization under POM

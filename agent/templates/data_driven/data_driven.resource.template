@@ -2,20 +2,40 @@
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
     DATA-DRIVEN VALUES TEMPLATE. Copy to src/resource/data_driven/<<resource-group>>/<<resource-group>>_driven.resource.
-    Holds the negative/boundary values TEST files reference by name. Every value here must trace back to
-    a real constraint (an enum list, a min/max, a required-field rule) in the target's own spec/design —
-    never an arbitrary guess (`agent/IMPLEMENTATION.md` Step 3). Naming convention:
-    ${<<operation>>_<<what's wrong>>} — e.g. ${get_widget_by_id_invalid_id}, ${post_widget_invalid_status}.
+    Holds every dataset TEST selects — valid payloads, seed payloads for preconditions, and the
+    negative/boundary values (ADR-004: TEST selects and provides the data, FLOW never picks it on its own).
+    Every negative value here must trace back to a real constraint (an enum list, a min/max, a
+    required-field rule) in the target's own spec/design — never an arbitrary guess
+    (`agent/IMPLEMENTATION.md` Step 3). Synthetic values only; never version real credentials or personal data.
+    Naming convention: ${<<operation>>_<<what it is>>} — e.g. ${get_widget_by_id_nonexistent_id},
+    ${post_widget_valid_payload}, ${post_widget_invalid_status_payload}.
+
+    Dataset contract — document each dataset right above it: its fields, their types, which are
+    required, and its purpose. When the complexity justifies it, validate the contract at the start of
+    the FLOW keyword that consumes it (e.g. with `Validate Object Schema`).
+
+    Typed payloads: a &{name} dictionary stores every value as a string (id=10 becomes "10"). When the
+    API expects numbers, booleans, lists or nested objects, write the payload as a Python literal inside
+    ${{ }}. In those literals, quote strings ('text') and write numbers bare (-1, 9.5).
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-# <<operation>> - <<field>> <<constraint, e.g. "enum is [0, 1, 2]">>
-${<<operation>>_invalid_<<field>>}    <<value outside the constraint>>
+# <<operation>> — valid request body (FLOW VARIANT W).
+# Contract: <<field_1>> (<<type>>, required), <<field_2>> (<<type>>, required).
+${<<operation>>_valid_payload}    ${{ {'<<field_1>>': <<valid_value_1>>, '<<field_2>>': '<<valid_value_2>>'} }}
 
-# <<operation>> - a well-formed but presumably unassigned id, for a 404-style case
+# <<operation>> — the valid payload with exactly one field broken (copy + override; the valid one is unchanged).
+# <<field_1>> <<constraint, e.g. "enum is [0, 1, 2]">>. This form also works for keys such as 'first-name'.
+${<<operation>>_invalid_<<field>>_payload}    ${{ {**$<<operation>>_valid_payload, '<<field_1>>': <<value outside the constraint>>} }}
+
+# <<operation>> — the resource to create before a lookup (precondition data of a read-by-id journey:
+# TEST passes it to SCENARIO, which hands it to the create-operation's FLOW)
+${<<operation>>_seed_payload}    ${{ {'<<field_1>>': <<valid_value_1>>, '<<field_2>>': '<<valid_value_2>>'} }}
+
+# <<operation>> — a well-formed but presumably unassigned id, for a 404-style case
 ${<<operation>>_nonexistent_<<id_field>>}    <<value>>
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-# Then add this file to src/resource/config/driven/data_driven.resource (the single aggregator every FLOW/TEST
+# Then add this file to src/resource/config/driven/data_driven.resource (the single aggregator every TEST
 # imports — see agent/ARCHITECTURE.md §6 for why this aggregator exists ONLY in Robot Framework, and is dropped
 # entirely in a module-based tool):
 #

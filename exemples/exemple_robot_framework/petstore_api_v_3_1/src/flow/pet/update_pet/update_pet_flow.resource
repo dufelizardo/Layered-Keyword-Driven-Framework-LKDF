@@ -125,10 +125,16 @@ Pet - Update - PUT - By HTTP Status Code
     ...    status code.
     [Arguments]    ${meuPet}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    PUT Update Pet - Status Code 200    ${meuPet}
-    ...    ELSE IF    '${meuHTTP}' == '400'    PUT Update Pet - Status Code 400    ${meuPet}
-    ...    ELSE IF    '${meuHTTP}' == '404'    PUT Update Pet - Status Code 404    ${meuPet}
-    ...    ELSE IF    '${meuHTTP}' == '405'    PUT Update Pet - Status Code 405    ${meuPet}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for PUT Update Pet test scenario.
+    IF    '${meuHTTP}' == '200'
+        PUT Update Pet - Status Code 200    ${meuPet}
+    ELSE IF    '${meuHTTP}' == '400'
+        PUT Update Pet - Status Code 400    ${meuPet}
+    ELSE IF    '${meuHTTP}' == '404'
+        PUT Update Pet - Status Code 404    ${meuPet}
+    ELSE IF    '${meuHTTP}' == '405'
+        PUT Update Pet - Status Code 405    ${meuPet}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for PUT Update Pet test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

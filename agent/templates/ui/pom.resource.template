@@ -3,11 +3,19 @@ Resource    ../../common/<<app_name>>_common.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
     POM TEMPLATE — UI (page object). Copy to src/pom/<<story-group>>/<<story>>/<<story>>_pom.resource.
-    Locators are declared as named constants below, NEVER inlined as literal strings inside a keyword —
-    this is what makes a locator change (README §2.0's "Admissible Change Trigger" for POM) a one-line
-    edit here instead of a hunt through every keyword that uses it. Keep only the action patterns your
-    story actually needs, delete the rest. Every keyword here is a raw element interaction only: no
-    assertions, ever — verifying that an action worked is FLOW's job.
+    Locators are declared as named constants below (LOCATORS, a structure subordinate to POM — ADR-008:
+    only POM consumes them; FLOW, SCENARIO and TEST never import or read them), NEVER inlined as
+    literal strings inside a keyword — this is what makes a locator change (README §2.0's "Admissible
+    Change Trigger" for POM) a one-line edit here instead of a hunt through every keyword that uses it.
+    Keep only the action patterns your story actually needs, delete the rest. Every keyword here is a raw
+    element interaction only: no assertions, ever — verifying that an action worked is FLOW's job.
+    Library: this template uses SeleniumLibrary keywords and locator syntax (css:…, id:…), matching
+    common/ui_session.resource.template. With the Browser library the patterns stay the same and only the
+    keywords change: Input Text → Fill Text, Click Element → Click, Select From List By Value → Select
+    Options By (value), Wait Until Element Is Visible → Wait For Elements State (visible), Get Text → Get
+    Text, Choose File → Upload File By Selector, Get Location → Get Url; locators use css=… / id=…. Browser
+    keywords such as Get Text and Get Url accept assertion operators: in POM, call them without one, so
+    the assertion stays in FLOW.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
 ${<<FIELD_1>>_LOCATOR}       css:<<selector>>
@@ -15,6 +23,7 @@ ${<<FIELD_2>>_LOCATOR}       css:<<selector>>
 ${<<BUTTON>>_LOCATOR}        id:<<element-id>>
 ${<<DROPDOWN>>_LOCATOR}      css:<<selector>>
 ${<<RESULT_ELEMENT>>_LOCATOR}    css:<<selector>>
+${<<FILE_INPUT>>_LOCATOR}    css:input[type="file"]
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 # ── PATTERN 1: fill a text field ──────────────────────────────────────────────────────────────────────────────────────
@@ -55,10 +64,18 @@ Get <<Result Element>> Text
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-# ── PATTERN 6: upload a file via a UI file input ──────────────────────────────────────────────────────────────────────
+# ── PATTERN 6: read the current URL — FLOW must not call the driver's own keyword (e.g. Get Location) itself ─────
+Get Current Page Url
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${url}=    Get Location
+    RETURN    ${url}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+# ── PATTERN 7: upload a file via a UI file input ──────────────────────────────────────────────────────────────────────
 Upload <<File>> Via UI
     [Arguments]    ${file_path}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Choose File    css:input[type="file"]    ${file_path}
+    Choose File    ${<<FILE_INPUT>>_LOCATOR}    ${file_path}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

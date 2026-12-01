@@ -4,7 +4,7 @@ Resource    ../../../src/resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-023
 Metadata    Test Suite Description        This test suite validates the POST add pet endpoint of the Petstore OpenAPI 3.1 API.
-Metadata    Test Suite Owner              Eduardo Felizardo Candido
+Metadata    Test Suite Owner              Eduardo Felizardo Cândido
 Metadata    Test Suite Version            1.0
 Metadata    Test Suite Tags               POST    AddPet    PetstoreAPIv31    US-023
 Metadata    Test Suite Created On         2026-09-06

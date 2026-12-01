@@ -64,8 +64,10 @@ User - Create With List Input - POST - By HTTP Status Code
     ...    the provided HTTP status code.
     [Arguments]    ${meuLista}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    Run Keyword If    '${meuHTTP}' == '200'    POST Create Users With List Input - Status Code 200    ${meuLista}
-    ...    ELSE    Fail    HTTP status code '${meuHTTP}' is not supported for Create Users With List Input
-    ...    test scenario.
+    IF    '${meuHTTP}' == '200'
+        POST Create Users With List Input - Status Code 200    ${meuLista}
+    ELSE
+        Fail    HTTP status code '${meuHTTP}' is not supported for Create Users With List Input test scenario.
+    END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
