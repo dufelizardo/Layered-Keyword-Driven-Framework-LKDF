@@ -16,7 +16,7 @@ The rules themselves are stated in README §4.1; the items below record how this
 
 ## Enforcement reality check
 
-`README.md` §4.2 shows a Python `import-linter` (`.importlinter`) config as an illustration of one way to enforce this statically. **No example in this repository runs Python, and there is no `.importlinter` file anywhere in this repo.** Every Robot Framework and Playwright/TypeScript example here enforces the four prohibitions structurally (the folder layout and the `Resource`/`import` graph make the wrong dependency awkward to write) and by review against this page and `agent/ARCHITECTURE.md`, not by a CI static-analysis gate. If this repo ever adds one (an ESLint boundary rule for the Playwright examples, for instance), record it here — until then, don't assume it exists.
+`README.md` §4.2 shows a Python `import-linter` (`.importlinter`) config as an illustration of one way to enforce this statically. **No example in this repository runs Python, and there is no `.importlinter` file anywhere in this repo.** In every Robot Framework and Playwright/TypeScript example here, the four prohibitions are verified by review against this page and `agent/ARCHITECTURE.md`. The folder layout and the `Resource`/`import` graph make the wrong dependency awkward to write, but they do not block it automatically, and there is no CI static-analysis gate. If this repo ever adds one (an ESLint boundary rule for the Playwright examples, for instance), record it here — until then, don't assume it exists.
 
 ## Constraint 5 (implementation constraint): avoid keyword-name collisions
 
@@ -33,4 +33,4 @@ See `agent/ARCHITECTURE.md` §3 for the tool-agnostic version of this rule (it g
 
 ## Constraint 6 (test-design constraint): scope negative cases to what's verifiable
 
-These are complementary implementation constraints, not additional members of the four core structural prohibitions. Constraint 6 is a test-design guideline, reviewed against this page: a status code or outcome only becomes a test case in this repo when there's a real, data-triggerable, meaningfully differentiable input for it. `petstore_api_v_3_1/KNOWN_ISSUES.md` and every example's coverage table document *why* a given code was or wasn't implemented — an agent adding a new operation should do the same rather than guessing a case just to round out a set of status codes.
+These are complementary implementation constraints, not additional members of the four core structural prohibitions. Constraint 6 is a test-design guideline, reviewed against this page: a status code or outcome only becomes a test case in this repo when there's a real, data-triggerable, meaningfully differentiable input for it. An agent adding a new operation should record *why* a given status code was or wasn't implemented (in the example's README or `KNOWN_ISSUES.md`) rather than guessing a case just to round out a set of status codes; the current examples do not yet record that rationale consistently.
