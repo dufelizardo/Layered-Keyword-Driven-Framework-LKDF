@@ -11,8 +11,8 @@ Resource    ../../../resource/config/schema/schema.resource
     - VARIANT W — write (e.g. POST/PUT /<<resource>>): a success case, an invalid-field case and, only if
       another journey needs this resource to exist first, a keyword that creates it and returns its id.
     Each variant has its own dispatcher; SCENARIO calls the dispatcher of the variant you kept.
-    Target proposed in ADR-009 (status Proposed, not yet accepted): this FLOW does not call the FLOW of another,
-    distinct operation (common FLOWs stay reusable). When a journey needs a precondition created by another
+    ADR-009 (Accepted): this FLOW does not call the FLOW of another, distinct operation (common FLOWs stay
+    reusable). When a journey needs a precondition created by another
     operation (e.g. read an existing resource), SCENARIO composes it.
     Data ownership (ADR-004): every input arrives as an argument from TEST, through SCENARIO. No default
     argument values standing in for test data, no literal ids/payloads inside a keyword. FLOW keeps the

@@ -1,7 +1,7 @@
 # ADR-009 — Dependência entre FLOWs de operações distintas
 
-- **Status:** Proposed
-- **Data:** 2026-11-30
+- **Status:** Accepted
+- **Data:** 2026-12-01
 - **Decisores:** Mantenedor do LKDF
 - **Relacionado:** ADR-001, ADR-003, ADR-004
 
@@ -17,7 +17,7 @@ Os ADRs aceitos não dizem se o FLOW de uma operação pode depender do FLOW de 
 
 Os templates em `agent/templates/api/` fazem essa composição no SCENARIO. A orientação do repositório é, portanto, inconsistente.
 
-## Decisão proposta
+## Decisão
 
 Esta decisão trata da composição de operações distintas.
 
@@ -37,7 +37,7 @@ As responsabilidades das camadas não mudam:
 ## Alternativas consideradas
 
 1. **Manter o FLOW chamando o FLOW de outra operação** (implementação atual do `petstore_api_v_2`). Rejeitada: a jornada fica escondida no FLOW, e uma mudança na operação de criação passa a afetar o FLOW de outra operação.
-2. **Compor no SCENARIO.** Alternativa proposta, por manter a composição na camada que o ADR-001 já define para isso.
+2. **Compor no SCENARIO.** Adotada, por manter a composição na camada que o ADR-001 já define para isso.
 
 ## Consequências
 

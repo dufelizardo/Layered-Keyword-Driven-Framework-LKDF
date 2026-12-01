@@ -12,7 +12,7 @@ Resource    ../../../flow/<<resource-group>>/<<create-operation>>/<<create-opera
     - VARIANT R — two journeys. "Existing": call the create-operation's FLOW with the seed payload TEST provided,
       receive the created id, then call the read FLOW with it. "By id": call the read FLOW dispatcher with the
       id TEST provided (e.g. the unassigned id of not_found). Composing the journey is SCENARIO's job (ADR-001);
-      that the FLOWs it calls do not call each other follows the target proposed in ADR-009 (status Proposed).
+      that the FLOWs it calls do not call each other follows ADR-009 (Accepted).
     No business decision, no POM call, no assertion of its own, no hardcoded business data: if you're
     tempted to add any of those here, it belongs in FLOW (or, for data, in TEST).
     Name each keyword so it CANNOT normalize to the same name as a POM keyword it eventually reaches

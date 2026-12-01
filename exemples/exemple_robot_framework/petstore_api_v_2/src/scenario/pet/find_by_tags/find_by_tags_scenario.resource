@@ -4,8 +4,8 @@ Resource    ../../../flow/pet/find_by_tags/find_by_tags_flow.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
     Pilot: the 200 journey composes two operations here, in SCENARIO (create the Pet, then find it by tag),
-    following the direction proposed by ADR-009, which is still Proposed. The other seeding journeys in this
-    example keep the current form, where the operation's FLOW creates its own precondition.
+    following ADR-009 (Accepted). The other seeding journeys in this example keep the current form, where the
+    operation's FLOW creates its own precondition; they have not been migrated yet.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 PET - FIND BY TAGS - GET - EXISTING PET

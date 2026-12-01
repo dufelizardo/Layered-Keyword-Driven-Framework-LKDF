@@ -71,7 +71,7 @@ Always in this order — each layer depends on the one below it existing first, 
 
 ## Step 5 — Seed data instead of hardcoding fragile ids
 
-If a scenario needs a guaranteed-valid identifier (a "get by id" or "delete by id" case) and the system's data can change out from under you (a shared server, a reset environment), don't hardcode an id you observed once. Following the target proposed in ADR-009 (status Proposed, not yet accepted), compose the journey in SCENARIO: call the create-operation's FLOW with the seed payload TEST provided (from the data-driven resource), receive the created id, then call the read/delete FLOW with it. Under this proposed target, the read/delete FLOW performs only its own operation and validations; it does not call the create-operation's FLOW itself (see the VARIANT R / VARIANT W templates in `agent/templates/api/`).
+If a scenario needs a guaranteed-valid identifier (a "get by id" or "delete by id" case) and the system's data can change out from under you (a shared server, a reset environment), don't hardcode an id you observed once. Following ADR-009 (Accepted), compose the journey in SCENARIO: call the create-operation's FLOW with the seed payload TEST provided (from the data-driven resource), receive the created id, then call the read/delete FLOW with it. Under this decision, the read/delete FLOW performs only its own operation and validations; it does not call the create-operation's FLOW itself (see the VARIANT R / VARIANT W templates in `agent/templates/api/`).
 
 ## Step 6 — Self-check before calling it done
 
@@ -79,7 +79,7 @@ Walk back through what you wrote against `ARCHITECTURE.md` §1's table and §2's
 - Any assertion in POM? Move it to FLOW.
 - Any direct HTTP/driver/DB operation in FLOW (including a driver-library keyword such as `Get Location` in SeleniumLibrary or `Get Url` in the Browser library)? Move it to POM and have FLOW call the POM keyword. Passing a technical context through unchanged is fine if documented.
 - Any default argument value or inline literal in FLOW that stands in for test data? Move it to the data-driven resource and pass it from TEST.
-- Does one operation's FLOW call the FLOW of another, distinct operation (for example, to create a precondition)? Under the target proposed in ADR-009 (status Proposed, not yet accepted), move that composition to SCENARIO; common FLOWs stay reusable.
+- Does one operation's FLOW call the FLOW of another, distinct operation (for example, to create a precondition)? Under ADR-009 (Accepted), move that composition to SCENARIO; common FLOWs stay reusable.
 - Any HTTP call, business decision, assertion, or hardcoded business data in SCENARIO? Move it to FLOW/POM/TEST; SCENARIO only composes the journey and forwards data.
 - Any functional decision logic or acceptance assertion in TEST? Move it to FLOW. (Iterating over datasets in TEST is fine, as long as each iteration only selects data and calls SCENARIO.)
 - Any fixture/`Suite Setup` that provisions a technical resource? Make sure it is documented and doesn't bypass the journey (ADR-001).

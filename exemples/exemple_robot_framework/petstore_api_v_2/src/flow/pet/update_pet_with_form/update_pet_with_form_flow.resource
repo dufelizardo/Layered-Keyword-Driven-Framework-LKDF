@@ -6,8 +6,8 @@ Resource    ../../../flow/pet/add_pet/add_pet_flow.resource
     Data (ADR-004): TEST selects the pet seed payload and the form fields to send. This FLOW does not choose
     either value.
 
-    Current implementation: the pet is created through the Add Pet FLOW. ADR-009 (Proposed) identifies this
-    cross-operation FLOW composition as a responsibility to be moved to SCENARIO.
+    Current implementation: the pet is created through the Add Pet FLOW. ADR-009 (Accepted) places this
+    cross-operation composition in SCENARIO; this FLOW has not been migrated yet.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 Seed A Pet For Form Update

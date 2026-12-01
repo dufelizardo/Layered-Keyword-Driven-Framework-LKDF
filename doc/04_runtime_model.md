@@ -32,7 +32,7 @@ PET - GET BY ID - GET
     Pet - Get By Id - GET - By HTTP Status Code    ${meuPetData}    ${meuHTTP}
 ```
 
-SCENARIO receives and forwards the values required by FLOW. This example keeps the keyword concise, but the architectural responsibility is journey composition and data forwarding—not a universal requirement for a pure pass-through implementation. Under the target architecture proposed in ADR-009 (status Proposed, not yet accepted), a journey that needs a resource created by another operation would be composed here as well; the current `get_pet_by_id` SCENARIO does not do so — see §3.
+SCENARIO receives and forwards the values required by FLOW. This example keeps the keyword concise, but the architectural responsibility is journey composition and data forwarding—not a universal requirement for a pure pass-through implementation. Under ADR-009 (Accepted), a journey that needs a resource created by another operation is composed here as well; the current `get_pet_by_id` SCENARIO does not do so yet — see §3.
 
 ## 3. Functional Orchestration & Validation (FLOW phase)
 
@@ -59,7 +59,7 @@ Validate Object Schema    ${response.json()}    ${PET_SCHEMA}
 
 FLOW is responsible for functional orchestration and the applicable functional assertions. Technical checks may expose status or transport information, but FLOW interprets the result against the case's functional criteria.
 
-The seeding step above is the current implementation: this FLOW creates the pet itself, from the payload TEST provided, by calling the `add_pet` FLOW. ADR-009 (status Proposed, not yet accepted) proposes moving that composition to SCENARIO, with this FLOW keyword receiving the pet id. That migration has not been carried out; it will be proposed and reviewed separately (see `doc/05_patterns.md`, "Seed-data pattern").
+The seeding step above is the current implementation: this FLOW creates the pet itself, from the payload TEST provided, by calling the `add_pet` FLOW. ADR-009 (Accepted) places that composition in SCENARIO, with this FLOW keyword receiving the pet id; this FLOW does not follow it yet. The migration has not been carried out; it will be proposed and reviewed separately (see `doc/05_patterns.md`, "Seed-data pattern").
 
 ## 4. Technical Interaction (POM phase)
 
