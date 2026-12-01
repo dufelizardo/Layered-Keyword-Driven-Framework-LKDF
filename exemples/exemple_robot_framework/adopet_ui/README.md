@@ -1,6 +1,6 @@
 # AdoPet landing page — LKDF Robot Framework UI Example
 
-The LKDF four-layer pattern (TEST → SCENARIO → FLOW → POM) applied to a **UI** story, using Robot Framework with the [Browser library](https://robotframework-browser.org/) (Playwright-based). It targets the public AdoPet demo front-end:
+The LKDF four-layer pattern (functional execution order TEST → SCENARIO → FLOW → POM; implementation order POM → FLOW → SCENARIO → TEST) applied to a **UI** story, using Robot Framework with the [Browser library](https://robotframework-browser.org/) (Playwright-based). It targets the public AdoPet demo front-end:
 
 - Host: `https://adopet-frontend-cypress.vercel.app/`
 - No published spec. Every text, link, and destination asserted here was confirmed against the live page on 2026-11-29: `Ver pets disponíveis para adoção` → `/home`, `Cadastrar` → `/cadastro`, `Fazer login` → `/login`.

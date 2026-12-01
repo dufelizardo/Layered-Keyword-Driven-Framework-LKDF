@@ -1,6 +1,6 @@
 # Petstore API v2 — LKDF Robot Framework Example
 
-A full-surface example of the Layered Keyword-Driven Framework (POM → FLOW → SCENARIO → TEST), targeting the classic **Swagger Petstore v2** public demo:
+A full-surface example of the Layered Keyword-Driven Framework (functional execution order TEST → SCENARIO → FLOW → POM; implementation order POM → FLOW → SCENARIO → TEST), targeting the classic **Swagger Petstore v2** public demo:
 
 - Docs: https://petstore.swagger.io/#/
 - Spec: https://petstore.swagger.io/v2/swagger.json

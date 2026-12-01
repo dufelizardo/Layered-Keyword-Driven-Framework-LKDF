@@ -1,6 +1,6 @@
 # ViaCEP — LKDF Robot Framework Example
 
-Same Layered Keyword-Driven Framework pattern as the Petstore examples (POM → FLOW → SCENARIO → TEST), targeting **ViaCEP**, the public Brazilian postal code (CEP) lookup API:
+Same Layered Keyword-Driven Framework pattern as the Petstore examples (functional execution order TEST → SCENARIO → FLOW → POM; implementation order POM → FLOW → SCENARIO → TEST), targeting **ViaCEP**, the public Brazilian postal code (CEP) lookup API:
 
 - Docs: https://viacep.com.br/
 - Host: `https://viacep.com.br` (no OpenAPI/Swagger spec is published — schemas here were derived from the docs and confirmed directly against the live API with curl)
