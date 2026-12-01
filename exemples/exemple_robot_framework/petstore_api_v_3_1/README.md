@@ -59,3 +59,15 @@ The live server's observed behavior shapes how the tests are written. Full detai
 3. **Under monitoring, not a confirmed issue: `PUT /pet` was reported to return HTTP 500 when the same `id` is updated again (`KNOWN_ISSUES.md`, V31-O-1).** The recorded runs of 2026-11-29 contradict it: id `999999999` returned `200` in both recorded executions. `update_pet_flow.resource` still generates a fresh random id on every call because of that report (data generated inside FLOW; see "Test data" above).
 
 None of the above are defects in this suite: the assertions follow the contract documented when this example's tests were authored and have not been changed to match the server's observed behavior. The tests that exercise V31-F-1 and V31-F-2 failed in the live runs recorded so far (2026-11-29). Upstream issue drafts are in `github_issues/swagger-api_swagger-petstore/` (not yet filed); the one for V31-O-1 is suspended while it is under monitoring — see that folder's `README.md`.
+
+## Status
+
+Live evidence for this example is limited to two suite runs on 2026-11-29 (all 9 test cases, around 13:55 local machine time, UTC−03:00). Both runs had the same result: 4 cases passed and 5 failed.
+
+| Suite | Passed | Failed (actual != expected) |
+|---|---|---|
+| US-002 | CT-001, CT-002 | CT-003 (`200 != 404`), CT-004 (`200 != 405`) |
+| US-023 | CT-001 | CT-002 (`400 != 405`) |
+| US-024 | CT-001 | CT-002 (`200 != 400`), CT-003 (`400 != 404`) |
+
+The failures are described in `KNOWN_ISSUES.md`: V31-F-1 (US-002 CT-004, US-023 CT-002), V31-F-2 (US-024 CT-002, CT-003), and the recorded evidence of V31-O-1 (US-002 CT-003). These results describe those two runs only, not the server's current behavior. The suite has not been run against the live server since; after those runs, the FLOW dispatchers were converted from `Run Keyword If` to native `IF` (commit `5840787`, 2026-11-30), and the current code passes a dry-run (syntax and imports only, no HTTP calls).
