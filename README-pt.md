@@ -345,7 +345,7 @@ Para a fundamentação arquitetural, as referências a normas (ISO/IEC/IEEE 2914
 | Como os princípios aparecem neste repositório | [`doc/01_overview.md`](doc/01_overview.md) … [`doc/08_references.md`](doc/08_references.md) |
 | Exemplos executáveis | [`doc/06_exemples.md`](doc/06_exemples.md) |
 
-Se duas fontes parecerem conflitantes, identifique o princípio ou a decisão específica envolvida e resolva a divergência com base no princípio do README e no ADR aceito correspondente ([`doc/01_overview.md`](doc/01_overview.md)).
+Quando houver conflito entre o README e um ADR aceito, prevalece o ADR aceito. A decisão arquitetural específica deve ser identificada; a idade do documento, por si só, não determina a precedência. O README continua sendo a apresentação consolidada dos princípios arquiteturais ([`doc/01_overview.md`](doc/01_overview.md)).
 
 ---
 ## 👤 Autor

@@ -18,7 +18,7 @@ An index of internal and external references. The foundational principles are de
 
 - [`doc/01_overview.md`](01_overview.md) — repo-specific orientation: how this repository is organized and the authority chain between its documents.
 - [`doc/02_layers.md`](02_layers.md) — how the four layers realize in this repo's actual code.
-- [`doc/03_constraints.md`](03_constraints.md) — the Four Absolute Structural Prohibitions as actually enforced in this repo's examples, plus two additional constraints discovered in practice (keyword-name collisions, scoping negative cases).
+- [`doc/03_constraints.md`](03_constraints.md) — the Four Absolute Structural Prohibitions as applied and reviewed in this repo's examples, plus two additional constraints discovered in practice (keyword-name collisions, scoping negative cases).
 - [`doc/04_runtime_model.md`](04_runtime_model.md) — how a request/response moves through the four layers at runtime.
 - [`doc/05_patterns.md`](05_patterns.md) — consolidated implementation patterns used across examples.
 - [`doc/06_exemples.md`](06_exemples.md) — the catalog of the public examples: what each one covers, its suite IDs, and how to run it.
@@ -33,5 +33,6 @@ An index of internal and external references. The foundational principles are de
 ## External — tooling
 
 - [Robot Framework](https://robotframework.org/) — the keyword-driven test automation framework used by the Robot Framework examples.
-- RequestsLibrary — the Robot Framework HTTP library used throughout the Robot examples' `POM` layer.
+- RequestsLibrary — the Robot Framework HTTP library used in the `POM` layer of the Robot Framework API examples.
+- Browser library — the Robot Framework UI library, based on Playwright, used in the `POM` layer of `adopet_ui`.
 - [Playwright](https://playwright.dev/) — the browser/API automation framework used by the Playwright/TypeScript example.

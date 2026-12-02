@@ -40,7 +40,7 @@ This is a scoping heuristic, not a hard rule — if the user has already told yo
 
 Suite IDs (`US-0NN` or whatever convention the project uses) are a project convention, not an LKDF rule. If the project numbers them **globally** (as the LKDF reference repository does), don't reset per example — check the highest ID already in use anywhere in the project and continue from there, don't restart at 1 for a new example.
 
-Reuse an existing ID (don't increment) only when you are porting the *identical business requirement* to a second tool — e.g. the same "get resource by id" story implemented once in Robot Framework and once in Playwright keeps the same ID in both places, because it's the same requirement being re-proven in a second tool, not a new requirement.
+Reuse an existing ID (don't increment) only when you are porting the *identical business requirement* to a second tool — e.g. the same "get resource by id" story implemented once in Robot Framework and once in Playwright keeps the same ID in both places, because it's the same requirement being implemented again in a second tool, not a new requirement.
 
 ## Step 2 — Verify before you assert
 
@@ -88,4 +88,4 @@ Walk back through what you wrote against `ARCHITECTURE.md` §1's table and §2's
 
 ## Step 7 — Hand off
 
-Follow the project's own commit/ownership conventions (see that project's `AGENTS.md` if one exists). As a safe default absent other instructions: don't commit on the user's behalf — stage changes only if the user authorizes it, and hand them a plain-text commit message to run themselves.
+Follow the project's own commit/ownership conventions (see that project's `AGENTS.md` if one exists). As a safe default absent other instructions: approving a change does not authorize any git operation. Stage, commit, push, or merge only with the user's explicit authorization for that specific operation; authorizing a commit does not authorize a push or a merge. Without authorization to commit, hand the user a plain-text commit message to run themselves.

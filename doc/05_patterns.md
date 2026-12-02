@@ -19,7 +19,7 @@ In the Robot Framework API examples (`petstore_api_v_2`, `petstore_api_v_3_1`, `
 
 ## Shallow schema validation
 
-`exemples/exemple_robot_framework/petstore_api_v_2/src/flow/common/schema_validation_flow.resource` holds a generic `Validate Object Schema` keyword, reused by every FLOW resource in `petstore_api_v_2`, `petstore_api_v_3_1`, and `viacep`:
+`exemples/exemple_robot_framework/petstore_api_v_2/src/flow/common/schema_validation_flow.resource` holds a generic `Validate Object Schema` keyword. Each Robot Framework API example (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep`) has its own copy of this file, imported by the FLOW resources that validate response bodies; FLOW resources that do not validate a body do not import it:
 
 ```robotframework
 Validate Object Schema
@@ -118,7 +118,7 @@ Nothing in this subsection has been executed. With ADR-009 accepted, migration o
 
 ## The `resource/config/{driven,schema}` aggregator pair (Robot-only)
 
-`petstore_api_v_2` (and `viacep`, Robot Framework) both carry a `resource/config/schema/schema.resource` and `resource/config/driven/data_driven.resource` — files with no logic, only `Resource` lines aggregating the individual per-domain files:
+Each of the four Robot Framework examples in this repository (`petstore_api_v_2`, `petstore_api_v_3_1`, `viacep`, and `adopet_ui`) carries a schema aggregator, `resource/config/schema/schema.resource`, and a data aggregator, `resource/config/driven/data_driven.resource` — files with no logic, only `Resource` lines aggregating the individual per-domain files:
 
 ```robotframework
 *** Settings ***
@@ -130,7 +130,7 @@ Resource    ../../schema/store/store_schema.resource
 Resource    ../../schema/user/user_schema.resource
 ```
 
-Every FLOW resource imports this one aggregator rather than reaching into individual schema/data files directly. This aggregation is a Robot Framework-specific organization pattern for its resource/variable model; it is not a mandatory LKDF architectural component. The Playwright port of `viacep` (`exemples/exemple_playwright/viacep/README.md`) drops this pair entirely: TypeScript's ES modules import each symbol by name, so there's no flat-namespace risk to work around, and the aggregator becomes pure indirection with no payoff. **This is a tool-specific workaround, not a portable LKDF rule** — see `agent/ARCHITECTURE.md` §6 for the general caution against carrying a namespace workaround into a tool that doesn't have the underlying problem.
+The schema aggregator is imported by the FLOW resources that validate against a schema: response schemas in the API examples, and dataset schemas in `adopet_ui`. The data aggregator is imported by the TEST files that use data-driven resources. The consuming FLOW and TEST files import the relevant aggregator rather than individual schema or data files directly. This aggregation is a Robot Framework-specific organization pattern for its resource/variable model; it is not a mandatory LKDF architectural component. The Playwright port of `viacep` (`exemples/exemple_playwright/viacep/README.md`) drops this pair entirely: TypeScript's ES modules import each symbol by name, so there's no flat-namespace risk to work around, and the aggregator becomes pure indirection with no payoff. **This is a tool-specific workaround, not a portable LKDF rule** — see `agent/ARCHITECTURE.md` §6 for the general caution against carrying a namespace workaround into a tool that doesn't have the underlying problem.
 
 ## Auth via environment variable
 
