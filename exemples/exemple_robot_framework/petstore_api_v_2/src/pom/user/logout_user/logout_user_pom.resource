@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /user/logout
+${LOGOUT_USER_ENDPOINT}    /user/logout
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 GET Logout User
@@ -14,7 +14,7 @@ GET Logout User
 
     ${response}=    GET On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${LOGOUT_USER_ENDPOINT}
     ...    expected_status=ANY
 
     Log    ${response.status_code}

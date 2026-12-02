@@ -34,3 +34,16 @@ See `agent/ARCHITECTURE.md` §3 for the tool-agnostic version of this rule (it g
 ## Constraint 6 (test-design constraint): scope negative cases to what's verifiable
 
 These are complementary implementation constraints, not additional members of the four core structural prohibitions. Constraint 6 is a test-design guideline, reviewed against this page: a status code or outcome only becomes a test case in this repo when there's a real, data-triggerable, meaningfully differentiable input for it. An agent adding a new operation should record *why* a given status code was or wasn't implemented (in the example's README or `KNOWN_ISSUES.md`) rather than guessing a case just to round out a set of status codes; the current examples do not yet record that rationale consistently.
+
+## Constraint 7 (implementation constraint): keep variables of composed resources distinct
+
+Constraint 5 covers keyword names; this one covers variables, which Robot Framework resolves differently. A variable declared in the `*** Variables ***` section of a resource enters the scope of every suite that imports that resource, directly or through other resources. When two imported resources declare the same name, only one value is in effect for the whole suite: Robot Framework keeps the value imported first and does not report the conflict.
+
+Observed on 2026-12-02 in `petstore_api_v_2`: every POM declared `${ENDPOINT}`. The `find_by_tags` SCENARIO imports the `add_pet` FLOW (whose POM declares `${ENDPOINT}` as `/pet`) before the `find_by_tags` FLOW (`/pet/findByTags`), so the find request was sent to `/pet` and the server answered `405`. Composing distinct operations in SCENARIO (ADR-009) is what places two POMs in the same suite.
+
+- Resources that can be imported together by the same SCENARIO must not declare, in their `*** Variables ***` sections, variables with the same name when those variables represent distinct configuration or can take different values.
+- POM-specific variables use names identifiable by operation, following the convention `${<OPERATION>_ENDPOINT}` (the operation folder name in upper case, e.g. `${GET_PET_BY_ID_ENDPOINT}`).
+- Configuration shared by design has a single declaration in `pom/common/` (e.g. `${BASE_URL}`).
+- Existing duplicated names with identical values may remain temporarily for compatibility (in `petstore_api_v_2`, `${CONTENT_TYPE}`, declared as `application/json` in seven POMs). New POMs must use operation-specific names for operation-specific configuration. Duplicated values must not diverge silently; if they need to represent different configuration, they get specific names.
+
+This constraint is verified by review, like the others on this page; no tool in this repository checks it.

@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /pet
+${UPLOAD_FILE_ENDPOINT}    /pet
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 POST Upload Pet Image
@@ -21,7 +21,7 @@ POST Upload Pet Image
 
     ${response}=    POST On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}/${pet_id}/uploadImage
+    ...    ${BASE_URL}${UPLOAD_FILE_ENDPOINT}/${pet_id}/uploadImage
     ...    data=${data}
     ...    files=${files}
     ...    expected_status=ANY

@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /store/order
+${DELETE_ORDER_ENDPOINT}    /store/order
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 DELETE Delete Order
@@ -15,7 +15,7 @@ DELETE Delete Order
 
     ${response}=    DELETE On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}/${order_id}
+    ...    ${BASE_URL}${DELETE_ORDER_ENDPOINT}/${order_id}
     ...    expected_status=ANY
 
     Log    ${response.status_code}

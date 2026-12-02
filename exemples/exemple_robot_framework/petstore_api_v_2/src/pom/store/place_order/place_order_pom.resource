@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}        /store/order
+${PLACE_ORDER_ENDPOINT}        /store/order
 ${CONTENT_TYPE}    application/json
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
@@ -19,7 +19,7 @@ POST Place Order
 
     ${response}=    POST On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${PLACE_ORDER_ENDPOINT}
     ...    json=${payload}
     ...    headers=${headers}
     ...    expected_status=ANY

@@ -96,7 +96,19 @@ WIDGETS - GET BY ID
     RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+WIDGETS - GET BY ID - REMOVED WIDGET
+    [Arguments]    ${scenario}    ${seed_payload}
+    ${widget_id}=    POST Create Widget - Create For Precondition    ${seed_payload}
+    GET Get Widget By Id - Confirm Ownership    ${widget_id}    ${seed_payload}
+    DELETE Delete Widget - Success    ${widget_id}
+    ${response}=    GET Get Widget By Id By Scenario    scenario=${scenario}    widget_id=${widget_id}
+    RETURN    ${response}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
+
+The second keyword is the not-found journey: it creates a widget, confirms through a FLOW validation keyword that the record still carries the marker the case sent, deletes it, and reads the id it removed itself, so the case never depends on an id presumed to be free (`agent/IMPLEMENTATION.md` Step 5; the FLOW keyword is VARIANT R's `- Confirm Ownership` in `agent/templates/api/flow.resource.template`).
 
 **TEST** — one suite per operation, one test case per scenario; it declares the case and selects/provides its data (literal values or named variables from the project's data-driven resource), with no functional decision logic and no acceptance assertions. The suite carries a `Metadata` block identifying it, and each test case is named `CT-00N - <suite-id>: Validate <Operation> - <scenario>` with a `[Tags]` line (operation, resource, scenario). **This naming is functional, not cosmetic: it is what makes a test case traceable back to the specific user story/requirement it verifies.** `US-0NN` is the requirement id, `CT-00N` is which case within it — anyone reading a failing test name, a report, or a requirements tracker should be able to walk from one to the other without opening the file. Never invent an ad hoc test name that drops this pairing:
 
@@ -123,10 +135,11 @@ CT-001 - US-0NN: Validate GET Get Widget By Id - Success
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 CT-002 - US-0NN: Validate GET Get Widget By Id - Not Found
-    [Documentation]    Test case to validate the GET widget by id endpoint with a nonexistent id.
+    [Documentation]    Test case to validate the GET widget by id endpoint with the id of a widget the journey
+    ...    created and then deleted.
     [Tags]    GET    GetWidgetById    NotFound
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    WIDGETS - GET BY ID    scenario=not_found    widget_id=${get_widget_by_id_nonexistent_id}
+    WIDGETS - GET BY ID - REMOVED WIDGET    scenario=not_found    seed_payload=${get_widget_by_id_removed_payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
@@ -258,6 +271,8 @@ Every tool resolves function/keyword names by *some* normalization rule, and it'
 **Concrete case:** Robot Framework resolves keyword names ignoring case and whitespace. A POM keyword `GET Get Widget By Id` and a SCENARIO keyword `Get Get Widget By Id` collide — Robot reports *"Multiple keywords with name '...' found"* the moment both resources are in scope, and every test using it fails.
 
 **Rule:** give the SCENARIO-layer keyword/function a *distinctly different phrasing* from the POM-layer keyword it eventually reaches — never just a re-cased or re-spaced copy. The worked example above (`WIDGETS - GET BY ID` for SCENARIO vs. `GET Get Widget By Id` for POM) follows this. Before naming a new SCENARIO keyword, check it against every POM keyword name it will share a resource-import graph with.
+
+**The same applies to variables, with a quieter failure.** In Robot Framework, a variable declared in a resource's `*** Variables ***` section enters the scope of every suite that imports the resource. When two imported resources declare the same name, the value imported first stays in effect for the whole suite and nothing is reported. A SCENARIO that composes two operations imports both of their POMs, so a generic `${ENDPOINT}` declared by each POM sends one operation's request to the other operation's path. **Rule:** name POM-specific variables after the operation (`${<OPERATION>_ENDPOINT}`, e.g. `${GET_WIDGET_BY_ID_ENDPOINT}`), and declare configuration shared by design once, in the common session resource (e.g. `${BASE_URL}`). Existing duplicated names with identical values may remain temporarily for compatibility; new POMs use operation-specific names for operation-specific configuration, and duplicated values must never diverge silently.
 
 ## 4. Robot Framework syntax gotchas (learned from real bugs, not theoretical)
 

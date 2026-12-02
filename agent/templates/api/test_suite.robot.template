@@ -51,9 +51,10 @@ CT-001 - <<US-0NN>>: Validate <<Operation Name>> - Success
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 CT-002 - <<US-0NN>>: Validate <<Operation Name>> - Not Found
-    [Documentation]    Test case to validate <<operation description>> with a well-formed but unassigned id.
+    [Documentation]    Test case to validate <<operation description>> for a <<resource>> the journey created
+    ...    and then deleted.
     [Tags]    <<HTTP METHOD>>    <<OperationName>>    NotFound
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    <<RESOURCE>> - <<READ ACTION>>    scenario=not_found    <<id_param>>=${<<operation>>_nonexistent_<<id_field>>}
+    <<RESOURCE>> - <<READ ACTION>> - REMOVED    scenario=not_found    removed_payload=${<<operation>>_removed_payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

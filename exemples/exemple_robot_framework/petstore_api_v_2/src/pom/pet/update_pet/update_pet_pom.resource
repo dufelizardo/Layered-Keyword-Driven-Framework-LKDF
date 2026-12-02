@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}        /pet
+${UPDATE_PET_ENDPOINT}        /pet
 ${CONTENT_TYPE}    application/json
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
@@ -19,7 +19,7 @@ PUT Update Pet
 
     ${response}=    PUT On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${UPDATE_PET_ENDPOINT}
     ...    json=${payload}
     ...    headers=${headers}
     ...    expected_status=ANY

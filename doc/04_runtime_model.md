@@ -69,7 +69,7 @@ The FLOW keyword's `Call GET Get Pet By Id` forwards into `exemples/exemple_robo
 ```robotframework
 ${response}=    GET On Session
 ...    petstore_v2_session
-...    ${BASE_URL}${ENDPOINT}/${pet_id}
+...    ${BASE_URL}${GET_PET_BY_ID_ENDPOINT}/${pet_id}
 ...    expected_status=ANY
 ```
 

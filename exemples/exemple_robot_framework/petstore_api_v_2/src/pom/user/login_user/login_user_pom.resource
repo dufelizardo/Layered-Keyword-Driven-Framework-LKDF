@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /user/login
+${LOGIN_USER_ENDPOINT}    /user/login
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 GET Login User
@@ -19,7 +19,7 @@ GET Login User
 
     ${response}=    GET On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${LOGIN_USER_ENDPOINT}
     ...    params=${params}
     ...    expected_status=ANY
 

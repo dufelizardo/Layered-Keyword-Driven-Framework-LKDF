@@ -21,7 +21,7 @@ GET Get Pet By Id
 
     ${response}=    GET On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}/${pet_id}
+    ...    ${BASE_URL}${GET_PET_BY_ID_ENDPOINT}/${pet_id}
     ...    expected_status=ANY
 
     Log    ${response.status_code}
@@ -46,12 +46,12 @@ GET Get Pet By Id - Status Code 200
     RETURN    ${response}
 ```
 
-FLOW orchestrates the technical operations and owns the functional assertions and business criteria. These validations belong here when they express the expected behavior of the requirement; technical checks that merely expose transport or runner state are a separate concern. The example also shows: `GET Get Pet By Id - Status Code 200` receives the id of a pet its SCENARIO created first (see the note below), while `GET Get Pet By Id - Status Code 400` and `GET Get Pet By Id - Status Code 404` use the malformed and the nonexistent id TEST supplies. FLOW owns the functional decisions and validations (ADR-003) and uses only the data it receives (ADR-004); the creation of the pet is composed in SCENARIO, as the note on ADR-009 (Accepted) below describes. Architecturally, TEST is responsible for selecting and supplying the case data (ADR-004); SCENARIO receives and forwards it; FLOW owns functional orchestration and validations (ADR-003); and POM performs technical interaction. TEST should not contain business decision logic, but it may select and parameterize data. Finally, `Pet - Get By Id - GET - By HTTP Status Code` is the dispatcher: it routes on the literal `${meuHTTP}` value to the matching per-scenario keyword above, per the "dispatch by status code, unless one status code covers multiple business outcomes" pattern in `agent/ARCHITECTURE.md` §5 — this operation has no status-collision, so it dispatches directly on the code.
+FLOW orchestrates the technical operations and owns the functional assertions and business criteria. These validations belong here when they express the expected behavior of the requirement; technical checks that merely expose transport or runner state are a separate concern. The example also shows: `GET Get Pet By Id - Status Code 200` receives the id of a pet its SCENARIO created first (see the note below), `GET Get Pet By Id - Status Code 400` uses the malformed id TEST supplies, and `GET Get Pet By Id - Status Code 404` receives the id of a pet its SCENARIO created and then deleted, so the case never relies on an id presumed to be free on the shared server. FLOW owns the functional decisions and validations (ADR-003) and uses only the data it receives (ADR-004); the creation of the pet is composed in SCENARIO, as the note on ADR-009 (Accepted) below describes. Architecturally, TEST is responsible for selecting and supplying the case data (ADR-004); SCENARIO receives and forwards it; FLOW owns functional orchestration and validations (ADR-003); and POM performs technical interaction. TEST should not contain business decision logic, but it may select and parameterize data. Finally, `Pet - Get By Id - GET - By HTTP Status Code` is the dispatcher: it routes on the literal `${meuHTTP}` value to the matching per-scenario keyword above, per the "dispatch by status code, unless one status code covers multiple business outcomes" pattern in `agent/ARCHITECTURE.md` §5 — this operation has no status-collision, so it dispatches directly on the code.
 
 > **Precondition from another operation (ADR-009, Accepted).**
 > - **This operation:** the `200` case needs a pet that exists right now, because the shared demo server can't be relied on to keep a fixed id. Its SCENARIO calls `POST Add Pet - Create For Precondition` (the `add_pet` FLOW, which asserts the creation and returns the id) with the seed payload TEST supplies, and forwards the id to this FLOW's dispatcher. This FLOW does not import or call the `add_pet` FLOW.
 > - **Rest of the example:** the store and user operations that need an existing order or user (five FLOWs) still create it inside their own FLOW; they have not been migrated (`README.md` §1.0.1; `doc/05_patterns.md`, "Seed-data pattern").
-> - **Verification:** the structure of this change has been checked (static analysis and dry-run). Its behavior against the live server has not yet been compared with the previous implementation.
+> - **Verification:** no regressions attributable to the migration were observed in the post-migration execution (2026-12-02). The results were assessed against the historical baseline, with differences in server state and execution timing taken into account.
 
 ## SCENARIO
 
@@ -64,7 +64,7 @@ PET - GET BY ID - GET - EXISTING PET
     Pet - Get By Id - GET - By HTTP Status Code    ${pet_id}    ${meuHTTP}
 ```
 
-For the `200` case, SCENARIO composes two distinct operations (ADR-009): it creates the pet TEST provided and forwards the returned id, with the status TEST selected, to the FLOW dispatcher. It does not choose the data or the status. The `400` and `404` cases use the shorter `PET - GET BY ID - GET`, which forwards the id TEST supplies; a one-line keyword is an implementation choice, not a requirement. SCENARIO does not make business decisions or perform functional assertions. This is also the keyword name `doc/03_constraints.md`'s Constraint 5 exists to protect: `PET - GET BY ID - GET` is deliberately phrased nothing like the POM keyword `GET Get Pet By Id` it eventually reaches, so Robot Framework's case/whitespace-insensitive name resolution never collides the two.
+For the `200` case, SCENARIO composes two distinct operations (ADR-009): it creates the pet TEST provided and forwards the returned id, with the status TEST selected, to the FLOW dispatcher. It does not choose the data or the status. The `404` case uses `PET - GET BY ID - GET - REMOVED PET`, which confirms that the pet it created still carries the marker the case sent (`GET Get Pet By Id - Confirm Ownership`), deletes it, and then looks it up. The `400` case uses the shorter `PET - GET BY ID - GET`, which forwards the id TEST supplies; a one-line keyword is an implementation choice, not a requirement. SCENARIO does not make business decisions or perform functional assertions. This is also the keyword name `doc/03_constraints.md`'s Constraint 5 exists to protect: `PET - GET BY ID - GET` is deliberately phrased nothing like the POM keyword `GET Get Pet By Id` it eventually reaches, so Robot Framework's case/whitespace-insensitive name resolution never collides the two.
 
 ## TEST
 

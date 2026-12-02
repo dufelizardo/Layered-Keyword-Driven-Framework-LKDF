@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /store/inventory
+${GET_INVENTORY_ENDPOINT}    /store/inventory
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 GET Get Inventory
@@ -14,7 +14,7 @@ GET Get Inventory
 
     ${response}=    GET On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${GET_INVENTORY_ENDPOINT}
     ...    expected_status=ANY
 
     Log    ${response.status_code}

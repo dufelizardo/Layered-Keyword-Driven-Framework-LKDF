@@ -1,6 +1,6 @@
 # LKDF Templates
 
-Fill-in-the-blank starting points, not prose. `agent/ARCHITECTURE.md` and `agent/IMPLEMENTATION.md` tell you the rules and the steps; these files are what you actually copy, rename, and edit. Every placeholder is written `<<LIKE_THIS>>` — replace every one before you consider a file done, and delete any pattern variant inside a template that doesn't apply to your operation.
+Fill-in-the-blank starting points, not prose. `agent/ARCHITECTURE.md` and `agent/IMPLEMENTATION.md` tell you the rules and the steps; these files are what you actually copy, rename, and edit. Every placeholder is written `<<LIKE_THIS>>` — replace every one before you consider a file done, and delete any pattern variant inside a template that doesn't apply to your operation. No tool fills these templates: whoever copies a template resolves each placeholder by hand. A placeholder written in a different case stands for the same value in that case: for the operation `get_pet_by_id`, `<<operation>>` is `get_pet_by_id` and `<<OPERATION>>` is `GET_PET_BY_ID`. The operation name is the name of the operation's folder (`src/pom/<<resource-group>>/<<operation>>/`, mirrored in every layer), not a name chosen for an individual file.
 
 > **Portability note:** same as the rest of `agent/` — copy this whole directory into any project and it stands on its own.
 

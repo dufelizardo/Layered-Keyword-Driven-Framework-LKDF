@@ -50,7 +50,8 @@ Call DELETE Delete Pet
 Pet - Delete - DELETE - By HTTP Status Code
     [Documentation]    This keyword executes the appropriate Delete Pet test scenario based on the provided HTTP
     ...    status code. ${meuPetId} is the id of the pet to delete: for 200, the id returned by the precondition
-    ...    the SCENARIO composed; for 400/404, the id TEST provided.
+    ...    the SCENARIO composed; for 404, the id of a pet the SCENARIO created and deleted; for 400, the id
+    ...    TEST provided.
     [Arguments]    ${meuPetId}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    '${meuHTTP}' == '200'

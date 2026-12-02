@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}        /user/createWithList
+${CREATE_USERS_WITH_LIST_INPUT_ENDPOINT}        /user/createWithList
 ${CONTENT_TYPE}    application/json
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
@@ -19,7 +19,7 @@ POST Create Users With List Input
 
     ${response}=    POST On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${CREATE_USERS_WITH_LIST_INPUT_ENDPOINT}
     ...    json=${payload}
     ...    headers=${headers}
     ...    expected_status=ANY
