@@ -38,7 +38,7 @@ defects in this suite.
   - No direct reproduction was recorded.
 - **Impact**: for these inputs the documented `405` is not returned. The content violations on `PUT` are accepted,
   and the type mismatch on `POST` comes back as `400`.
-- **Where it's enforced in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
+- **Where it's asserted in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
   `PUT Update Pet - Status Code 405`; `src/flow/pet/add_pet/add_pet_flow.resource`, keyword
   `POST Add Pet - Status Code 405`. The assertions follow the contract documented when this example's tests were authored.
 
@@ -65,7 +65,7 @@ defects in this suite.
   curl -i https://petstore31.swagger.io/api/v31/pet/1            # expected 400 per spec
   curl -i https://petstore31.swagger.io/api/v31/pet/999999999    # expected 404 per spec
   ```
-- **Where it's enforced in this repo**: `src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`, keywords
+- **Where it's asserted in this repo**: `src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`, keywords
   `GET Get Pet By Id - Status Code 400` and `GET Get Pet By Id - Status Code 404`. The assertions follow the
   contract documented when this example's tests were authored.
 
