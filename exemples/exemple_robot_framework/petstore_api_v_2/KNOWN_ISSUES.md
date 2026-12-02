@@ -27,7 +27,7 @@ from regressions.
 - **Impact**: any client coded strictly against the documented `string` schema
   (e.g. `response.text` as a token) would receive an object instead and likely
   mishandle it.
-- **Where it's enforced in this repo**: `src/flow/user/login_user/login_user_flow.resource`,
+- **Where it's asserted in this repo**: `src/flow/user/login_user/login_user_flow.resource`,
   keyword `GET Login User - Status Code 200`, via `Validate Non Empty String`
   (`src/flow/common/schema_validation_flow.resource`). Left failing on
   purpose — the schema was not "corrected" to match the server, since doing
@@ -49,7 +49,7 @@ from regressions.
   other consumer almost certainly created a Pet via `POST /pet` without
   supplying the (documented-as-required-but-not-server-enforced) `name`
   field, and it was persisted and is now surfaced by this read endpoint.
-- **Where it's enforced in this repo**: `src/flow/pet/find_by_status/find_by_status_flow.resource`,
+- **Where it's asserted in this repo**: `src/flow/pet/find_by_status/find_by_status_flow.resource`,
   keyword `GET Find Pets By Status - Status Code 200`, via `Validate Array Schema`
   → `Validate Object Schema` against `${PET_SCHEMA}`.
 
@@ -82,7 +82,7 @@ from regressions.
   of the request (the emptied required fields, `photoUrls` sent as a string rather than an array, or the `id`
   fields sent as strings) the server rejects.
 - **Impact**: a client relying on the documented `405` to detect invalid input gets a `500` instead.
-- **Where it's enforced in this repo**: `src/flow/pet/add_pet/add_pet_flow.resource`, keyword
+- **Where it's asserted in this repo**: `src/flow/pet/add_pet/add_pet_flow.resource`, keyword
   `POST Add Pet - Status Code 405`. The assertion follows the documented contract; it was not changed to match the
   server.
 
@@ -109,7 +109,7 @@ from regressions.
   handling from it.
 - **Impact**: a client relying on the documented `400` to distinguish a malformed id from a missing pet can't, since
   both return `404`.
-- **Where it's enforced in this repo**: `src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`, keyword
+- **Where it's asserted in this repo**: `src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`, keyword
   `GET Get Pet By Id - Status Code 400`. The assertion follows the documented contract; it was not changed to match
   the server.
 
@@ -158,7 +158,7 @@ subsequent day, a live suite run on another date, or independent evidence of the
   curl -i -X POST https://petstore.swagger.io/v2/pet/<petId> -H "Accept: application/json" --data "name=&status=invalid_status_value"
   ```
 - **Cause**: not determined.
-- **Where it's enforced in this repo**: `src/flow/pet/update_pet_with_form/update_pet_with_form_flow.resource`,
+- **Where it's asserted in this repo**: `src/flow/pet/update_pet_with_form/update_pet_with_form_flow.resource`,
   keyword `POST Update Pet With Form - Status Code 405`. The assertion follows the documented contract.
 
 ### O-2. `DELETE /pet/{petId}` with a non-numeric id returned `404`, not the documented `400`
@@ -181,7 +181,7 @@ subsequent day, a live suite run on another date, or independent evidence of the
     `404`, same body. No suite run that day.
 - **Repro**: `curl -i -X DELETE https://petstore.swagger.io/v2/pet/not-a-numeric-id -H "Accept: application/json"`
 - **Cause**: not determined.
-- **Where it's enforced in this repo**: `src/flow/pet/delete_pet/delete_pet_flow.resource`, keyword
+- **Where it's asserted in this repo**: `src/flow/pet/delete_pet/delete_pet_flow.resource`, keyword
   `DELETE Delete Pet - Status Code 400`. The assertion follows the documented contract.
 
 ### O-3. `GET /pet/findByTags` returned Pets whose `status` is outside the documented enum
@@ -218,7 +218,7 @@ subsequent day, a live suite run on another date, or independent evidence of the
   out-of-enum items were observed, and will not produce new evidence for this entry. The Pet it creates is not
   deleted afterwards.
 - **Cause**: not determined.
-- **Where it's enforced in this repo**: `src/flow/pet/find_by_tags/find_by_tags_flow.resource`, keyword
+- **Where it's asserted in this repo**: `src/flow/pet/find_by_tags/find_by_tags_flow.resource`, keyword
   `GET Find Pets By Tags - Status Code 200`, via `Validate Array Schema` → `Validate Object Schema` against
   `${PET_SCHEMA}` (reached through the SCENARIO `PET - FIND BY TAGS - GET - EXISTING PET`). The FLOW also asserts
   that the returned array contains the id of the Pet created by the SCENARIO for this case. The schema assertion
@@ -250,7 +250,7 @@ subsequent day, a live suite run on another date, or independent evidence of the
 - **Related**: O-1 (an out-of-enum `status` accepted through the form endpoint); the pet written here was later
   returned by `findByTags` (O-3).
 - **Cause**: not determined.
-- **Where it's enforced in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
+- **Where it's asserted in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
   `PUT Update Pet - Status Code 405`. The assertion follows the documented contract.
 
 **About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
