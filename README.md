@@ -347,7 +347,7 @@ For the architectural rationale, references to standards (ISO/IEC/IEEE 29148, IS
 | How the principles appear in this repository | [`doc/01_overview.md`](doc/01_overview.md) … [`doc/08_references.md`](doc/08_references.md) |
 | Runnable examples | [`doc/06_exemples.md`](doc/06_exemples.md) |
 
-If two sources appear to conflict, identify the specific principle or decision involved and resolve it against the relevant README principle and the accepted ADR ([`doc/01_overview.md`](doc/01_overview.md)).
+When a conflict exists between the README and an accepted ADR, the accepted ADR prevails. The specific architectural decision must be identified; document age alone does not determine precedence. The README remains the consolidated presentation of the architectural principles ([`doc/01_overview.md`](doc/01_overview.md)).
 
 ---
 

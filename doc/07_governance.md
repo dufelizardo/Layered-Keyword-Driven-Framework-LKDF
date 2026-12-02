@@ -7,10 +7,10 @@ This page covers this repository's contribution and behavioral rules — who che
 [`README.md`](../README.md) §2.0 states the rule plainly: "To maintain design integrity during peer Code Reviews, every code change must match the following matrix constraints exactly," referring to the Responsibility Assignment Matrix that follows it. In practice, that means any change to this repository — whether written by a human or an AI agent — is expected to be checked, before it's considered done, against the applicable architectural principles, accepted ADRs, and repository-specific constraints:
 
 1. The four-layer responsibilities and foundational principles in [`README.md`](../README.md).
-2. The accepted decisions in [`doc/adr/`](adr/), which clarify specific architectural boundaries, dependencies, validation ownership, data handling, POM scope, enforcement, and evidence claims.
+2. The accepted decisions in [`doc/adr/`](adr/), which clarify specific architectural boundaries, dependencies, validation ownership, data handling, POM scope and LOCATORS, verification of the rules, evidence claims, and the composition of distinct operations.
 3. The repository-specific constraints and observed implementation details in [`doc/03_constraints.md`](03_constraints.md), checked against the actual code rather than generalized beyond it.
 
-A change that reads correctly line-by-line but violates either of these has not passed review here — the matrix and the prohibitions are the actual pass/fail bar, not a general sense that the code looks fine.
+A change that reads correctly line-by-line but violates any of these has not passed review here — the matrix and the prohibitions are the actual pass/fail bar, not a general sense that the code looks fine.
 
 ## AI agent governance
 
@@ -20,11 +20,21 @@ In summary — see `AGENTS.md` for the authoritative, complete version rather th
 
 ## Version control discipline
 
-This is a real, currently-enforced rule, not a suggestion: **an AI agent never runs `git commit` on the user's behalf.** An agent may prepare or stage changes when explicitly authorized, but must not create a commit on the user's behalf. The agent hands the user a plain-text commit message to run themselves. An agent that is declined once does not ask again in the same session.
+This is a mandatory governance policy, not a suggestion. The LKDF repository does not define a repository-level mechanism to enforce it; external git hooks or hosting-platform protections may add enforcement, depending on the project configuration. The agent must follow the policy, and the user remains responsible for authorization.
+
+| Operation or decision | Rule |
+| --- | --- |
+| Approval of a proposal or a set of changes | Does not authorize any git operation |
+| Staging (`git add`) | Requires explicit authorization |
+| Commit | Requires its own explicit authorization, for that commit |
+| Push | Requires its own explicit authorization |
+| Merge, including merging a pull request | Requires its own explicit authorization |
+
+Authorizing a commit does not authorize a push or a merge. Without authorization to commit, the agent hands the user a plain-text commit message to run themselves. The agent does not repeat the same authorization request after the user declines it during the same session.
 
 ## Verification discipline
 
-Also real and currently enforced: a claim about live API or tool behavior must be verified directly — a `curl` against a reachable server, or reading an installed tool's actual source or configuration — rather than assumed from documentation or recalled from training data. When live verification is genuinely impossible, state the limitation explicitly and distinguish observed behavior, specification-derived expectations, tool documentation, and unverified hypotheses. Document the limitation where it is relevant, such as a code comment or the example's README; do not impose a fixed two-location rule when it is not appropriate. A spec-derived assumption must never be presented as a verified fact.
+Also a mandatory rule, applied in review rather than by a technical mechanism: a claim about live API or tool behavior must be verified directly — a `curl` against a reachable server, or reading an installed tool's actual source or configuration — rather than assumed from documentation or recalled from training data. When live verification is genuinely impossible, state the limitation explicitly and distinguish observed behavior, specification-derived expectations, tool documentation, and unverified hypotheses. Document the limitation where it is relevant, such as a code comment or the example's README; do not impose a fixed two-location rule when it is not appropriate. A spec-derived assumption must never be presented as a verified fact.
 
 ## Confidentiality
 
