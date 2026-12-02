@@ -17,7 +17,7 @@
 
 O **LKDF (Layered Keyword-Driven Framework)** é uma arquitetura de referência para automação de testes, projetada para enfrentar os problemas de manutenção e o crescimento descontrolado de código comuns em suítes de teste de grande porte.
 
-O LKDF combina padrões consolidados de teste (*Page Object Model*, *Keyword-Driven* e *Data-Driven*) com princípios de separação de responsabilidades da arquitetura em camadas. Ele organiza cada verificação automatizada em quatro camadas com responsabilidades distintas e direção de dependência apenas descendente. A arquitetura foi projetada para reduzir o acoplamento, limitar o impacto das mudanças e tornar a manutenção mais previsível. Por si só, ela não garante ausência de *flakiness* nem uma curva específica de custo de manutenção (ver [ADR-007](doc/adr/ADR-007-claims-and-measurement.md)).
+O LKDF combina padrões consolidados de teste (*Page Object Model*, *Keyword-Driven* e *Data-Driven*) com princípios de separação de responsabilidades da arquitetura em camadas. Ele organiza cada verificação automatizada em quatro camadas com responsabilidades distintas e direção de dependência descendente entre as camadas. A arquitetura foi projetada para reduzir o acoplamento, limitar o impacto das mudanças e tornar a manutenção mais previsível. Por si só, ela não garante ausência de *flakiness* nem uma curva específica de custo de manutenção (ver [ADR-007](doc/adr/ADR-007-claims-and-measurement.md)).
 
 O LKDF é uma arquitetura em camadas com dependência descendente. Ele se inspira na separação de responsabilidades da Clean Architecture, mas não declara conformidade plena com a *Dependency Rule* da Clean Architecture nem com a Inversão de Dependência (ver [ADR-002](doc/adr/ADR-002-dependency-direction-and-abstractions.md)).
 
@@ -31,7 +31,7 @@ Três conceitos relacionados, porém distintos, regem a relação entre as camad
 
 * **Ordem funcional de execução:** `TEST → SCENARIO → FLOW → POM`. É o fluxo de controle de um teste em tempo de execução.
 * **Ordem de implementação:** `POM → FLOW → SCENARIO → TEST`. Cada camada é construída sobre a camada abaixo.
-* **Dependências de código (imports):** uma camada só pode depender das camadas abaixo dela, dentro dos limites definidos na §2.0. A ordem de chamadas em runtime não define, sozinha, as regras de import; os imports reais precisam ser verificados no código.
+* **Dependências de código (imports):** uma camada pode depender da camada imediatamente inferior e, quando previsto pela arquitetura, de módulos comuns da própria camada ou de recursos de apoio dentro das responsabilidades que lhe foram atribuídas (§2.0). Ela não pode pular camadas nem depender de uma camada superior. O `FLOW` de uma operação não pode depender do `FLOW` de outra operação distinta ([ADR-009](doc/adr/ADR-009-cross-operation-composition-in-scenario.md)). A ordem de chamadas em runtime não define, sozinha, as regras de import; os imports reais precisam ser verificados no código.
 
 Nenhuma camada pode realizar *bypass* (pular) de uma camada intermediária. Mecanismos de composição e infraestrutura, como *fixtures* do runner ou injeção de dependência, podem provisionar recursos técnicos (por exemplo, uma sessão de navegador ou HTTP), desde que sejam documentados e não contornem as responsabilidades funcionais das camadas.
 
@@ -79,7 +79,7 @@ graph TD
     style API_Adapter fill:#4682b4,stroke:#27408b,color:#fff
 ```
 
-As **dependências de código** formam um grafo separado. Nele, cada seta significa *depende de (importa)*. Não é uma ordem de execução: por exemplo, `FLOW → resources de schema` significa que o FLOW importa definições de schema, e não que um schema é executado depois do FLOW. O grafo reflete os imports usados nos exemplos deste repositório, em que o FLOW depende diretamente dos resources e módulos concretos do POM (opção documentada no ADR-002, item 4):
+As **dependências de código** formam um grafo separado. Nele, cada seta significa *depende de (importa)*. Não é uma ordem de execução: por exemplo, `FLOW → resources de schema` significa que o FLOW importa definições de schema, e não que um schema é executado depois do FLOW. O diagrama apresenta as relações de dependência permitidas pela arquitetura LKDF. Ele inclui a dependência direta de FLOW para recursos e módulos concretos de POM, conforme documentado no item 4 do ADR-002. Dependências conhecidas da implementação que não estão em conformidade com essas regras são documentadas separadamente na §1.0.1:
 
 ```mermaid
 graph TD
@@ -87,16 +87,29 @@ graph TD
     TEST -.->|importa dados de teste| DATA[Resources de dados]
     SCENARIO -->|importa| FLOW[FLOW]
     FLOW -->|importa| POM[POM]
+    FLOW -->|importa| FLOW_COMMON["FLOW comum<br>(ex.: validação de schema; exceção do ADR-009)"]
     FLOW -.->|importa schemas| SCHEMAS[Resources de schema]
     POM -->|importa| POM_COMMON["POM common<br>(sessões)"]
     POM -->|importa| LOCATORS["LOCATORS<br>(apenas UI, subordinado ao POM — ADR-008)"]
     FIXTURE["Fixture do runner<br>(mecanismo de composição documentado:<br>provisiona a sessão para o teste)"] -.->|importa| POM_COMMON
 ```
 
+### 1.0.1 Dependência não conforme conhecida (implementação atual, não faz parte da arquitetura)
+
+O diagrama abaixo **não** representa uma dependência permitida. Ele registra o que existe hoje no código de um exemplo, para que não seja confundido com a arquitetura:
+
+```mermaid
+graph LR
+    FLOW_A["FLOW de uma operação<br>(ex.: get_pet_by_id)"] -.->|importa, não permitido pelo ADR-009| FLOW_B["FLOW de outra operação<br>(ex.: add_pet)"]
+    linkStyle 0 stroke:#b22222,stroke-width:2px,stroke-dasharray: 5 5
+```
+
+Oito `FLOW`s do `petstore_api_v_2` importam o `FLOW` da operação que cria sua precondição. O ADR-009 (Accepted) não permite isso: quando uma jornada precisa de operações distintas, o `SCENARIO` as compõe. A migração não foi realizada (ver [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). Esta subseção deverá ser removida após a migração da implementação e a verificação de sua conformidade com o ADR-009.
+
 ### 1.1 O Modelo Mental das Camadas
 
 * **`TEST` = Variação:** Declara o caso de teste, seleciona ou fornece seus dados (*Data-Driven*) e inicia a execução por meio do `SCENARIO`. Adicionar uma variação de dados pode não exigir alteração de código, mas ainda tem custo: criação, revisão, validação e manutenção dos dados ([ADR-004](doc/adr/ADR-004-test-data-and-parameterization.md)).
-* **`SCENARIO` = Estrutura:** Compõe a jornada funcional como uma sequência declarativa de keywords. Recebe os dados selecionados e os encaminha ao `FLOW`. Não contém valores de negócio fixos (*hardcoded*), não toma decisões de negócio e não implementa asserções próprias.
+* **`SCENARIO` = Estrutura:** Compõe a jornada funcional como uma sequência declarativa de keywords. Recebe os dados selecionados e os encaminha ao `FLOW`. Quando uma jornada precisa de operações distintas (por exemplo, criar um recurso e depois lê-lo pelo id devolvido na criação), o `SCENARIO` as compõe e encaminha os dados de que cada etapa precisa ([ADR-009](doc/adr/ADR-009-cross-operation-composition-in-scenario.md)). Não contém valores de negócio fixos (*hardcoded*), não toma decisões de negócio e não implementa asserções próprias.
 * **`FLOW` = Lógica:** O núcleo funcional. Prepara e orquestra as operações com os dados recebidos, toma as decisões de negócio exigidas pelo caso e é dono das asserções funcionais, que ele mesmo executa.
 * **`POM` = Execução Técnica:** Encapsula a interação técnica com o sistema sob teste (SUT), seja por UI, API, banco de dados ou outros protocolos. Pode expor o estado técnico observado, mas não decide se um comportamento atende ao requisito. O nome *POM* é mantido para esta camada, embora *Page Object Model* seja um termo de UI. As especializações variam: Page/Component Objects para UI, API clients para APIs e acesso técnico para bancos de dados ([ADR-005](doc/adr/ADR-005-technical-adapters-and-pom-scope.md)). Em implementações de UI, **LOCATORS** é uma estrutura subordinada ao POM, não uma quinta camada: somente o POM consome as definições de localizadores ([ADR-008](doc/adr/ADR-008-locators-as-pom-substructure.md)).
 
@@ -112,6 +125,8 @@ Para garantir a integridade do design durante revisões de código (*Code Review
 | **SCENARIO** | Compor a jornada funcional macro. | Alteração no fluxo e processo macro de uso da aplicação. | Dados de negócio fixos (*hardcoded*), decisões de negócio, asserções implementadas no próprio SCENARIO, tratamento de exceções que altere o resultado funcional ou contorne o FLOW, ou chamadas diretas ao POM. O SCENARIO pode invocar keywords de validação do FLOW no ponto adequado da jornada. A propagação normal de erros e o tratamento técnico do runner (por exemplo, setup/teardown) não são restringidos. |
 | **FLOW** | Processar a lógica de negócio e ser dono das asserções funcionais. | Mudança em regras de negócio, cálculos ou critérios funcionais. | Seletores de tela (XPath/CSS), URLs brutas ou interação direta com engines de driver e clientes de rede/banco de dados. |
 | **POM** | Abstrair e isolar a infraestrutura técnica. | Refatoração de layout do SUT, mudança de IDs ou locators, de endpoints ou de protocolo, ou o lado técnico de mudanças em contratos de API (construção da requisição, transporte). Mudanças de schema também chegam aos resources de schema e aos módulos `FLOW` que os validam (ver §6.0). | Regras de negócio transversais, asserções funcionais/de aceitação, validações de domínio ou roteamento lógico baseado em significado de negócio. |
+
+A composição de operações distintas pertence ao `SCENARIO`: o `FLOW` de uma operação não importa nem chama o `FLOW` de outra operação distinta. FLOWs comuns, que não pertencem a uma operação específica, como a validação de schema, podem ser reutilizados por qualquer `FLOW` ([ADR-009](doc/adr/ADR-009-cross-operation-composition-in-scenario.md)).
 
 ---
 
@@ -234,7 +249,7 @@ As restrições estruturais do LKDF são definidas independentemente da ferramen
 
 ### 4.1 As Quatro Proibições Absolutas:
 
-1. **Nenhuma camada pode depender de uma camada superior nem pular uma camada intermediária:** As dependências apontam estritamente para baixo (`TEST` $\rightarrow$ `SCENARIO` $\rightarrow$ `FLOW` $\rightarrow$ `POM`). Mecanismos de composição documentados, como *fixtures* do runner, podem provisionar recursos técnicos, mas não podem contornar as responsabilidades funcionais das camadas ([ADR-001](doc/adr/ADR-001-layer-boundaries.md)).
+1. **Nenhuma camada pode depender de uma camada superior nem pular uma camada intermediária:** As dependências entre camadas apontam para baixo, uma camada por vez (`TEST` $\rightarrow$ `SCENARIO` $\rightarrow$ `FLOW` $\rightarrow$ `POM`). Dentro de `FLOW` e `POM`, os módulos podem depender de módulos comuns da mesma camada. Entretanto, o `FLOW` de uma operação não pode depender do `FLOW` de outra operação distinta ([ADR-009](doc/adr/ADR-009-cross-operation-composition-in-scenario.md)). Mecanismos de composição documentados, como *fixtures* do runner, podem provisionar recursos técnicos, mas não podem contornar as responsabilidades funcionais das camadas ([ADR-001](doc/adr/ADR-001-layer-boundaries.md)).
 2. **A camada `SCENARIO` está terminantemente proibida de chamar a camada `POM`:** Cenários compõem a jornada funcional. Pular a orquestração do `FLOW` para disparar ações técnicas diretamente quebra o encapsulamento e pode deixar uma resposta sem validação funcional.
 3. **A camada `FLOW` não pode operar diretamente engines de driver nem clientes de baixo nível:** O fluxo processa a lógica de negócio e as asserções funcionais e delega a interação técnica ao `POM`. O limite está entre *repassar* um contexto técnico e *utilizá-lo*:
    * **Permitido — repassar o contexto:** quando a implementação do adaptador exigir, o `FLOW` pode receber um contexto técnico (por exemplo, um `APIRequestContext` do Playwright ou um handle de navegador/página) e repassá-lo sem alteração ao `POM`. Isso deve ser documentado no exemplo ou projeto em que ocorre. Repassar um contexto **não** torna o `FLOW` independente da ferramenta: em uma linguagem tipada, o `FLOW` continua referenciando os tipos da ferramenta (por exemplo, o `APIRequestContext` do Playwright), o que é uma dependência de compilação. A permissão é um limite sobre *operações*, e não uma afirmação de independência tecnológica.
@@ -316,7 +331,7 @@ Os benefícios abaixo são **objetivos arquiteturais e hipóteses**, não garant
 
 ## 7.0 Aprofundamento Técnico
 
-Para a fundamentação arquitetural, as referências a normas (ISO/IEC/IEEE 29148, ISO/IEC 25010) e o modelo conceitual de custo, consulte o **[WHITEPAPER-pt.md](WHITEPAPER-pt.md)** ([versão em inglês](WHITEPAPER.md)). As afirmações quantitativas do whitepaper devem ser lidas conforme o [ADR-007](doc/adr/ADR-007-claims-and-measurement.md): como hipóteses, salvo quando sustentadas por evidência documentada.
+Para a fundamentação arquitetural, as referências a normas (ISO/IEC/IEEE 29148, ISO/IEC 25010) e o modelo conceitual de custo, consulte o **[WHITEPAPER-pt.md](WHITEPAPER-pt.md)** ([versão em inglês](WHITEPAPER.md)). O whitepaper apresenta os benefícios arquiteturais como objetivos de design e hipóteses, não como resultados medidos ou garantias. As alegações e suas evidências devem ser interpretadas conforme o [ADR-007](doc/adr/ADR-007-claims-and-measurement.md).
 
 ---
 

@@ -1,372 +1,354 @@
 # Layered Keyword-Driven Framework (LKDF)
 ## An Architectural Reference Model for Scalable Enterprise Test Automation
-**Version 1.0**
+**Versão 1.1**
 
-**Date:** Jun 01, 2026
+**Data:** dezembro de 2026
+
+> **Autoridade documental:** Este whitepaper aprofunda a arquitetura LKDF, mas não estabelece nem substitui decisões arquiteturais. Os [ADRs aceitos](doc/adr/) são os registros oficiais das decisões arquiteturais. O [README](README-pt.md) apresenta os princípios arquiteturais consolidados. Em caso de conflito, prevalecem os ADRs aceitos.
 
 ---
-### Abstract
-*With the continuous acceleration of deployment cycles in modern software engineering, test automation suites frequently suffer from technical debt, flaky executions, and exponential maintenance costs. Traditional testing frameworks provide operational primitives but lack strict architectural guidelines, leading to tightly coupled test code. This whitepaper introduces the Layered Keyword-Driven Framework (LKDF), an enterprise-grade architectural reference model that enforces a strict, downward unidirectional separation of concerns across four discrete layers: Test, Scenario, Flow, and Page Object Model (POM). By mathematically flattening the technical debt growth from a geometric curve to an asymptotic linear trend $O(N)$, LKDF isolates system volatility, ensures rigorous requirement traceability, and enables long-term maintainability for large-scale corporate quality assurance operations.*
+### Resumo
+*Com a aceleração dos ciclos de entrega, as suítes de automação de testes costumam acumular dívida técnica, execuções intermitentes (flaky) e custos de manutenção crescentes. As ferramentas de automação oferecem primitivas operacionais, mas deixam o design arquitetural a cargo de cada time, o que frequentemente leva a código de teste fortemente acoplado. Este whitepaper apresenta o Layered Keyword-Driven Framework (LKDF), uma arquitetura de referência para automação de testes que separa responsabilidades em quatro camadas — Test, Scenario, Flow e POM — com direção de dependência descendente entre as camadas. POM é o nome mantido para a camada técnica, seja ela responsável por uma interface de usuário, uma API, um banco de dados ou outro protocolo. A arquitetura foi projetada para localizar o impacto das mudanças, apoiar a rastreabilidade entre requisitos e casos de teste e tornar a manutenção mais previsível. Esses são objetivos arquiteturais, não resultados medidos; este documento explica as condições de que eles dependem e as limitações da abordagem.*
 
 ---
 
 ## 1. Introdução e Resumo Executivo
 
 ### 1.1 O Desafio da Automação Moderna em Escala
-Nos ecossistemas contemporâneos de engenharia de software, a adoção de esteiras de Integração e Entrega Contínuas (CI/CD) impõe a necessidade de execuções de testes ultra frequentes e determinísticas. À medida que o produto cresce, a ausência de uma abordagem estrutural faz com que o código de automação de testes decline de forma acelerada. Em ambientes *Enterprise*, o aumento do volume de suítes de teste frequentemente resulta em uma crise de manutenibilidade, onde o tempo gasto na triagem de falsos-positivos e na correção de scripts supera o tempo dedicado à validação de novos incrementos de produto.
+Na engenharia de software contemporânea, as esteiras de Integração e Entrega Contínuas (CI/CD) exigem execuções de teste frequentes e confiáveis. À medida que o produto cresce, o código de automação construído sem uma abordagem estruturada tende a se degradar rapidamente. Em grandes organizações, o aumento do número de suítes de teste pode levar a um problema de manutenibilidade, em que o tempo gasto na triagem de falhas falsas e na correção de scripts quebrados pode superar o tempo dedicado à validação de novos incrementos do produto.
 
 ### 1.2 Limitações dos Frameworks Tradicionais
-As ferramentas e frameworks de automação de prateleira predominantes no mercado de qualidade atuam primariamente como motores de execução técnica e automação imperativa. Ao fornecerem primitivas operacionais (como emissores de cliques, preenchimento de campos e capturadores de requisições HTTP), tais ferramentas transferem para o engenheiro a responsabilidade pelo design arquitetural. Na ausência de diretrizes rígidas, o resultado sistemático é o surgimento de frameworks informais marcados por:
-* **Acoplamento Severo:** Lógicas de validação de negócio intrinsecamente misturadas a seletores de interface de usuário (UI) ou contratos de API.
-* **Complexidade Cíclica:** Cenários duplicados que reescrevem passos idênticos com pequenas variações, gerando replicação massiva de código.
-* **Diluição de Domínio:** Código excessivamente técnico que obscurece a real intenção funcional do caso de uso, inviabilizando a auditoria por parte de stakeholders e analistas de negócio.
+As ferramentas e frameworks de automação mais usados em garantia de qualidade atuam principalmente como motores de execução técnica. Ao fornecerem primitivas operacionais (como cliques, preenchimento de campos e requisições HTTP), deixam o design arquitetural a cargo do engenheiro. Sem diretrizes explícitas, um resultado frequente é um framework informal marcado por:
+* **Acoplamento Forte:** lógica de validação de negócio misturada a seletores de interface de usuário (UI) ou a contratos de API.
+* **Duplicação:** cenários que reescrevem passos idênticos com pequenas variações, replicando código em muitos arquivos.
+* **Diluição de Domínio:** código excessivamente técnico que obscurece a intenção funcional do caso de uso, dificultando a revisão por stakeholders e analistas de negócio.
 
 ### 1.3 A Proposta do LKDF como Arquitetura em Camadas
-Para mitigar a entropia desse cenário, este documento propõe o **Layered Keyword-Driven Framework (LKDF)**. O LKDF transcende o conceito de utilitário de automação para se consolidar como uma Arquitetura de Referência Industrial baseada na separação rígida e unidirecional de conceitos (*Separation of Concerns*). 
+Para enfrentar esse cenário, este documento apresenta o **Layered Keyword-Driven Framework (LKDF)**, uma arquitetura de referência para automação de testes baseada na separação de responsabilidades. Ele organiza cada verificação automatizada em quatro camadas com responsabilidades distintas e direção de dependência descendente entre as camadas.
 
-Enquanto o modelo tradicional de scripts lineares sofre de um acúmulo de complexidade geométrica $O(N^2)$ devido à duplicação de lógicas e seletores, o LKDF achata a curva de manutenção. A taxa de crescimento da complexidade de manutenção do framework em relação ao volume de testes ($N$) é expressa matematicamente como:
+Em vez de deixar a suíte crescer por meio de lógica e seletores duplicados, o LKDF atribui a cada tipo de mudança um local principal, para que o esforço de manutenção cresça de forma mais previsível. Esse é um objetivo arquitetural, não uma propriedade medida ou comprovada; a Seção 9 descreve o modelo conceitual de custo e as condições de que ele depende.
 
-$$f(N) = O(1)_{\text{POM}} + O(1)_{\text{FLOW}} + O(0)_{\text{TEST}} \implies \lim_{N \to \infty} \frac{d(\text{Custo})}{dN} = c$$
+As quatro camadas são:
 
-Onde $c$ representa uma constante de esforço marginal previsível, linear e assintótica. O cerne do framework reside na divisão cirúrgica da automação em quatro dimensões discretas e isoladas:
+* **Variação (camada TEST):** declara o caso de teste, seleciona ou fornece seus dados (*Data-Driven*) e inicia a execução por meio do `SCENARIO`. Adicionar uma variação de dados pode não exigir alteração de código, mas ainda tem custo: criação, revisão, validação e manutenção dos dados (ADR-004).
+* **Estrutura (camada SCENARIO):** compõe a jornada funcional como uma sequência declarativa de keywords e encaminha os dados selecionados ao `FLOW`. Quando uma jornada precisa de operações distintas, o `SCENARIO` as compõe (ADR-009). Não toma decisões de negócio nem implementa asserções próprias, mas pode invocar keywords de validação do `FLOW` no ponto adequado da jornada (ADR-003).
+* **Lógica (camada FLOW):** o núcleo funcional. Orquestra a operação com os dados que recebe, toma as decisões funcionais exigidas pelo caso e é dono das asserções funcionais, que ele mesmo executa (ADR-003).
+* **Execução Técnica (camada POM):** encapsula a interação técnica com o sistema sob teste (SUT), seja por UI, API, banco de dados ou outros protocolos. Pode expor o estado técnico observado, mas não decide se um comportamento atende ao requisito. POM é o nome mantido para esta camada além da UI (ADR-005); em implementações de UI, LOCATORS é uma estrutura subordinada ao POM, não uma quinta camada (ADR-008).
 
-* **Dados (TEST Layer):** Camada estritamente livre de estados (*stateless*) voltada à ingestão e parametrização de matrizes de dados imutáveis (*Data-Driven Engine*).
-* **Estrutura (SCENARIO Layer):** Camada puramente declarativa e gramatical que dita o sequenciamento macro e a composição da jornada do usuário por meio de palavras-chave abstratas, sendo totalmente desprovida de lógica condicional ou asserções.
-* **Lógica (FLOW Layer):** Atuando como a *Application Flow Layer*, funciona como o motor central de negócio do framework, onde as regras funcionais e as validações de critérios de aceitação (*business assertions*) são operacionalizadas.
-* **Execução Técnica (POM Layer):** Camada periférica que funciona como um *Adapter Pattern*, responsável por isolar a infraestrutura técnica (como localizadores Web/Mobile, contratos HTTP de APIs ou consultas a bancos de dados) das regras superiores.
+Dentro dessa direção descendente de dependências, a arquitetura também permite a reutilização de módulos comuns definidos nas camadas `FLOW` e `POM`. Um `FLOW` pertencente a uma operação distinta não deve depender do `FLOW` de outra operação distinta. O `SCENARIO` compõe operações distintas, enquanto FLOWs comuns, independentes de uma operação específica, podem ser reutilizados (ADR-009; README §1.0).
+
+A ordem de execução das camadas, a ordem em que elas são implementadas e as dependências de código entre elas são conceitos distintos (ADR-001); a Seção 4 explica cada um.
 
 ### Objetivo Central
-O objetivo primordial do LKDF é **elevar a automação de testes ao patamar de Engenharia de Software estruturada, governável e escalável**. Ao isolar os vetores de mudança do sistema sob teste, a arquitetura substitui o crescimento exponencial de custo de manutenção por um modelo de expansão linear e previsível, garantindo a viabilidade de longo prazo de estratégias de qualidade corporativa.
+O objetivo principal do LKDF é **levar a automação de testes ao patamar de uma engenharia de software estruturada e governável**. Ao isolar os vetores de mudança do sistema sob teste, a arquitetura busca substituir o crescimento descontrolado do custo de manutenção por um modelo de expansão mais previsível. Se isso acontece em um projeto específico depende da implementação, do SUT, do ambiente, dos dados e da disciplina com que os limites das camadas são mantidos (Seção 12).
 
 ---
+
 ## 2. Contexto, Desafios da Indústria e Motivação
 
 ### 2.1 O Problema na Indústria de Engenharia de Qualidade
-A aceleração do ciclo de vida de desenvolvimento de software (SDLC) imposta por metodologias ágeis e práticas de DevOps transformou a automação de testes em um requisito obrigatório para a viabilidade de qualquer produto. No entanto, a indústria de tecnologia enfrenta uma crise silenciosa na eficiência das suas suítes de testes automatizados. O erro fundamental reside em tratar o desenvolvimento de testes como uma atividade secundária de escrita de "scripts" procedurais, e não como o desenvolvimento de um sistema de software real.
+A aceleração do ciclo de vida de desenvolvimento de software (SDLC), impulsionada por metodologias ágeis e práticas de DevOps, tornou a automação de testes uma necessidade para a maioria dos produtos. No entanto, muitas organizações enfrentam um problema menos visível: a eficiência de suas suítes de testes automatizados. Um erro de origem comum é tratar o desenvolvimento de testes como uma atividade secundária de escrita de "scripts" procedurais, e não como o desenvolvimento de um sistema de software.
 
-Esse ecossistema gera um cenário crítico caracterizado por:
-* **Crescimento Descontrolado de Scripts de Teste:** À medida que novas funcionalidades são entregues, o volume de arquivos de teste cresce de forma desordenada e desgovernada. Sem um padrão de design claro, cada novo caso de teste tende a ser escrito do zero, resultando em bases de código gigantescas e impossíveis de auditar.
-* **Baixa Reutilização de Código:** A ausência de abstrações de negócio faz com que blocos de código operacionais idênticos (como fluxos de autenticação, preenchimento de formulários de cadastro e navegações em menus) sejam duplicados exaustivamente em múltiplos arquivos.
-* **Alto Custo de Manutenção:** Qualquer modificação sutil no software sob teste gera um efeito dominó catastrófico na suíte de automação. Pequenas alterações técnicas exigem que engenheiros passem dias caçando e corrigindo manualmente centenas de trechos de código espalhados pelo repositório.
-* **Acoplamento Prematuro com a Interface de Usuário (UI):** Os scripts tradicionais ligam diretamente a intenção do teste aos elementos físicos e seletores de tela da aplicação. Essa falta de isolamento faz com que o teste se torne refém da volatilidade do front-end.
-* **Ausência de Arquitetura Formal em QA Automation:** Enquanto os times de desenvolvimento aplicam padrões consolidados (como Clean Architecture, Hexagonal e DDD) para blindar o software de produção, os projetos de automação de testes continuam sendo tratados de maneira empírica, informal e sem governança estrutural.
+Isso costuma levar a:
+* **Crescimento Descontrolado de Scripts de Teste:** à medida que novas funcionalidades são entregues, os arquivos de teste crescem sem um padrão de design claro. Cada novo caso de teste tende a ser escrito do zero, produzindo bases de código grandes e difíceis de auditar.
+* **Baixa Reutilização de Código:** sem abstrações de negócio, blocos de código idênticos (como fluxos de autenticação, preenchimento de formulários e navegação em menus) são duplicados em muitos arquivos.
+* **Alto Custo de Manutenção:** uma pequena mudança no software sob teste pode se propagar pela suíte de automação, obrigando os engenheiros a localizar e corrigir manualmente muitos trechos de código espalhados.
+* **Acoplamento Prematuro com a Interface de Usuário (UI):** os scripts ligam a intenção do teste diretamente aos elementos e seletores de tela da aplicação, o que deixa o teste exposto à volatilidade do front-end.
+* **Ausência de Arquitetura Formal em QA Automation:** enquanto os times de desenvolvimento aplicam padrões consolidados (como Clean Architecture, Arquitetura Hexagonal e DDD) ao software de produção, os projetos de automação de testes costumam ser construídos de forma empírica e sem governança estrutural.
 
 ### 2.2 Sintomas Comuns de Degradação (Dívida Técnica)
-A falta de uma fundação arquitetural sólida manifesta-se através de sintomas claros de endividamento técnico que impactam o faturamento e a velocidade de entrega das empresas:
-* **Testes Frágeis (*Flaky Tests*):** O sintoma mais destrutivo na automação moderna. Testes que passam ou falham de forma intermitente, sem que nenhuma alteração tenha sido feita no código da aplicação. Esse fenômeno é induzido pela mistura de asserções de negócio com o tempo de renderização de elementos técnicos da interface.
-* **Duplicação Crônica de Lógica:** Como as ferramentas de prateleira não forçam a separação de conceitos, a lógica de orquestração de jornadas e as regras de validação funcional acabam sendo reescritas sob diferentes formatos, inflando o custo de propriedade do código (*Total Cost of Ownership - TCO*).
-* **Pipelines de CI/CD Instáveis:** A suíte de testes passa a atrasar o deploy em produção. Os pipelines falham constantemente por instabilidades da automação, destruindo a confiança do time de desenvolvimento nos resultados emitidos pela engenharia de qualidade.
-* **Dificuldade Crítica de Escalar Times de QA:** Em estruturas caóticas, o *onboarding* de novos engenheiros se torna extremamente complexo. O time gasta cerca de 80% do seu tempo útil executando manutenções corretivas em scripts antigos (atuação reativa) e apenas 20% criando novas coberturas de teste (atuação proativa).
+A falta de uma fundação arquitetural se manifesta em sintomas de dívida técnica que afetam a velocidade e o custo das entregas:
+* **Testes Intermitentes (*Flaky Tests*):** testes cujos resultados variam entre execuções repetidas sem uma alteração correspondente no teste ou no sistema sob teste (SUT). A intermitência tem muitas causas, entre elas sincronização, ambiente, dados de teste, concorrência e a estabilidade do SUT e de suas integrações. Misturar asserções de negócio com o tempo das interações técnicas de UI é uma das causas que contribuem para isso, e um design em camadas pode ajudar a torná-la visível.
+* **Duplicação Crônica de Lógica:** como as ferramentas de uso geral não impõem a separação de responsabilidades, a orquestração das jornadas e as regras de validação funcional acabam reescritas de formas diferentes, aumentando o custo total de propriedade (*Total Cost of Ownership - TCO*) do código.
+* **Pipelines de CI/CD Instáveis:** a suíte de testes passa a ser um gargalo para os deploys. Quando os pipelines falham por instabilidade da automação, o time de desenvolvimento perde a confiança nos resultados reportados.
+* **Dificuldade de Escalar Times de QA:** em estruturas desorganizadas, o *onboarding* de novos engenheiros se torna difícil, e os times podem passar a maior parte do tempo em manutenção corretiva de scripts existentes, em vez de criar nova cobertura.
 
 ### 2.3 A Lacuna Arquitetural do Mercado
-O problema central da indústria não é a escassez de ferramentas. Motores de execução modernos e robustos (como Playwright, Selenium, Cypress e Robot Framework) são amplamente acessíveis e cumprem com excelência o papel de interagir com o navegador, emular requisições HTTP e manipular bancos de dados.
+O problema central não é a falta de ferramentas. Motores de execução e frameworks como Playwright, Selenium, Cypress e Robot Framework estão amplamente disponíveis e, dependendo da ferramenta e de suas integrações, podem controlar navegadores, enviar requisições HTTP e acessar bancos de dados.
 
-A real lacuna reside no fato de que **essas ferramentas atuam na camada de infraestrutura e execução técnica; elas não fornecem um modelo de design arquitetural**. Elas oferecem as primitivas operacionais, mas não ditam as regras de onde cada conceito deve residir. 
+A lacuna é que **essas ferramentas atuam no nível da execução técnica; elas não fornecem um modelo de design arquitetural**. Oferecem primitivas operacionais, mas não definem onde cada conceito deve residir.
 
-Na imensa maioria das implementações de mercado, há uma colisão e sobreposição de conceitos onde não existe uma separação formal entre:
-* **Estrutura (SCENARIO):** O mapeamento abstrato e declarativo da jornada do usuário.
-* **Lógica (FLOW):** O motor que processa as regras de negócio e asserções funcionais da aplicação.
-* **Dados (TEST):** As matrizes de variáveis, parâmetros e payloads que mudam o comportamento do teste.
-* **Execução Técnica (POM):** O isolamento de seletores, IDs de tela e drivers técnicos de comunicação.
+Em muitas implementações, os conceitos se sobrepõem e não há separação formal entre:
+* **Estrutura (SCENARIO):** a composição declarativa da jornada do usuário.
+* **Lógica (FLOW):** o processamento das regras de negócio e das asserções funcionais.
+* **Dados (TEST):** as variáveis, parâmetros e payloads que fazem o teste variar.
+* **Execução Técnica (POM):** o isolamento de seletores, identificadores de elementos e da comunicação técnica com o SUT.
 
-O LKDF foi projetado especificamente para preencher essa lacuna, estabelecendo uma separação estrita, padronizada e imutável entre essas quatro dimensões, trazendo governança e maturidade de engenharia de software para o coração da automação de testes.
+O LKDF foi projetado para preencher essa lacuna, estabelecendo uma separação explícita e documentada entre essas quatro dimensões, com decisões arquiteturais aceitas (ADRs) que definem seus limites.
+
 ---
+
 ## 3. Fundamentos Teóricos
 
-A arquitetura do LKDF não foi desenvolvida de maneira empírica ou sob intuição operacional. Ela foi formalizada por meio do amálgama e da adaptação de pilares consolidados da Engenharia de Software clássica, normas internacionais de qualidade e padrões de projeto de sistemas de teste. Esta seção detalha as bases teóricas que sustentam a integridade e a resiliência do framework.
+O LKDF se apoia em princípios consolidados da engenharia de software, em normas internacionais de qualidade e em padrões de automação de testes. Esta seção explica quais ideias ele adota, como as adapta e em que pontos deliberadamente não as segue.
 
 ### 3.1 Engenharia de Software Base
 
-#### Separation of Concerns (SoC) - Separação de Conceitos
-Postulado por Edsger W. Dijkstra, o princípio de *Separation of Concerns* é a viga mestra do LKDF. O conceito dita que um sistema de software deve ser dividido em seções distintas, de modo que cada seção aborde uma responsabilidade específica e isolada. No ecossistema de automação, isso significa que a oscilação de elementos de interface de usuário (preocupação técnica) jamais deve impactar as definições de fluxo transacional (preocupação de negócio) ou a massa de dados (preocupação de parametrização).
+#### Separation of Concerns (SoC) — Separação de Responsabilidades
+Discutido por Edsger W. Dijkstra (1974), o princípio de *Separation of Concerns* é a pedra angular do LKDF. Ele estabelece que um sistema deve ser dividido em partes, cada uma tratando de uma responsabilidade distinta. Na automação de testes, isso significa que mudanças em elementos da interface de usuário (uma preocupação técnica) não devem afetar, por princípio, a definição dos fluxos de negócio (uma preocupação de negócio) nem os datasets (uma preocupação de parametrização).
 
 #### Clean Architecture e a Regra de Dependência (Dependency Rule)
-Conforme preconizado por Robert C. Martin ("Uncle Bob"), a arquitetura limpa organiza o software em círculos concêntricos de responsabilidade. A regra fundamental e absoluta é a **Regra de Dependência**: as dependências de código (expressas por instruções de `import` ou injeções) devem apontar apenas para dentro, em direção aos níveis de maior abstração e políticas de negócio. 
+Na Clean Architecture, Robert C. Martin organiza o software em círculos concêntricos e enuncia a **Regra de Dependência** (*Dependency Rule*): as dependências de código apontam apenas para dentro, em direção às políticas de nível mais alto. Combinada com a inversão de dependência, essa regra mantém o núcleo de negócio independente dos detalhes de infraestrutura.
 
-O LKDF aplica esse conceito linearmente adaptando-o para um fluxo acíclico descendente:
-* As camadas externas e periféricas operam como os mecanismos de entrega, dados e drivers de infraestrutura (`TEST` e `POM`).
-* As camadas internas resguardam a estabilidade das regras funcionais da aplicação e dos casos de uso (`FLOW` e `SCENARIO`).
+O LKDF se inspira na separação de responsabilidades que fundamenta a Clean Architecture, mas **não** declara conformidade com a Regra de Dependência (ADR-002). Suas dependências apontam para baixo entre as camadas (`TEST` → `SCENARIO` → `FLOW` → `POM`); assim, o `FLOW`, que contém a lógica funcional, depende diretamente do `POM`, que contém os detalhes técnicos. Essa é uma escolha deliberada, documentada no ADR-002 (item 4): uma arquitetura em camadas com direção de dependência descendente, simples e explícita, ao custo de acoplar o `FLOW` a implementações técnicas concretas. Um projeto pode introduzir abstrações entre `FLOW` e `POM`, mas somente por decisão explícita, quando houver necessidade concreta de desacoplamento, substituição, testabilidade ou fronteira de mudança (ADR-002, itens 2 e 5).
 
 #### Princípios SOLID Aplicados à Automação
-A flexibilidade do LKDF é resultado da aplicação direta dos princípios SOLID ao código de teste, com destaque para:
-* **Single Responsibility Principle (SRP):** Cada classe ou arquivo do framework possui uma única razão para mudar. Uma classe na camada `POM` muda apenas se houver refatoração estrutural no front-end/API da aplicação. Uma classe na camada `FLOW` muda apenas se a regra de negócio do produto for alterada pelo time de negócios.
-* **Dependency Inversion Principle (DIP):** Módulos de alto nível (cenários e fluxos) não dependem de módulos de baixo nível (drivers específicos). Eles interagem através de abstrações e métodos funcionais bem delimitados.
+O LKDF adapta os princípios SOLID de forma seletiva:
+* **Single Responsibility Principle (SRP):** cada camada, e cada arquivo dentro dela, tem um motivo principal para mudar. Um arquivo da camada `POM` normalmente muda quando a interface técnica da aplicação muda (layout, localizadores, endpoints, protocolo); um arquivo da camada `FLOW` normalmente muda quando as regras de negócio ou os critérios de aceitação mudam. Algumas mudanças atingem mais de uma camada: uma mudança no schema de uma resposta, por exemplo, afeta os resources de schema e os módulos `FLOW` que os validam.
+* **Dependency Inversion Principle (DIP):** o LKDF não estabelece a inversão de dependência como requisito. Em sua forma padrão, o `FLOW` depende diretamente de módulos concretos do `POM` (ADR-002, item 4). Interfaces, protocolos ou ports podem ser introduzidos quando uma necessidade concreta os justificar; nesse caso, o ponto de composição e a relação entre contratos e implementações devem ser documentados (ADR-002, item 3).
 
 ### 3.2 Engenharia de Requisitos
 
 #### ISO/IEC/IEEE 29148:2018
-Esta norma internacional dita os padrões e processos para a engenharia de requisitos de sistemas e software ao longo de todo o ciclo de vida do produto. Ela define o rigor necessário para estruturar requisitos funcionais e não funcionais, garantindo que o software construído reflita com exatidão a necessidade do negócio.
+Esta norma internacional especifica os processos e o conteúdo da engenharia de requisitos de sistemas e software ao longo de todo o ciclo de vida. Ela descreve como estruturar requisitos funcionais e não funcionais para que o sistema construído reflita as necessidades das partes interessadas.
 
 #### Rastreabilidade de Requisitos &rarr; Testes
-Um dos maiores gargalos em auditorias de qualidade enterprise é comprovar se todos os critérios estabelecidos pelos Analistas de Requisitos e Product Owners (POs) foram de fato validados. O LKDF resolve essa lacuna implementando um nexo físico e lógico de rastreabilidade indireta:
+Em auditorias de qualidade, uma dificuldade recorrente é demonstrar quais critérios de aceitação foram de fato validados. O LKDF foi projetado para apoiar a rastreabilidade entre requisitos e testes: cada camada tem um lugar definido na cadeia, de modo que um requisito pode ser acompanhado até o código.
 
-$$\text{Requisito Funcional (ISO 29148)} \longrightarrow \text{Dataset Simbólico (TEST)} \longrightarrow \text{Jornada Declarativa (SCENARIO)} \longrightarrow \text{Validação de Regra (FLOW)}$$
+$$\text{Requisito Funcional (ISO 29148)} \longrightarrow \text{Caso de Teste e Dataset (TEST)} \longrightarrow \text{Jornada Declarativa (SCENARIO)} \longrightarrow \text{Validação de Regra (FLOW)}$$
 
-A estrutura do LKDF permite que cada nó do requisito seja espelhado no código. Se um requisito sofre modificação, o engenheiro de software em teste identifica instantaneamente qual ponto exato da arquitetura em camadas deve ser atualizado para manter a conformidade regulatória.
+Essa rastreabilidade é uma capacidade apoiada pela arquitetura, não uma garantia automática. Ela depende de convenções que o projeto adota e mantém, como nomear cada caso de teste a partir do requisito que ele verifica (por exemplo, um identificador de requisito associado a um identificador de caso de teste) e documentar o contrato de cada dataset (ADR-004). Com essas convenções, uma mudança em um requisito pode ser rastreada até os casos de teste e os datasets que ela afeta, bem como às camadas arquiteturais que talvez precisem de atualização. O LKDF, por si só, não certifica conformidade regulatória.
 
 ### 3.3 Qualidade de Software
 
-#### ISO/IEC 25010:2011 (Systems and Software Quality Model)
-A norma ISO/IEC 25010 substituiu a antiga ISO 9126 e estabelece os modelos para avaliação da qualidade de produtos de software por meio de características específicas. O LKDF foca no aperfeiçoamento contínuo das subcaracterística vitais do código de automação:
+#### ISO/IEC 25010:2023 (Product Quality Model)
+A norma ISO/IEC 25010 define um modelo de qualidade de produto: um conjunto de características e subcaracterísticas usado para especificar e avaliar a qualidade de software. Sua edição de 2023 substituiu a edição de 2011, que por sua vez havia substituído a ISO/IEC 9126. O LKDF busca contribuir para as seguintes características do próprio código de automação. Cada item lista as subcaracterísticas definidas no modelo de 2023 e indica aquelas de que o LKDF trata principalmente:
 
-* **Manutenibilidade (Modularidade e Analisabilidade):** Ao decompor o código em quatro camadas estanques, a complexidade cíclica do projeto diminui drasticamente. O tempo médio de reparo (*Mean Time to Repair - MTTR*) de um teste quebrado é reduzido a minutos, pois a causa raiz do problema é facilmente isolada em sua respectiva camada.
-* **Confiabilidade (Tolerância a Falhas e Maturidade):** Ao banir códigos lógicos e condicionais de camadas estritamente executoras (como `POM` e `SCENARIO`), o framework elimina o determinismo instável (*flakiness*). Os testes tornam-se repetíveis e confiáveis em ambientes de integração contínua.
-* **Portabilidade (Substituibilidade):** Se a empresa decidir alterar a tecnologia de execução subjacente (por exemplo, migrar uma suíte legada em Selenium para Playwright devido a performance), a camada de negócio (`FLOW`), a camada estrutural (`SCENARIO`) e a massa de dados (`TEST`) permanecem completamente intactas. A alteração técnica fica 100% contida dentro da camada `POM`, mitigando os riscos e os custos de migração de tecnologia de automação.
+* **Manutenibilidade** (*maintainability*: modularidade, reusabilidade, analisabilidade, modificabilidade, testabilidade; principalmente modularidade, reusabilidade, analisabilidade e modificabilidade): decompor o código em quatro camadas com responsabilidades distintas busca facilitar a localização da causa de uma falha e o confinamento de uma mudança. O efeito sobre o tempo de reparo é uma hipótese a ser medida (ADR-007), não um resultado garantido.
+* **Confiabilidade** (*reliability*: ausência de falhas — *faultlessness* —, disponibilidade, tolerância a falhas, recuperabilidade; principalmente ausência de falhas): manter as decisões de negócio fora do `POM` e do `SCENARIO`, e as asserções no `FLOW`, tem o objetivo de facilitar a classificação das falhas e reduzir algumas causas de instabilidade. Isso não elimina a intermitência (*flakiness*), que também depende de sincronização, ambiente, dados, concorrência e do SUT (ADR-007, item 2). O `POM` ainda pode conter sincronização técnica; o que ele não pode conter é lógica de negócio (ADR-003).
+* **Flexibilidade** (*flexibility*: adaptabilidade, escalabilidade, instalabilidade, substituibilidade; principalmente substituibilidade): quando a ferramenta de automação subjacente muda (por exemplo, de Selenium para Playwright), as quatro responsabilidades devem permanecer reconhecíveis. Implementações, interfaces e imports ainda podem mudar em todas as camadas, e não há garantia de que a mudança fique restrita ao `POM`.
 
 ### 3.4 Padrões de Automação de Testes (Test Automation Patterns)
+O LKDF combina quatro padrões consolidados de automação de testes, buscando preservar seus pontos fortes e mitigar as fraquezas que eles apresentam quando usados isoladamente:
+* **Page Object Model (POM):** o padrão Page Object, descrito por Martin Fowler, encapsula as interações específicas de uma página atrás de uma interface orientada à aplicação. O LKDF mantém o nome POM para sua camada técnica e amplia seu escopo além das páginas: a camada também pode encapsular clientes de API, acesso a bancos de dados ou outros protocolos (ADR-005). Em implementações de UI, as definições de localizadores são organizadas como LOCATORS, uma estrutura subordinada ao POM (ADR-008). No LKDF, o POM não contém regras de negócio nem asserções funcionais; ele executa ações técnicas e pode expor o estado técnico observado (ADR-003).
+* **Keyword-Driven Testing (KDT):** abordagem que separa a intenção do teste de sua implementação, usando keywords legíveis para representar ações do sistema. O LKDF usa keywords para compor as jornadas na camada `SCENARIO` e para nomear as operações de cada camada.
+* **Data-Driven Testing (DDT):** padrão em que a lógica de teste é executada com dados fornecidos de fora do script (por exemplo, JSON, YAML, CSV ou os arquivos de variáveis da ferramenta). O LKDF coloca a seleção de dados na camada `TEST`, de modo que a mesma jornada e a mesma lógica possam ser executadas com muitas variações de dados. Cada variação ainda tem custo de criação, revisão, validação e manutenção (ADR-004, item 6).
+* **Behavior-Driven Development (BDD / Gherkin) — parcial e adaptado:** o BDD promove a colaboração entre papéis de negócio e técnicos por meio de cenários escritos em linguagem natural estruturada (Dado/Quando/Então). O LKDF aproveita essa legibilidade na camada `SCENARIO`, mas, em vez de um interpretador Gherkin, mapeia a jornada declarativa diretamente para keywords ou funções da ferramenta escolhida.
 
-O LKDF realiza a fusão harmônica de quatro dos padrões mais reconhecidos da engenharia de testes, potencializando suas virtudes individuais e eliminando suas fraquezas históricas quando implementados de forma isolada:
-
-* **Page Object Model (POM):** Introduzido por Martin Fowler, o padrão dita que as páginas ou componentes de uma aplicação devem ser representados como objetos de software que encapsulam seus seletores e interações. O LKDF adota o POM na sua camada base, porém com restrições rígidas: o POM é estritamente privado de regras de negócio ou de asserções, operando como um mecanismo executor "burro".
-* **Keyword-Driven Testing (KDT):** Abordagem que separa a lógica do teste dos scripts reais, utilizando palavras-chave (*keywords*) legíveis para representar ações do sistema. O LKDF utiliza essa estratégia para compor as jornadas na camada `SCENARIO`, convertendo ações em blocos abstratos de alta legibilidade.
-* **Data-Driven Testing (DDT):** Padrão em que os scripts de teste executam iterativamente consumindo dados vindos de matrizes externas (JSON, YAML, CSV). O LKDF isola essa dinâmica inteiramente na camada `TEST`, permitindo o reuso imutável do mesmo esqueleto lógico com infinitas variações de dados.
-* **Behavior-Driven Development (BDD / Gherkin) - Parcial e Adaptado:** O BDD promove a colaboração técnica através da escrita de cenários em linguagem natural texturizada (Dado/Quando/Então). O LKDF herda a filosofia do BDD para estruturar a legibilidade e a semântica da camada `SCENARIO`. Contudo, ele remove a complexidade e a fragilidade dos interpretadores de Regex tradicionais do Cucumber/SpecFlow, mapeando a jornada declarativa diretamente em métodos de código nativos fortemente tipados e performáticos.
 ---
+
 ## 4. Visão Geral da Arquitetura LKDF
 
-A arquitetura do LKDF foi desenhada sob a premissa de que a estabilidade de uma suíte de automação corporativa depende da previsibilidade do seu fluxo de dados e de controle. Em vez de criar scripts lineares onde uma única classe lida com dados, fluxo de telas e asserções, o LKDF divide o sistema de teste em quatro domínios de arquitetura concêntricos e estritamente ordenados.
+A arquitetura do LKDF foi desenhada sob a premissa de que a manutenibilidade de uma suíte de automação depende da previsibilidade do seu fluxo de dados e de controle. Em vez de scripts lineares em que um único arquivo lida com dados, navegação e asserções, o LKDF divide o sistema de teste em quatro camadas com responsabilidades distintas, ordenadas da declaração do caso de teste até a interação técnica com o sistema sob teste.
 
 ### 4.1 Pipeline Conceitual e Topologia de Fluxo
-O fluxo de controle e a execução técnica dentro do LKDF operam de maneira estritamente unidirecional e descendente (*Strict Top-Down Execution*). O grafo de chamadas do sistema é acíclico, o que significa que comunicações de retorno (*backward execution*) ou desvios de nível são expressamente proibidos por governança. 
+Em tempo de execução, as chamadas descem pelas camadas, uma camada por vez, e os resultados retornam à camada que fez cada chamada. Nenhuma camada pula uma camada intermediária.
 
 ```mermaid
 graph TD
-    subgraph Entrada [Fase Externa - Volátil]
-        TEST["TEST LAYER (Matriz de Variância de Dados)"]
-    end
-    subgraph Core [Fase Interna - Regras Estáveis]
-        SCENARIO["SCENARIO LAYER (Gramática Invariante)"]
-        FLOW["FLOW LAYER (Engine de Lógica e Asserções)"]
-    end
-    subgraph Saída [Fase Periférica - Infraestrutura]
-        POM["POM LAYER (Adaptador Técnico de Baixo Nível)"]
-        SUT[("System Under Test")]
-    end
-
-    TEST -->|1. Injeta Massa| SCENARIO
-    SCENARIO -->|2. Orquestra Passos| FLOW
-    FLOW -->|3. Comanda Ações Atômicas| POM
-    POM -->|4. Executa Protocolo Físico| SUT
-
-    style TEST fill:#e1f5fe,stroke:#0288d1,stroke-width:2px
-    style SCENARIO fill:#efebe9,stroke:#5d4037,stroke-width:2px
-    style FLOW fill:#ffe0b2,stroke:#f57c00,stroke-width:2px
-    style POM fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
-    style SUT fill:#eceff1,stroke:#455a64,stroke-width:2px
+    RUNNER[Test runner] -->|inicia o caso de teste| TEST["TEST<br>(declara o caso, seleciona os dados)"]
+    TEST -->|1. invoca com os dados selecionados| SCENARIO["SCENARIO<br>(compõe a jornada)"]
+    SCENARIO -->|2. invoca cada etapa| FLOW["FLOW<br>(orquestra e valida)"]
+    FLOW -->|3. delega as ações técnicas| POM["POM<br>(interação técnica)"]
+    POM -->|4. envia o comando| SUT[("Sistema sob teste<br>não é uma camada do LKDF")]
+    SUT -.->|resposta técnica| POM
+    POM -.->|resposta ou estado observado| FLOW
+    FLOW -.->|resultado da etapa, ex.: um id criado| SCENARIO
+    SCENARIO -.->|jornada concluída| TEST
 ```
 
-A topologia do pipeline de execução segue a cadeia de ordenação abaixo:
+As setas contínuas são chamadas; as tracejadas são resultados que retornam a quem chamou. O `TEST` invoca o `SCENARIO`; o `SCENARIO` invoca o `FLOW` de cada etapa da jornada, inclusive os `FLOW`s de operações distintas quando a jornada precisa deles, e encaminha o resultado de uma etapa para a seguinte (ADR-009); o `FLOW` usa o `POM` para interagir com o SUT e avalia o resultado em relação aos critérios funcionais (ADR-003). O test runner informa o resultado final.
 
-$$\text{[ TEST LAYER ]} \longrightarrow \text{[ SCENARIO LAYER ]} \longrightarrow \text{[ FLOW LAYER ]} \longrightarrow \text{[ POM LAYER ]} \longrightarrow \text{[ SYSTEM UNDER TEST (SUT) ]}$$
+Três conceitos relacionados, mas distintos, descrevem como as camadas se relacionam (ADR-001):
 
-Nesta estrutura, uma camada possui visibilidade e autoridade técnica para invocar apenas os métodos expostos pela camada imediatamente inferior. Por exemplo, a camada de Cenário (`SCENARIO`) consome os serviços da camada de Fluxo (`FLOW`), mas ignora por completo a existência de seletores de tela ou drivers Web na camada de Objeto de Página (`POM`). Essa blindagem garante que nenhuma alteração de infraestrutura propague efeitos colaterais para o topo da cadeia de execução.
+| Conceito | Significado |
+| --- | --- |
+| Ordem de execução | `TEST → SCENARIO → FLOW → POM`: a ordem em que um caso de teste chama as camadas em tempo de execução. |
+| Ordem de implementação | `POM → FLOW → SCENARIO → TEST`: a ordem em que uma nova operação é construída, cada camada sobre a camada abaixo dela. |
+| Dependências de código | Os imports entre módulos. Elas seguem as regras de dependência entre camadas e módulos, incluindo os limites do ADR-001 e a restrição do ADR-009 a dependências entre `FLOW`s de operações distintas. O [README](README-pt.md) (§1.0 e §1.0.1) apresenta o grafo de dependências permitidas e documenta as dependências não conformes conhecidas. |
+
+Mecanismos de composição e de infraestrutura, como fixtures do runner ou um `Suite Setup` do Robot Framework, podem provisionar recursos técnicos (por exemplo, um navegador ou uma sessão HTTP) e preparar a execução. Eles não são uma camada adicional e não fazem parte da ordem de execução arquitetural; devem ser documentados e não podem contornar as responsabilidades funcionais das camadas (ADR-001). A arquitetura proíbe pular uma camada; se essa regra é verificada de forma manual, automatizada ou combinada depende do projeto (ADR-006).
 
 ### 4.2 Modelo Mental e Abstração Funcional
-Para facilitar a governança, o design e o desenvolvimento diário por parte das equipes de engenharia, o LKDF adota um modelo mental baseado em atribuições semânticas claras para cada camada. Esse modelo converte a complexidade sistêmica em quatro conceitos intuitivos:
 
-* **TEST = Variação:** Representa a dimensão volátil dos dados. O seu papel é definir as diferentes condições de contorno, entradas, payloads e saídas esperadas (matriz de dados) que guiarão uma execução.
-* **SCENARIO = Estrutura:** Representa a dimensão gramatical e a ordem macro da jornada. O seu papel é orquestrar a sequência de passos funcionais de alto nível que compõem o caso de uso, funcionando de forma invariante.
-* **FLOW = Lógica:** Representa a dimensão algorítmica e de negócios. O seu papel é processar as tomadas de decisão da automação, avaliar as condições do sistema e aplicar as asserções de engenharia em conformidade com as regras funcionais da aplicação.
-* **POM = Execução Técnica:** Representa a dimensão de infraestrutura e acoplamento tecnológico. O seu papel é traduzir as demandas lógicas de negócio em ações imperativas físicas contra o ecossistema do alvo em teste (seja interagindo com um elemento HTML, disparando uma requisição gRPC/REST ou inserindo dados em tabelas SQL).
+Para apoiar o design, a revisão e o desenvolvimento diário, o LKDF atribui a cada camada um papel semântico claro:
 
-### 4.3 Propriedade Fundamental: Isomorfismo de Mudança
-A propriedade de engenharia mais crítica do LKDF é a **relação biunívoca entre a responsabilidade de uma camada e o seu tipo de mudança**, também conhecida como o Princípio do Isolamento de Mudança. 
+* **TEST = Variação:** a dimensão dos dados. Declara o caso de teste e seleciona ou fornece suas entradas, payloads e, quando os resultados esperados também variarem conforme a variante de dados, esses resultados.
+* **SCENARIO = Estrutura:** a dimensão da jornada. Compõe a sequência de etapas funcionais do caso de uso, inclusive operações distintas, e encaminha os dados de que cada etapa precisa.
+* **FLOW = Lógica:** a dimensão funcional. Toma as decisões funcionais do caso, avalia o estado do sistema e é dono das asserções funcionais, que ele mesmo executa.
+* **POM = Execução Técnica:** a dimensão técnica. Traduz as operações solicitadas pelo `FLOW` em ações técnicas contra o sistema sob teste, seja interagindo com elementos de UI, enviando requisições REST ou gRPC ou consultando um banco de dados.
 
-Cada camada possui exatamente uma única responsabilidade funcional e, consequentemente, é afetada por apenas um tipo de gatilho de mudança originado no ciclo de desenvolvimento do produto:
+### 4.3 Objetivo de Design: Localização de Mudanças
+
+Um objetivo central de design do LKDF é a **localização de mudanças** (*change localization*): cada camada tem um motivo principal para mudar, de modo que o impacto da maioria das mudanças fique concentrado em um lugar conhecido. Esse é um objetivo de design, não uma garantia. Algumas mudanças atingem mais de uma camada; uma mudança no schema de uma resposta ou de um dado, por exemplo, afeta os resources de schema e os módulos `FLOW` que os validam.
 
 ```text
   +----------------+-------------------------------+----------------------------------+
-  |  CAMADA LKDF   |    RESPONSABILIDADE ÚNICA     |     GATILHO ÚNICO DE MUDANÇA     |
+  |  CAMADA LKDF   |   RESPONSABILIDADE PRINCIPAL  |   GATILHO PRINCIPAL DE MUDANÇA   |
   +----------------+-------------------------------+----------------------------------+
-  |  TEST          |  Parametrizar a execução      |  Novos cenários de borda ou      |
-  |                |  (Data-Driven Binding)        |  alterações na massa de dados.   |
+  |  TEST          |  Declarar casos e selecionar  |  Novas variações de dados,       |
+  |                |  seus dados                   |  perfis ou chaves de ambiente.   |
   +----------------+-------------------------------+----------------------------------+
-  |  SCENARIO      |  Orquestrar a ordem da        |  Mudança no processo macro da    |
-  |                |  jornada do usuário           |  experiência do usuário (UX).    |
+  |  SCENARIO      |  Compor a jornada funcional   |  Mudanças na jornada macro do    |
+  |                |                               |  caso de uso.                    |
   +----------------+-------------------------------+----------------------------------+
-  |  FLOW          |  Validar regras de aplicação  |  Alteração nas regras, cálculos  |
-  |                |  e asserções funcionais       |  ou políticas do negócio.        |
+  |  FLOW          |  Lógica funcional e           |  Mudanças em regras de negócio,  |
+  |                |  asserções funcionais         |  cálculos ou critérios.          |
   +----------------+-------------------------------+----------------------------------+
-  |  POM           |  Isolar seletores e mecânica  |  Refatoração do código do SUT,   |
-  |                |  de comunicação do Driver     |  mudança de layout ou de stack.  |
+  |  POM           |  Interação técnica com        |  Mudanças de layout,             |
+  |                |  o SUT                        |  localizadores, endpoints ou     |
+  |                |                               |  protocolo.                      |
   +----------------+-------------------------------+----------------------------------+
 ```
+
 ---
+
 ## 5. Definição Detalhada das Camadas Arquiteturais
 
-Para garantir que a separação de conceitos (*Separation of Concerns*) não seja apenas uma diretriz teórica, mas uma restrição física no código, o LKDF define rigorosamente as fronteiras de cada uma de suas quatro camadas através de três vetores: Propósito, Responsabilidade e Propriedades Operacionais.
-
----
+O LKDF define os limites de cada uma de suas quatro camadas por meio de três aspectos: Propósito, Responsabilidades e Propriedades Operacionais. Esses limites são regras arquiteturais; eles são verificados por revisão, por verificações automatizadas ou pelas duas formas, conforme o projeto (ADR-006).
 
 ### 5.1 TEST LAYER (Data Ingestion Layer)
 
 #### A. Propósito
-O propósito exclusivo da `TEST LAYER` é funcionar como a camada de instanciação e variação de ambiente. Ela é o ponto de entrada oficial do Test Runner e o local onde o acoplamento dinâmico entre a massa de dados e o esqueleto estrutural do teste (*Runtime Binding*) é consolidado.
+A camada `TEST` é o ponto de entrada do test runner. Ela declara cada caso de teste e o associa aos dados com que ele é executado.
 
 #### B. Responsabilidades
-* **Gerenciamento de Datasets:** Centralizar e carregar matrizes de dados, arquivos de configuração de ambiente (Staging, Production, Sandbox) e payloads.
-* **Mapeamento de Inputs:** Declarar de forma estática quais variáveis, strings ou credenciais serão injetadas nos fluxos funcionais.
-* **Parametria Completa:** Prover suporte nativo para execuções iterativas múltiplas (*Data-Driven Testing*) usando o mesmo cenário abstrato com diferentes perfis de dados.
+* **Seleção de datasets:** selecionar ou fornecer os datasets, payloads e configurações de ambiente de que cada caso precisa, a partir dos recursos de dados do projeto, cujos contratos são documentados (ADR-004).
+* **Declaração do caso:** declarar o caso de teste, com um nome que possa ser rastreado até o requisito que ele verifica, e iniciar a execução por meio do `SCENARIO`.
+* **Parametrização:** permitir executar a mesma jornada com diferentes variações de dados, por exemplo por meio de um template data-driven, de um teste parametrizado ou de um laço sobre um dataset.
 
 #### C. Propriedades Operacionais
-* **Stateless (Livre de Estado):** A camada de teste não retém informações em memória de forma volátil durante a transição de passos; ela apenas consome dados imutáveis de entrada.
-* **Declarativo:** O código nesta camada limita-se a invocar um cenário repassando um dicionário de argumentos.
-* **Independência Estrita de Lógica:** É expressamente proibido o uso de estruturas de controle de fluxo, laços de repetição personalizados ou blocos condicionais (`if/else`, `while`, `try/catch`) dentro do script de teste.
-
----
+* **Declarativa:** um caso de teste seleciona dados e delega ao `SCENARIO`; ele não implementa a jornada.
+* **Sem lógica funcional:** decisões de negócio, ramificações que orquestram a jornada e asserções funcionais não são permitidas no `TEST`. Iterar sobre dados é permitido, desde que cada iteração apenas selecione dados e delegue ao `SCENARIO`. Verificações técnicas do runner, como uma falha de setup, são permitidas quando claramente identificadas como tal (ADR-003).
+* **Sem dados sensíveis em texto aberto:** os dados de exemplo são sintéticos; credenciais reais vêm do mecanismo de segredos ou de configuração aprovado pelo projeto (ADR-004).
 
 ### 5.2 SCENARIO LAYER (Structural Layer)
 
 #### A. Propósito
-A `SCENARIO LAYER` atua como a espinha dorsal ortogonal do caso de uso. Seu objetivo é fornecer uma representação gramatical pura, sequencial e legível por humanos sobre a jornada macro que o usuário final ou o sistema executará.
+A camada `SCENARIO` fornece uma representação legível e declarativa da jornada macro executada pelo usuário final ou pelo sistema.
 
 #### B. Responsabilidades
-* **Sequenciamento de Execução:** Determinar a ordem cronológica exata em que as palavras-chave de negócio (*Keywords*) serão invocadas.
-* **Abstração de Casos de Uso:** Traduzir especificações funcionais e critérios de aceitação do produto em uma cadeia lógica estável de métodos compostos.
+* **Composição da jornada:** determinar a ordem em que as keywords de `FLOW` da jornada são invocadas, inclusive a composição de operações distintas, como criar um recurso e depois lê-lo (ADR-009).
+* **Encaminhamento de dados:** encaminhar ao `FLOW` os dados selecionados pelo `TEST`, mapeando campos do dataset para argumentos do `FLOW` quando necessário, e repassar o resultado de uma etapa, como um identificador criado, para a seguinte.
+* **Posicionamento das validações:** invocar keywords de validação do `FLOW` no ponto adequado da jornada (ADR-003).
 
 #### C. Propriedades Operacionais
-* **Sem Lógica:** Um cenário não possui capacidade de processamento de fluxo; ele simplesmente dispara métodos em sequência linear.
-* **Sem Dados (Data-Agnostic):** O cenário não possui valores hardcoded em seu escopo. Ele recebe referências simbólicas da camada superior e as repassa sem inspecionar ou alterar seus valores.
-* **Sem Decisões:** A camada de cenário é determinística e imutável. Ela não decide se vai para um caminho "A" ou "B" com base no estado do software; qualquer ramificação lógica é empurrada para as camadas inferiores.
-
----
+* **Sem decisões de negócio:** o `SCENARIO` não escolhe entre caminhos com base em significado de negócio; essas decisões pertencem ao `FLOW`.
+* **Sem dados de negócio próprios:** o `SCENARIO` não seleciona, gera nem fixa (*hardcode*) dados de negócio. Ele pode organizar o encaminhamento dos dados que recebeu, mas os dados vêm do `TEST` ou dos resultados de etapas anteriores (ADR-004).
+* **Sem asserções próprias e sem chamadas técnicas:** o `SCENARIO` não implementa asserções e nunca chama o `POM` diretamente. A propagação normal de erros e o tratamento técnico do runner, como setup e teardown, não são restringidos.
 
 ### 5.3 FLOW LAYER (Application Flow / Business Logic Engine)
 
 #### A. Propósito
-A `FLOW LAYER` é a camada inteligente da arquitetura. Ela operacionaliza as regras de negócio da automação, atuando como uma camada de serviço (*Service Layer*) ou fachada (*Facade*) que traduz as intenções funcionais abstratas em passos operacionais coordenados.
+A camada `FLOW` é o núcleo funcional da arquitetura. Ela atua como uma camada de serviço (*service layer*) ou fachada (*facade*) que transforma intenções funcionais em passos operacionais coordenados.
 
 #### B. Responsabilidades
-* **Implementação de Regras Funcionais:** Codificar as políticas de negócio exigidas pela aplicação para que uma transação seja válida (ex: regras de elegibilidade, cálculos tributários locais, conciliação de carrinho).
-* **Orquestração de Ações POM:** Consumir e coordenar múltiplos Page Objects de forma simultânea ou encadeada para realizar um objetivo macro.
-* **Validações de Comportamento:** Alojar as asserções de negócio (*business assertions*) que avaliam se o comportamento retornado pelo software atende aos critérios de aceitação estipulados no requisito.
+* **Regras funcionais:** implementar as decisões funcionais exigidas pelo caso, como regras de elegibilidade ou cálculos.
+* **Orquestração de operações do POM:** chamar uma ou mais operações do `POM`, em sequência ou conforme o caso exigir, para realizar uma operação.
+* **Validações funcionais:** ser dono das asserções funcionais que verificam se o comportamento do sistema atende aos critérios de aceitação, e executá-las (ADR-003).
 
 #### C. Propriedades Operacionais
-* **Contém Lógica:** É o único local do framework onde estruturas de decisão algorítmica (`if/else`), tratamento de exceções funcionais e laços de processamento são permitidos.
-* **Agnóstica a Datasets:** O fluxo conhece as variáveis que precisa processar (via parâmetros tipados de função), mas ignora por completo a origem física desses dados (se vieram de um arquivo JSON, banco de dados ou planilha externa).
-* **Agnóstica a Scenarios:** Um componente de fluxo não sabe em qual jornada macro ele está inserido, o que maximiza a sua capacidade de reutilização global por diferentes cenários do sistema.
-
----
+* **Lugar da lógica funcional:** estruturas de decisão funcional, tratamento funcional de exceções e asserções funcionais pertencem a esta camada. A sincronização técnica fica no `POM`, e o tratamento técnico do runner fica fora das camadas.
+* **Não escolhe dados:** o `FLOW` usa apenas os dados que recebe. Ele não define valores padrão nem payloads literais que substituam dados de teste (ADR-004). Ele é dono dos critérios funcionais, como o status ou o schema esperados. Parâmetros tipados ou validação de schema dos datasets podem ser usados quando o risco justificar, mas não são obrigatórios (ADR-004, item 3).
+* **Independente dos cenários e de outras operações:** um `FLOW` não sabe de qual jornada faz parte, o que favorece seu reuso por diferentes cenários. Um `FLOW` não depende do `FLOW` de outra operação distinta; FLOWs comuns, que não pertencem a uma operação específica, como a validação de schema, podem ser reutilizados por qualquer `FLOW` (ADR-009).
 
 ### 5.4 POM LAYER (Technical Abstraction / Infrastructure Layer)
 
 #### A. Propósito
-A `POM LAYER` funciona como a camada periférica de infraestrutura ou adaptador técnico (*Adapter Pattern*). Seu objetivo exclusivo é encapsular os detalhes de implementação e a mecânica física de comunicação com o Sistema Sob Teste (SUT), isolando o framework contra flutuações tecnológicas.
+A camada `POM` encapsula a interação técnica com o sistema sob teste (SUT). O nome POM é mantido para esta camada além da UI: ela pode conter page objects ou component objects, clientes de API, acesso a bancos de dados ou adaptadores para outros protocolos (ADR-005).
 
 #### B. Responsabilidades
-* **Abstração de Interface Gráfica (UI):** Centralizar e gerenciar o mapeamento de localizadores (CSS Selectors, XPaths, IDs) e comandos imperativos de driver (como cliques, preenchimentos, hovers e esperas explícitas).
-* **Abstração de Contratos de API:** Encapsular a montagem física de cabeçalhos, rotas de endpoints HTTP e serialização/deserialização de objetos para teste de microserviços.
-* **Abstração de Persistência (DB):** Isolar queries SQL, comandos de conexão a bancos relacionais e NoSQL para validação de dados em repouso.
+* **Interface de usuário:** executar comandos de UI (cliques, preenchimentos, esperas técnicas). As definições de localizadores são organizadas como LOCATORS, uma estrutura subordinada ao `POM`; somente o `POM` as consome (ADR-008).
+* **APIs:** montar e enviar requisições (cabeçalhos, rotas, serialização) e devolver as respostas.
+* **Bancos de dados e outros protocolos:** executar consultas ou operações específicas do protocolo e devolver seus resultados.
 
 #### C. Propriedades Operacionais
-* **Sem Lógica:** Métodos de Page Object devem ser estritamente imperativos e atômicos. Eles executam uma ação física contra o sistema e retornam um dado bruto, sem realizar qualquer processamento interpretativo.
-* **Sem Conceito de Negócio:** O POM não possui entendimento sobre o valor das transações. Ele não sabe se um botão clicado serve para aprovar um crédito ou cancelar uma compra; ele simplesmente sabe como localizar o elemento na tela e disparar o gatilho físico de clique.
-* **Execução Técnica Pura:** Atua como um operário burro e obediente das camadas de negócio superiores, garantindo que toda e qualquer engine técnica (Selenium, Playwright, Axios, JDBC) fique oculta sob sua interface estável de métodos.
+* **Sem lógica de negócio:** o `POM` não decide se um comportamento atende a um requisito e não se ramifica com base em significado de negócio. Ele pode conter lógica técnica, como sincronização.
+* **Estado observado, não julgamento:** o `POM` devolve respostas ou estado técnico observado (por exemplo, uma URL, um texto ou um status) para que o `FLOW` os avalie (ADR-003).
+* **Encapsulamento técnico:** os comandos e as operações técnicas que interagem com o SUT (por exemplo, por meio de Selenium, Playwright, clientes HTTP ou drivers de banco de dados) são encapsulados no `POM`. Fixtures do runner podem provisionar recursos técnicos e gerenciar seu ciclo de vida, mas não podem implementar operações funcionais nem asserções. O `FLOW` depende diretamente dos módulos concretos do `POM` (ADR-002, item 4); módulos do `POM` podem reutilizar módulos comuns do `POM`, como a configuração de sessões.
+
 ---
+
 ## 6. Modelo de Execução e Ciclo de Vida em Runtime
 
-A eficiência do LKDF reside no determinismo do seu ciclo de vida de execução. Esta seção descreve os mecanismos internos que governam o comportamento do framework em tempo de execução (*runtime*), detalhando o pipeline de chamadas e a passagem de parâmetros entre as fronteiras das camadas.
+Esta seção descreve como um caso de teste percorre as camadas em tempo de execução e como os dados atravessam os limites entre elas. Ela descreve responsabilidades; o comportamento de runtime e de memória depende do test runner e não é prescrito pelo LKDF.
 
 ### 6.1 Fluxo em Runtime (Execution Pipeline)
-Quando a suíte de automação é iniciada pelo Test Runner, o fluxo de controle técnico atravessa as camadas de forma estritamente descendente. Cada etapa do ciclo de vida possui um gatilho de ativação e uma responsabilidade de processamento específica antes de delegar o controle para o nível inferior.
 
-O pipeline macro de execução em tempo de execução segue a árvore de resolução abaixo:
+Quando o test runner inicia um caso de teste, as chamadas descem pelas camadas e os resultados retornam à camada que fez cada chamada:
 
-```text
-       [ DATASET INGESTION ]
-                 │
-                 ▼
-       [ SCENARIO SELECTION ]
-                 │
-                 ▼
-         [ FLOW EXECUTION ]
-                 │
-                 ▼
-        [ POM INTERACTIONS ]
-                 │
-                 ▼
-     [ SYSTEM UNDER TEST (SUT) ]
+$$\text{[ TEST LAYER ]} \longrightarrow \text{[ SCENARIO LAYER ]} \longrightarrow \text{[ FLOW LAYER ]} \longrightarrow \text{[ POM LAYER ]} \longrightarrow \text{[ SYSTEM UNDER TEST (SUT) ]}$$
 
-```
+1. **Declaração do teste e seleção de dados (`TEST`):** o runner inicia o caso de teste; o `TEST` seleciona ou fornece o dataset e a configuração e invoca o `SCENARIO`.
+2. **Composição da jornada (`SCENARIO`):** o `SCENARIO` invoca, em ordem, as keywords de `FLOW` da jornada, encaminhando os dados de que cada etapa precisa, inclusive resultados de etapas anteriores.
+3. **Orquestração e validação funcional (`FLOW`):** o `FLOW` orquestra a operação com os dados que recebeu, toma as decisões funcionais do caso, invoca operações do `POM` e executa as asserções funcionais.
+4. **Interação técnica (`POM`):** o `POM` executa as operações técnicas contra o SUT (comandos de UI, requisições, consultas) e devolve respostas ou estado observado.
+5. **Resposta do SUT e propagação do resultado:** o SUT é o sistema externo afetado pela interação, não uma camada do LKDF. Os resultados retornam pelo `POM` ao `FLOW` para validação; o `SCENARIO` continua ou conclui a jornada, e o runner reporta o resultado final do caso de teste.
 
-1. **Dataset Ingestion (Fase de Carga):** O motor de execução ativa o script da camada `TEST`, que realiza a leitura e a carga dos dicionários de dados imutáveis da memória (arquivos de configuração, payloads ou variáveis de ambiente).
-2. **Scenario Selection (Fase de Resolução Estrutural):** O script de teste seleciona e invoca um método específico da camada `SCENARIO`, injetando a massa de dados coletada como um argumento genérico e imutável.
-3. **Flow Execution (Fase de Orquestração de Negócio):** O cenário decompõe a jornada chamando os métodos da camada `FLOW` na ordem cronológica correta. O fluxo intercepta os parâmetros necessários, processa as tomadas de decisão algorítmicas e prepara as asserções.
-4. **POM Interactions (Fase de Tradução Imperativa):** A camada `FLOW` aciona as funções atômicas da camada `POM`. O objeto de página traduz as solicitações de negócio em comandos imperativos de driver de baixo nível.
-5. **System Under Test (Fase de Impacto Físico):** Os comandos são executados fisicamente contra a interface gráfica, endpoints de API ou tabelas de banco de dados do sistema alvo (SUT), retornando respostas brutas que sobem o barramento para validação.
+### 6.2 Data Binding e Contratos de Dataset
 
-### 6.2 Mecanismo de Data Binding (Acoplamento de Dados)
+Um problema comum em suítes keyword-driven é o vazamento de escopo: keywords que escolhem, constroem ou reinterpretam dados fora do lugar responsável por eles. O LKDF atribui a cada camada um papel específico no fluxo de dados (ADR-004):
 
-O grande desafio de arquiteturas keyword-driven tradicionais é o vazamento de escopo, onde as palavras-chave precisam conhecer detalhes dos dados para funcionar. O LKDF resolve essa vulnerabilidade implementando um modelo de **Data Binding Unidirecional Baseado em Contratos**, onde cada camada assume um papel específico na cadeia de custódia do dado:
+| Camada | Papel no fluxo de dados |
+| --- | --- |
+| `TEST` | Seleciona e fornece os dados de teste, a partir de datasets cujo contrato é documentado: campos obrigatórios e opcionais, tipos, formatos, restrições e finalidade. |
+| `SCENARIO` | Encaminha os dados, mapeando campos do dataset para argumentos do `FLOW` quando necessário e repassando resultados entre etapas. Não seleciona, gera nem decide dados de negócio. |
+| `FLOW` | Consome os dados que recebe e executa a operação, sem escolher nem construir dados de negócio. É dono dos critérios funcionais usados para validar o resultado. |
+| `POM` | Recebe os parâmetros necessários para executar a interação técnica. |
 
-```Plaintext
-[ TEST ] ------------> [ SCENARIO ] -----------------------> | BARREIRA DE COERÇÃO | -----------------------> [ FLOW ] ------------> [ POM ]
-(Dicionário Genérico)   (Pass-through / Sem Leitura)          | Assinatura Tipada   |                        (Argumentos Primitivos)   (Ações Atômicas)
-                                                             | (CONTRATO ESTRITO)  |
-```
-
-- **A. TEST Layer (Data Provider):** Encapsula os dados em estruturas chave-valor abertas (dicionários ou objetos JSON). Ela não interpreta as chaves; apenas empurra o bloco de informações para o nível estrutural.
-
-- **B. SCENARIO Layer (Data Pass-Through):** Funciona como um canal de passagem limpo. Ela recebe o dicionário bruto da camada superior, mas **é terminantemente proibida de ler, alterar ou injetar chaves hardcoded** no corpo de suas instruções. Ela atua puramente como portadora do pacote de dados.
-
-- **C. FLOW Layer (Data Consumer)**: É a consumidora final da informação. Métodos na camada de fluxo rejeitam objetos genéricos ou dicionários abertos; eles exigem **parâmetros tipados e explícitos em suas assinaturas de método** (ex: `executar_transferencia(conta_destino: str, valor: float)`).
-
-Essa coerção na fronteira de entrada do FLOW cria uma barreira de proteção arquitetural: ela força a documentação exata das dependências do teste e garante que a camada POM receba apenas variáveis primitivas já tratadas e limpas, mantendo a infraestrutura totalmente isolada de contratos complexos de massa.
+Mecanismos mais rigorosos, como estruturas de dados tipadas, validação de schema dos datasets ou validação antecipada no início da execução, são opcionais. Eles são aplicados conforme a complexidade e o risco do projeto, e não como requisito para todo dataset (ADR-004, item 3). Adicionar uma variação de dados pode não exigir alteração de código, mas ainda tem custo: criação, revisão, validação e manutenção dos dados (ADR-004, item 6).
 
 ---
+
 ## 7. Matriz de Responsabilidades e Governança de Código
 
-Para assegurar a longevidade da arquitetura LKDF e evitar a degradação estrutural comum em projetos de larga escala, estabelece-se uma Matriz de Responsabilidades inequívoca. Esta matriz funciona como um contrato de design de software que determina o escopo de atuação de cada camada, os limites de sua autoridade técnica e o fator exclusivo que legitima a alteração de seus arquivos correspondentes.
+Para limitar a degradação estrutural comum em projetos grandes sob pressão de prazo, o LKDF define uma matriz de responsabilidades. Ela funciona como um contrato de design: para cada camada, indica sua responsabilidade, o tipo de mudança que a atinge legitimamente e o que ela não pode conter. A matriz abaixo é consistente com a matriz do [README](README-pt.md) (§2.0), que é a referência consolidada.
 
 ### 7.1 Matriz de Escopo e Vetores de Mudança
 
-| Camada | Tipo de Responsabilidade | Mecanismo de Abstração | Tipo de Mudança Admissível (Gatilho) | O que NÃO pode conter (Restrição Rígida) |
+| Camada | Responsabilidade | Mecanismo de Abstração | Gatilho Admissível de Mudança | O que NÃO pode conter |
 | :--- | :--- | :--- | :--- | :--- |
-| **TEST** | Variação de Dados *(Data Ingestion)* | Parametria e Runner Binding (Pytest, JUnit, etc.) | *Dataset Changes*:<br>Inclusão de novos valores de teste, novos perfis de usuários ou chaves de ambientes. | Lógica algorítmica, estruturas de decisão, asserções ou referências diretas a seletores técnicos. |
-| **SCENARIO** | Composição Estrutural *(Workflow)* | Sequenciamento gramatical de palavras-chave | *Flow of Use Changes*:<br>Alteração na jornada macro do cliente ou modificação na ordem das etapas do processo. | Massa de dados *hardcoded*, asserções funcionais, validações e tratamentos de exceção. |
-| **FLOW** | Lógica de Negócio *(Application Logic)* | Orquestração de serviços e asserções funcionais | *Business Rule Changes*:<br>Mudança em cálculos, regras fiscais, políticas de elegibilidade ou critérios de aceitação. | Seletores de tela (XPath/CSS), URLs de endpoints, chaves de tabelas SQL ou inicialização de drivers. |
-| **POM** | Técnica *(Infrastructure Adapter)* | Encapsulamento de APIs, Banco de Dados e UI | *Technical Platform Changes*:<br>Refatoração do layout do front-end, mudança de ids, atualização de schemas de banco ou rota de API. | Lógica de negócio cruzada, validações de regras corporativas e interdependência com outros Page Objects. |
+| **TEST** | Declarar e parametrizar os casos de teste e suas variações de dados. | Parametrização e vínculo com o runner (por exemplo, templates data-driven ou testes parametrizados). | **Mudanças de dataset:**<br><br>Novas variações de dados, perfis ou chaves de ambiente. | Lógica de decisão funcional, ramificações que orquestram a jornada, asserções de aceitação ou de negócio, ou seletores técnicos. Iteração sobre dados e verificações técnicas do runner são permitidas (ADR-003). |
+| **SCENARIO** | Compor a jornada funcional macro, inclusive operações distintas (ADR-009). | Sequência declarativa de keywords de `FLOW`. | **Mudanças de fluxo:**<br><br>Mudanças na jornada macro ou na ordem de suas etapas. | Dados de negócio fixos (*hardcoded*), decisões de negócio, asserções implementadas no próprio `SCENARIO`, tratamento de exceções que altere o resultado funcional ou contorne o `FLOW`, ou chamadas diretas ao `POM`. |
+| **FLOW** | Processar a lógica funcional e ser dono das asserções funcionais. | Orquestração funcional de operações do `POM` e validação funcional. | **Mudanças de regra de negócio:**<br><br>Mudanças na lógica de negócio, em cálculos ou em critérios de aceitação. Mudanças de schema também chegam aos módulos `FLOW` que os validam. | Seletores de UI, URLs brutas, operações diretas sobre drivers ou clientes de rede/banco de dados, dados de teste escolhidos pelo próprio `FLOW` ou dependências do `FLOW` de outra operação distinta (ADR-009). |
+| **POM** | Abstrair e isolar a interação técnica com o SUT. | Encapsulamento técnico de UI, API, banco de dados ou outros protocolos; LOCATORS subordinado ao `POM` em implementações de UI (ADR-008). | **Mudanças técnicas:**<br><br>Layout, IDs de elementos ou localizadores, endpoints, protocolo ou o lado técnico de mudanças em contratos de API (construção da requisição, transporte). | Regras de negócio transversais, asserções funcionais ou de aceitação, validações de domínio ou roteamento baseado em significado de negócio. |
 
 ### 7.2 Diretrizes de Validação para Code Review
 
-A Matriz de Responsabilidades deve ser utilizada de forma ativa pelos Tech Leads e Arquitetos durante o processo de revisão de *Pull Requests*. Qualquer desvio das regras acima caracteriza uma violação arquitetural (vazamento de escopo) e deve causar a rejeição imediata do incremento de código. 
+Tech leads e arquitetos devem usar a matriz ativamente durante a revisão de *pull requests*. Um desvio dela é uma violação arquitetural (vazamento de escopo) e deve ser corrigido antes que a mudança seja aceita. As regras podem ser verificadas de forma manual, automatizada ou combinada, conforme o projeto (ADR-006).
 
-As três perguntas fundamentais para auditar um código baseado em LKDF são:
-1. **O POM está tomando decisões de negócio?** Se uma classe Page Object contiver uma condicional baseada em uma regra corporativa, o código está incorreto. O POM deve apenas expor ações imperativas brutas.
-2. **O Cenário conhece o dado real?** Se o arquivo de cenário exibir strings específicas de teste (como CPFs fictícios, e-mails específicos ou valores financeiros fixos), o isolamento foi quebrado. Esses valores devem residir estritamente na camada `TEST`.
-3. **O Fluxo está acoplado à tecnologia?** Se a camada de fluxo fizer referência a comandos nativos de automação (como `driver.find_element` ou instâncias diretas de clientes HTTP), a camada de infraestrutura falhou em ocultar a tecnologia de execução.
+Cinco perguntas ajudam a auditar um código baseado em LKDF:
+1. **O POM está tomando decisões de negócio?** Se um módulo do `POM` contiver uma condicional baseada em uma regra de negócio, o código está incorreto. O `POM` expõe ações técnicas e estado observado.
+2. **O SCENARIO seleciona, gera ou fixa (*hardcode*) dados de teste de negócio?** Se um arquivo de cenário definir ou fixar valores específicos de teste, como números de documento, e-mails ou valores financeiros fixos, a responsabilidade pelos dados foi colocada no lugar errado. O `SCENARIO` pode ler e mapear valores recebidos do `TEST` ou encaminhar resultados de etapas anteriores, mas não pode selecionar nem criar dados de teste de negócio.
+3. **O FLOW está acoplado à tecnologia?** Se um `FLOW` chamar comandos nativos de automação (como `driver.find_element`) ou operar um cliente HTTP diretamente, a camada técnica falhou em encapsular a tecnologia de execução.
+4. **O TEST implementa asserções funcionais ou contorna o SCENARIO chamando o FLOW diretamente?** Asserções funcionais pertencem ao `FLOW` e são alcançadas por meio do `SCENARIO`. Verificações técnicas, como uma falha de setup no runner ou a sincronização técnica no `POM`, não são asserções funcionais (ADR-001, ADR-003).
+5. **Um FLOW depende do FLOW de outra operação, ou seleciona/constrói seus próprios dados de teste?** Operações distintas são compostas pelo `SCENARIO`, e FLOWs comuns podem ser reutilizados; os dados de teste são selecionados pelo `TEST` (ADR-009, ADR-004).
+
+Os revisores também devem verificar se o `SCENARIO` nunca chama o `POM` diretamente e se, em implementações de UI, as definições de localizadores estão organizadas como LOCATORS dentro do `POM` e são consumidas somente pelo `POM` (ADR-001, ADR-008).
+
 ---
-## 8. Princípios Arquiteturais e Axiomas de Design
 
-A estabilidade a longo prazo e a imunidade à degradação sistêmica do LKDF são garantidas pela observância de quatro princípios arquiteturais fundamentais. Estes princípios funcionam como axiomas matemáticos: são regras absolutas que eliminam a ambiguidade no momento da escrita do código de automação e blindam o ecossistema contra o endividamento técnico.
+## 8. Princípios Arquiteturais e Regras de Design
 
-### 8.1 Dependency Rule (A Regra de Dependência Unidirecional)
-A arquitetura do LKDF impõe que as dependências de código devem apontar estritamente em uma direção linear e descendente. Nenhuma camada pode possuir visibilidade, conhecimento ou dependência estrutural (seja por herança, instanciação ou acoplamento por importação) de qualquer camada que esteja posicionada acima dela ou pulando níveis imediatos.
+O LKDF se apoia em quatro princípios arquiteturais. Eles são regras para escrever e revisar código de automação; segui-los tem o objetivo de reduzir a ambiguidade e limitar o acúmulo de dívida técnica, mas isso, por si só, não garante esses resultados (ADR-007).
 
-* **Fluxo de Acoplamento Permitido:** `TEST` &rarr; `SCENARIO` &rarr; `FLOW` &rarr; `POM`.
-* **Restrição Invariante:** É terminantemente proibido o acoplamento cíclico ou o bypass de níveis. A camada `TEST` jamais pode instanciar uma classe `POM` diretamente. A camada `POM` não pode retornar tipos ou dados que exijam interpretação lógica por parte de `SCENARIO`.
+### 8.1 Layer Dependency Rule (Regra de Dependência entre Camadas)
+No LKDF, as dependências de código entre camadas apontam para baixo, uma camada por vez. Esta é a regra de camadas do próprio LKDF, e não a Regra de Dependência da Clean Architecture, com a qual o LKDF não declara conformidade (ADR-002). Nenhuma camada pode depender de uma camada acima dela nem pular uma camada intermediária, seja por herança, instanciação ou imports.
 
-Ao restringir o tráfego de acoplamento a um canal unidirecional, eliminamos o surgimento de efeitos colaterais em cascata. Uma refatoração de infraestrutura na base do sistema de testes morre na sua respectiva interface de abstração, impedindo a propagação de erros para o topo da pirâmide de execução.
+* **Direção de dependência permitida:** `TEST` &rarr; `SCENARIO` &rarr; `FLOW` &rarr; `POM`. Dentro de `FLOW` e `POM`, os módulos podem depender de módulos comuns da mesma camada.
+* **Restrições:** dependências cíclicas e desvios de nível são proibidos; por exemplo, o `TEST` nunca instancia nem chama o `POM` diretamente. O `FLOW` de uma operação não pode depender do `FLOW` de outra operação distinta; a composição delas pertence ao `SCENARIO` (ADR-009). O `POM` não devolve dados que exijam interpretação de negócio por parte do `SCENARIO`.
 
-### 8.2 Strict Separation of Concerns (Separação Rígida de Conceitos)
-Este princípio estabelece que não há zonas cinzentas ou interseções de escopo no framework. Cada responsabilidade de engenharia pertence a um domínio geográfico único e estanque, eliminando qualquer tipo de *overlap* (sobreposição) conceitual.
+O `FLOW` depende diretamente dos módulos concretos do `POM`; não há interface de abstração entre eles, a menos que um projeto a introduza por decisão explícita (ADR-002). Restringir as dependências a uma direção tem o objetivo de limitar a propagação de mudanças internas ao `POM`, desde que as operações que ele expõe permaneçam estáveis. Como o `FLOW` depende diretamente de módulos concretos do `POM`, mudanças nas operações ou nos contratos expostos podem exigir alterações no `FLOW`, especialmente quando afetam os critérios funcionais que ele valida, como ocorre em mudanças de schema.
 
-* **Monopólio da Inteligência:** A inteligência algorítmica e a lógica computacional pertencem exclusivamente à camada `FLOW`. Nenhuma linha de lógica operacional ou condicional pode residir fora dela.
-* **Isolamento de Infraestrutura:** A manipulação física do sistema sob teste pertence exclusivamente à camada `POM`. Nenhuma chamada externa à camada de fluxo ou cenário deve conhecer elementos técnicos do protocolo de comunicação (HTTP, HTML DOM ou TCP).
+### 8.2 Strict Separation of Concerns (Separação Rígida de Responsabilidades)
+Cada responsabilidade de engenharia tem uma camada de origem, o que reduz a sobreposição conceitual:
 
-Se um comportamento ou validação puder ser interpretado como "regra de negócio", ele deve ser empurrado para o `FLOW`. Se for puramente um mapeamento físico de objeto, pertence ao `POM`. A separação rígida extirpa a confusão de design e padroniza a organização do repositório.
+* **Lógica funcional no FLOW:** decisões de negócio, tratamento funcional de exceções e asserções funcionais pertencem ao `FLOW`. Outras camadas podem conter lógica que não é funcional: o `TEST` pode iterar sobre dados, o `POM` pode conter sincronização técnica e o runner pode executar verificações técnicas (ADR-003).
+* **Interação técnica no POM:** as operações sobre o sistema sob teste pertencem ao `POM`. O `FLOW` e o `SCENARIO` não operam os elementos técnicos do protocolo de comunicação (HTTP, HTML DOM ou conexões de banco de dados).
 
-### 8.3 Immutability of Structure (A Imutabilidade Estrutural)
-O princípio da imutabilidade determina que as atribuições e o comportamento operacional de uma camada não podem ser modificados ou corrompidos por fatores externos ou conveniências de desenvolvimento. A estrutura de cada nível é estática e preserva suas características fundamentais:
+Se um comportamento ou validação expressa uma regra de negócio, ele pertence ao `FLOW`. Se é um mapeamento ou uma interação técnica, pertence ao `POM`. Essa separação tem o objetivo de reduzir a confusão de design e padronizar a organização do repositório.
 
-* **SCENARIO não contém lógica:** O cenário atua puramente como uma partitura musical ou um roteiro gramatical invariante. Ele dita a ordem, mas não altera o fluxo com base em decisões condicionais.
-* **TEST não contém estrutura:** O script de teste limita-se a um papel de gatilho e injeção de estado. Ele não desenha passos, não agrupa keywords e não define a jornada; ele simplesmente alimenta o esqueleto existente.
-* **FLOW não contém dados:** A camada de fluxo implementa funções puras que operam sobre parâmetros abstratos passados por referência. Ela não armazena strings estáticas (*hardcoded*), credenciais de acesso ou payloads de validação.
+### 8.3 Stability of Layer Roles (Estabilidade dos Papéis das Camadas)
+As responsabilidades de cada camada permanecem estáveis enquanto a implementação e a estrutura do código evoluem; elas não são flexibilizadas por conveniência de desenvolvimento:
 
-Essa imutabilidade garante o reuso massivo de código: a mesma estrutura lógica de negócio (`FLOW`) e a mesma jornada (`SCENARIO`) podem ser reutilizadas infinitas vezes por diferentes variações de dados (`TEST`), sem que um arquivo interfira na integridade do outro.
+* **O SCENARIO não contém lógica de negócio:** ele determina a ordem da jornada e compõe operações distintas, mas não altera o caminho com base em decisões de negócio.
+* **O TEST não contém a estrutura da jornada:** ele declara o caso e alimenta a jornada existente com dados; não define as etapas da jornada.
+* **O FLOW não escolhe dados de teste:** ele opera sobre os dados que recebe e não fixa valores de teste, credenciais ou payloads que substituam dados de teste. Ele é dono dos critérios funcionais usados para validar os resultados.
+
+Papéis estáveis favorecem o reuso: a mesma lógica funcional (`FLOW`) e a mesma jornada (`SCENARIO`) podem ser reutilizadas com diferentes variações de dados (`TEST`), cada uma com seu próprio custo de criação e manutenção (ADR-004).
 
 ### 8.4 Single Responsibility per Layer (Responsabilidade Única por Camada)
-Uma adaptação direta do princípio SOLID para o nível macro de arquitetura de software. Cada camada do LKDF tem **exatamente um tipo de responsabilidade de engenharia** e, por consequência, herda um único vetor de manutenção e mudança.
+Uma adaptação do princípio SOLID ao nível da arquitetura: cada camada do LKDF tem uma responsabilidade principal e, como consequência, um motivo principal para mudar. As setas do diagrama abaixo representam a organização conceitual das responsabilidades das camadas, não dependências de código nem ordem de implementação.
 
 ```text
                +-------------------------------------------+
@@ -393,308 +375,291 @@ Uma adaptação direta do princípio SOLID para o nível macro de arquitetura de
                +-------------------------------------------+
 ```
 
-Este encapsulamento assegura que a arquitetura seja altamente analisável. Se um teste quebrar porque o layout do front-end mudou, a responsabilidade é unicamente da camada POM. Se o teste quebrar porque a regra de cálculo de juros mudou, a responsabilidade é unicamente da camada FLOW. O desenvolvedor sabe exatamente qual arquivo abrir com base no sintoma da falha, reduzindo drasticamente o tempo médio de reparo (Mean Time To Repair - MTTR).
+Essa separação tem o objetivo de tornar a arquitetura mais fácil de analisar. Se um teste quebra porque o layout do front-end mudou, o primeiro lugar a examinar é o `POM`; se quebra porque uma regra de cálculo mudou, o primeiro lugar a examinar é o `FLOW`. Saber por onde começar a partir do sintoma da falha tem o objetivo de encurtar o diagnóstico; o efeito sobre o tempo de reparo é uma hipótese a ser medida, não um resultado garantido (ADR-007).
+
 ---
-## 9. Análise de Escalabilidade e Complexidade Computacional
 
-A eficiência econômica e operacional de uma arquitetura de software de teste é medida pela sua capacidade de absorver o crescimento do produto sem demandar um aumento proporcional ou geométrico no esforço de engenharia. Esta seção demonstra analiticamente como o LKDF governa o crescimento do código e mitiga a entropia sistêmica em ecossistemas *Enterprise* de larga escala.
+## 9. Modelo Conceitual de Custo
 
-### 9.1 Modelo de Crescimento Estruturado e Previsível
-Em abordagens tradicionais e não estruturadas, a expansão de uma suíte de testes gera um crescimento caótico, onde novos arquivos duplicam lógicas existentes e criam múltiplos pontos de falha. O LKDF resolve esse problema ao mapear caminhos de expansão ortogonais e previsíveis. O desenvolvimento de novos testes segue um modelo de crescimento direcionado por escopo:
+O custo de manter uma suíte de testes depende de como as mudanças no sistema sob teste e nos requisitos de teste se propagam pelo código de teste. Esta seção descreve, de forma qualitativa, onde o LKDF espera que as mudanças sejam absorvidas, as premissas de que essa expectativa depende e o que só pode ser afirmado após medição. Ela não oferece um modelo matemático nem limites assintóticos.
 
-* **Adição de Variantes Funcionais &rarr; TEST:** Quando o objetivo é expandir a cobertura de testes incluindo novos cenários de borda, caminhos de exceção, diferentes perfis de usuários ou combinações de valores, o esforço limita-se à adição de novos registros de dados imutáveis na camada `TEST`. O custo de engenharia de código novo é **zero ($O(0)$)**, pois reaproveita-se o esqueleto estrutural e lógico existente.
-* **Adição de Novas Regras de Negócio &rarr; FLOW:** Quando o sistema sob teste ganha uma nova política corporativa, uma validação inédita ou uma mudança em regras de cálculo, a alteração fica estritamente contida na criação ou modificação de métodos dentro da camada `FLOW`. Nenhuma outra camada sofre impactos colaterais.
-* **Adição de Novos Fluxos de Usuário &rarr; SCENARIO:** Quando uma nova jornada macro ou caso de uso estrutural é introduzido no produto (ex: uma nova modalidade de checkout ou um fluxo transacional inédito), o engenheiro atua exclusivamente na camada `SCENARIO`, combinando palavras-chave abstratas já existentes na camada de fluxo.
-* **Modernização e Alterações de Plataforma &rarr; POM:** Quando o sistema sob teste sofre modificações visuais, refatorações de layout no front-end, migrações de componentes gráficos ou atualizações em contratos técnicos de APIs e esquemas de banco de dados, o esforço de manutenção limita-se ao ajuste atômico dos seletores e métodos imperativos dentro da camada `POM`.
+### 9.1 Caminhos Esperados de Evolução
 
-### 9.2 Análise Assintótica de Complexidade (Análise Big-O)
-Para validar cientificamente a resiliência do LKDF, avalia-se o esforço acumulado de manutenção e escrita de código utilizando a notação assintótica Big-O, comparando-o com os modelos tradicionais baseados em scripts lineares ou acoplados.
+Em suítes não estruturadas, o crescimento costuma acontecer pela cópia de scripts existentes, o que duplica lógica e seletores e multiplica os lugares que uma mudança precisa alcançar. O LKDF atribui a cada tipo de mudança um local principal. Esses são os lugares onde se espera que o impacto de uma mudança se concentre, e não garantias de isolamento:
 
-#### A. O Modelo Tradicional (Acoplamento Geométrico)
-Em uma suíte de automação convencional, as lógicas de negócio, dados e seletores técnicos compartilham o mesmo escopo físico. À medida que o número de cenários de teste ($N$) aumenta e o número de elementos de interface e regras do sistema ($M$) se expande, a probabilidade de uma alteração técnica quebrar múltiplos scripts cresce de forma geométrica. 
+* **Novas variações de dados $\rightarrow$ TEST:** novos valores de borda, caminhos de exceção, perfis de usuário ou combinações de valores são adicionados como dados selecionados pelo `TEST`, reaproveitando a jornada e a lógica existentes. Isso pode não exigir código novo, mas cada variação ainda precisa ser criada, revisada, validada e mantida (ADR-004, item 6). Se uma variação precisar de um comportamento que o `FLOW` ainda não suporta, o `FLOW` também muda.
+* **Regras de negócio novas ou alteradas $\rightarrow$ FLOW:** espera-se que uma nova validação, política ou regra de cálculo seja implementada no `FLOW`. Se a regra precisar de novos dados, o contrato do dataset também muda; se precisar de uma nova interação técnica, o `POM` também muda.
+* **Novas jornadas de usuário $\rightarrow$ SCENARIO:** espera-se que uma nova jornada macro seja composta no `SCENARIO` a partir de keywords de `FLOW` existentes, inclusive com a composição de operações distintas (ADR-009). Quando a jornada precisa de uma operação que ainda não existe, o `FLOW` e o `POM` dela são criados primeiro, na ordem de implementação.
+* **Mudanças na interação técnica $\rightarrow$ POM:** espera-se que mudanças de layout, localizadores, endpoints e protocolos de comunicação com o SUT se concentrem no `POM`, desde que as operações que ele expõe ao `FLOW` permaneçam estáveis. Mudanças no motor de automação ou na infraestrutura de execução também podem exigir alterações nas fixtures do runner e em outros componentes da implementação. Como o `FLOW` depende diretamente de módulos concretos do `POM` (ADR-002), uma mudança nessas operações expostas chega ao `FLOW`; uma mudança no schema de uma resposta ou dos dados também chega aos módulos `FLOW` que os validam.
 
-O esforço de manutenção corretiva e o custo de propriedade do código (*Total Cost of Ownership*) escalam de forma quadrática:
+### 9.2 Premissas e Limites do Modelo
 
-$$\text{Complexidade}_{\text{Tradicional}} = O(N \times M) \approx O(N^2)$$
+**Benefício arquitetural esperado.** Onde os limites das camadas são mantidos, a maioria das mudanças tem um local principal conhecido, jornadas e lógica são reutilizadas em vez de duplicadas e espera-se que o esforço de crescimento da suíte seja mais previsível do que em uma suíte não estruturada.
 
-Essa curva de crescimento explica por que projetos de automação tradicionais invariavelmente tornam-se insustentáveis a longo prazo: o time passa a gastar mais tempo consertando testes antigos do que criando coberturas para novas funcionalidades.
+**Condições para esse benefício.** A expectativa depende de:
+* disciplina na manutenção dos limites das camadas, verificada por revisão, por automação ou pelas duas formas (ADR-006; Seção 12);
+* estabilidade das operações que o `POM` expõe ao `FLOW`;
+* contratos de dataset documentados (ADR-004);
+* natureza do sistema sob teste e de suas mudanças: mudanças frequentes em regras de negócio ou em estruturas de dados atingem mais de uma camada;
+* implementação, ferramenta e condições de ambiente, dados e concorrência que afetam a estabilidade dos testes (ADR-007).
 
-#### B. O Modelo LKDF (Isolamento Linear e Constante)
-Ao isolar cirurgicamente os vetores de mudança em camadas independentes, o LKDF quebra a interdependência geométrica entre cenários e infraestrutura. 
+**O que só pode ser afirmado após medição.** Reduções de esforço de manutenção, tempo de reparo, duplicação ou instabilidade são hipóteses. Elas só podem ser apresentadas como resultados com método reproduzível, amostra, baseline, período, métricas e limitações documentados (ADR-007, item 4). A Seção 13.3 lista indicadores que podem ser usados para isso. Comparações com outras abordagens também dependem da implementação comparada e do seu contexto (ADR-007, item 6).
 
-* **Manutenção por Alteração de Interface (Layout):** Quando ocorre uma mudança massiva na UI do sistema sob teste, o impacto de refatoração fica restrito unicamente à camada `POM`. O número de alterações necessárias é independente do número de cenários de teste existentes na suíte. Portanto, o esforço de manutenção técnica se comporta de forma constante:
-
-$$\text{Complexidade}_{\text{Refatoração UI}} = O(1)$$
-
-* **Expansão de Cobertura por Massa de Dados:** Quando o ecossistema exige testar centenas de novas permutações funcionais, o esforço limita-se à alimentação das matrizes de dados na camada `TEST`. Como não há escrita de novas lógicas de programação ou novos Page Objects, o custo de manutenção algorítmica é nulo:
-
-$$\text{Complexidade}_{\text{Expansão de Dados}} = O(0)$$
-
-* **Crescimento Geral da Suíte:** Quando novas jornadas completas de negócio precisam ser integradas, a adição de código nas camadas `SCENARIO` e `FLOW` segue uma progressão estritamente modular, modularizada pelo reaproveitamento massivo de keywords. O crescimento do custo de engenharia abandona a curva exponencial e estabiliza-se em um comportamento linear previsível:
-
-$$\text{Complexidade}_{\text{LKDF}} = O(N)$$
-
-Esse ganho de eficiência assintótica garante a alta escalabilidade do framework, permitindo que grandes corporações mantenham suítes com milhares de testes automatizados rodando em pipelines estáveis de CI/CD com um custo operacional mínimo e previsível.
 ---
+
 ## 10. Exemplo Conceitual de Implementação (Login System)
 
-Para demonstrar a viabilidade técnica e a separação física de conceitos preconizadas pelo LKDF, esta seção apresenta uma implementação de referência em linguagem Python para um sistema clássico de autenticação corporativa. O exemplo ilustra como o fluxo transiciona entre as quatro camadas de forma desacoplada e tipada.
+> **Pseudocódigo ilustrativo.** Os trechos abaixo são pseudocódigo no estilo Python que mostram o formato das quatro camadas. Eles não são executáveis como estão: o driver é um marcador abstrato fornecido por uma fixture que não é mostrada, e este repositório não contém implementação em Python. Para exemplos executáveis (Robot Framework e Playwright/TypeScript), veja [`doc/06_exemples.md`](doc/06_exemples.md).
+
+Esta seção usa o mesmo exemplo de autenticação do [README](README-pt.md) (§3.0), ampliado com uma segunda jornada para um usuário bloqueado. Ele mostra como os dados e as responsabilidades percorrem as quatro camadas. Os identificadores do código são mantidos em inglês nas duas versões deste documento.
 
 ### 10.1 Camada 4: POM LAYER (Technical Abstraction)
-A classe abaixo encapsula unicamente a mecânica de infraestrutura e interação com os elementos gráficos da página de login. Ela opera de forma imperativa e é desprovida de inteligência de negócio ou asserções funcionais.
+
+A classe abaixo encapsula a interação técnica com a página de login. Ela executa ações técnicas e expõe estado observado, sem lógica de negócio nem asserções funcionais. Os localizadores são mantidos como atributos por brevidade; em uma implementação de UI, eles podem ser organizados como LOCATORS dentro do `POM` (ADR-008).
 
 ```python
 class LoginPagePOM:
     """
-    Responsabilidade: Encapsular seletores e comandos físicos do Driver.
-    Propriedades: Sem lógica, sem regras de negócio, apenas execução técnica.
+    Responsabilidade: encapsular a interação técnica e os seletores de baixo nível.
+    Restrições: sem lógica de negócio e sem asserções funcionais. Pode expor estado técnico observado.
     """
-    def __init__(self, automation_driver):
-        self.driver = automation_driver
+    def __init__(self, driver):
+        self.driver = driver
         self.username_field = "css=input[name='username']"
         self.password_field = "css=input[name='password']"
         self.submit_button  = "id=btn-login"
-        self.error_message  = "class=alert-danger"
+        self.error_message  = "css=.alert-danger"
 
-    def preencher_campo_usuario(self, usuario: str):
-        self.driver.clear_and_type(self.username_field, usuario)
+    def fill_username_field(self, username: str):
+        self.driver.clear_and_type(self.username_field, username)
 
-    def preencher_campo_senha(self, senha: str):
-        self.driver.clear_and_type(self.password_field, senha)
+    def fill_password_field(self, password: str):
+        self.driver.clear_and_type(self.password_field, password)
 
-    def disparar_clique_autenticacao(self):
+    def trigger_authentication_click(self):
         self.driver.click(self.submit_button)
 
-    def capturar_texto_erro_autenticacao(self) -> str:
-        return self.driver.get_text(self.error_message)
+    def get_current_url(self) -> str:
+        return self.driver.get_current_url()
 
+    def get_authentication_error_text(self) -> str:
+        return self.driver.get_text(self.error_message)
 ```
 
 ### 10.2 Camada 3: FLOW LAYER (Business Logic Engine)
 
-A camada de fluxo orquestra os métodos atômicos expostos pelo POM e implementa a lógica algorítmica da automação, abrigando também as asserções de engenharia de software (*business assertions*).
+O fluxo orquestra as operações expostas pelo `POM` e é dono das asserções funcionais, que ele mesmo executa (ADR-003). Ele depende diretamente da classe concreta do `POM` (ADR-002, item 4) e usa apenas os dados que recebe.
 
 ```python
 class LoginFlow:
     """
-    Responsabilidade: Implementar a lógica funcional e asserções de comportamento.
-    Propriedades: Contém lógica, agnóstica a datasets e agnóstica a cenários.
+    Responsabilidade: orquestrar as ações do POM e ser dono das asserções funcionais.
+    Restrições: sem seletores, sem acesso direto ao driver e sem dados de teste próprios.
     """
     def __init__(self, login_pom: LoginPagePOM):
         self.login_pom = login_pom
 
-    def executar_fluxo_autenticacao(self, usuario: str, senha: str):
-        # Orquestração imperativa limpa
-        self.login_pom.preencher_campo_usuario(usuario)
-        self.login_pom.preencher_campo_senha(senha)
-        self.login_pom.disparar_clique_autenticacao()
+    def submit_credentials(self, username: str, password: str):
+        self.login_pom.fill_username_field(username)
+        self.login_pom.fill_password_field(password)
+        self.login_pom.trigger_authentication_click()
 
-    def validar_mensagem_bloqueio_esperada(self, mensagem_esperada: str):
-        mensagem_obtida = self.login_pom.capturar_texto_erro_autenticacao()
-        
-        # Asserção funcional de negócio centralizada na camada correta
-        if mensagem_esperada not in mensagem_obtida:
-            raise AssertionError(
-                f"Falha de validação de negócio. Esperado: '{mensagem_esperada}', "
-                f"mas o sistema retornou: '{mensagem_obtida}'"
-            )
+    def execute_authentication_flow(self, username: str, password: str, expected_url: str):
+        self.submit_credentials(username, password)
+        assert self.login_pom.get_current_url() == expected_url
 
+    def validate_authentication_error(self, expected_error: str):
+        obtained_error = self.login_pom.get_authentication_error_text()
+        assert expected_error in obtained_error, (
+            f"Erro esperado: '{expected_error}', mas o sistema retornou: '{obtained_error}'"
+        )
 ```
 
 ### 10.3 Camada 2: SCENARIO LAYER (Structural Layer)
 
-O cenário atua como um esqueleto gramatical declarativo que dita a ordem do caso de uso. Ele recebe o pacote de dados e o distribui para os fluxos competentes sem inspecioná-lo ou manipulá-lo.
+O cenário compõe cada jornada e encaminha ao `FLOW` os dados que recebe, mapeando campos do dataset para argumentos do `FLOW`. Ele invoca a validação do `FLOW` no ponto adequado da jornada (ADR-003), mas não toma decisões de negócio, não implementa asserções e não tem dados de negócio próprios.
 
 ```python
-class AutenticacaoScenario:
+class AuthenticationScenario:
     """
-    Responsabilidade: Definir a ordem estrutural invariante da jornada.
-    Propriedades: Sem lógica, sem dados hardcoded, sem tomada de decisão.
+    Responsabilidade: compor as jornadas funcionais e encaminhar os dados selecionados.
+    Restrições: sem decisões de negócio, sem valores de negócio fixos e sem asserções próprias.
     """
     def __init__(self, login_flow: LoginFlow):
         self.login_flow = login_flow
 
     def login_standard_flow(self, dataset: dict):
-        """Orquestra a sequência da jornada padrão repassando parâmetros por referência."""
-        self.login_flow.executar_fluxo_autenticacao(
-            usuario=dataset["username_input"],
-            senha=dataset["password_input"]
+        self.login_flow.execute_authentication_flow(
+            username=dataset["username_input"],
+            password=dataset["password_input"],
+            expected_url=dataset["expected_landing_url"],
         )
 
+    def login_locked_user_flow(self, dataset: dict):
+        self.login_flow.submit_credentials(
+            username=dataset["username_input"],
+            password=dataset["password_input"],
+        )
+        self.login_flow.validate_authentication_error(
+            expected_error=dataset["expected_error_message"],
+        )
 ```
 
 ### 10.4 Camada 1: TEST LAYER (Runtime Ingestion)
 
-A camada de teste atua como o gatilho de execução controlada pelo Test Runner. Ela realiza a carga das matrizes de dados imutáveis e inicia o pipeline top-down da arquitetura.
+A camada de teste declara cada caso, seleciona seus dados e inicia a execução por meio do `SCENARIO`. Uma fixture do runner é o ponto de composição que monta as camadas (ADR-001, ADR-002).
 
 ```python
 import pytest
 
-# Mock ou Fixture de simulação do driver técnico de automação
+# Ponto de composição: a fixture monta as camadas. `driver` vem de outra fixture (não mostrada).
 @pytest.fixture
-def driver_instance():
-    return MockDriverEngine()
+def authentication_scenario(driver):
+    return AuthenticationScenario(LoginFlow(LoginPagePOM(driver)))
 
-# ------------------------------------------------------------------------------
-# Variação 1: Fluxo de Sucesso
-# ------------------------------------------------------------------------------
-def test_autenticacao_sucesso_corporativo(driver_instance):
-    # Ingestão de Dados Imutável (TEST)
-    dataset_sucesso = {
-        "username_input": "user.enterprise@company.com",
-        "password_input": "SenhaSegura123!"
+def test_successful_authentication(authentication_scenario):
+    # Contrato do dataset: username_input (str), password_input (str), expected_landing_url (str).
+    # Apenas valores sintéticos; nunca versionar credenciais reais (ADR-004).
+    dataset = {
+        "username_input": "user@example.com",
+        "password_input": "<synthetic-password>",
+        "expected_landing_url": "https://example.com/dashboard",
     }
-    
-    # Montagem da árvore de dependências acíclica descendente do LKDF
-    pom_layer      = LoginPagePOM(driver_instance)
-    flow_layer     = LoginFlow(pom_layer)
-    scenario_layer = AutenticacaoScenario(flow_layer)
-    
-    # Disparo determinístico da estrutura do cenário
-    scenario_layer.login_standard_flow(dataset_sucesso)
-    
-    # Asserção de estado final de runtime gerenciada pelo runner
-    assert driver_instance.get_current_url() == "[https://company.com/dashboard](https://company.com/dashboard)"
+    # A asserção funcional roda dentro do FLOW, não aqui.
+    authentication_scenario.login_standard_flow(dataset)
 
-# ------------------------------------------------------------------------------
-# Variação 2: Fluxo de Exceção (Usuário Bloqueado)
-# ------------------------------------------------------------------------------
-def test_autenticacao_rejeitada_usuario_bloqueado(driver_instance):
-    # Ingestão de Dados Imutável (TEST)
-    dataset_bloqueio = {
-        "username_input": "usuario.suspeito@company.com",
-        "password_input": "QualquerSenha",
-        "error_feedback": "Acesso bloqueado por múltiplas tentativas incorretas."
+def test_locked_user_is_rejected(authentication_scenario):
+    # Contrato do dataset: username_input (str), password_input (str), expected_error_message (str).
+    dataset = {
+        "username_input": "locked.user@example.com",
+        "password_input": "<synthetic-password>",
+        "expected_error_message": "Access blocked after multiple failed attempts.",
     }
-    
-    pom_layer      = LoginPagePOM(driver_instance)
-    flow_layer     = LoginFlow(pom_layer)
-    scenario_layer = AutenticacaoScenario(flow_layer)
-    
-    # Execução do MESMO esqueleto estrutural do cenário com dados de exceção
-    scenario_layer.login_standard_flow(dataset_bloqueio)
-    
-    # Invocação da validação lógica hospedada no FLOW correspondente
-    flow_layer.validar_mensagem_bloqueio_esperada(dataset_bloqueio["error_feedback"])
-
+    authentication_scenario.login_locked_user_flow(dataset)
 ```
+
+Nenhum dos testes implementa asserções funcionais nem chama o `FLOW` ou o `POM` diretamente: o `TEST` seleciona os dados e delega ao `SCENARIO`, o `SCENARIO` compõe as etapas e encaminha os dados, o `FLOW` executa as asserções e o `POM` realiza a interação técnica.
+
 ---
+
 ## 11. Comparação entre Modelos Tradicionais e a Arquitetura LKDF
 
-A avaliação de viabilidade técnica de uma arquitetura de testes exige um mapeamento de trade-offs em relação aos modelos de desenvolvimento convencionais. Esta seção confronta as características da automação baseada em scripts imperativos (*Script-based Automation*) com as propriedades estruturais introduzidas pelo LKDF.
+Avaliar uma arquitetura de testes exige mapear seus *trade-offs* em relação às abordagens convencionais. A comparação abaixo contrasta a intenção de design do LKDF com características comuns de suítes não estruturadas, baseadas em scripts. Automação baseada em scripts não é necessariamente desestruturada: a coluna da esquerda descreve um padrão comum, e não toda suíte baseada em scripts. A comparação é qualitativa: os resultados reais dependem da implementação comparada, do sistema sob teste e do contexto, e não são medidos aqui (ADR-007).
 
 ### 11.1 Matriz de Comparação Técnica
 
-| Dimensão de Engenharia | Automação Tradicional Baseada em Scripts | Abordagem Estruturada LKDF |
-| :--- | :--- | :--- |
-| **Grau de Acoplamento** | **Alto (Monolítico):** Dados, fluxos relacionais de negócio e seletores de infraestrutura técnica coabitam o mesmo arquivo e escopo físico. | **Nulo (Desacoplado):** Separação estrita em camadas através de interfaces e assinaturas de métodos fortemente tipados. |
-| **Modularidade & Reuso** | **Baixo:** Código escrito de forma procedural. Passos idênticos e jornadas repetitivas são duplicados exaustivamente em múltiplos scripts. | **Alto (Composição de Keywords):** Componentes puramente modulares. Fluxos de negócio são escritos uma vez e reutilizados por infinitos cenários. |
-| **Complexidade de Manutenção** | **Alta (Efeito Dominó):** Mudanças simples na UI ou em uma regra de cálculo exigem refatoração manual e caótica em dezenas de arquivos de teste. | **Baixa (Isolada):** O sintoma da falha aponta cirurgicamente para a camada responsável. Mudanças na UI afetam apenas o POM ($O(1)$). |
-| **Gerenciamento de Dados** | **Acoplado:** Massa de dados inserida via strings e valores fixos (*hardcoded*) diretamente no corpo dos scripts de execução. | **Isolado (Data-Driven):** Massa de dados externa, imutável e injetada via runtime na camada externa (`TEST`), com esforço de código zero ($O(0)$). |
-| **Estabilidade (Flakiness)** | **Instável:** Mistura de esperas implícitas, seletores de interface e asserções gera falsos-positivos frequentes em esteiras de CI/CD. | **Determinístico:** Banimento de lógica em camadas operacionais elimina concorrências de estado, gerando execuções repetíveis. |
-| **Filosofia de Design** | **Empírica:** Focada na entrega rápida de scripts isolados (macros) sem preocupação com o ciclo de vida e a dívida técnica do código. | **Orientada à Arquitetura:** Alinhada com padrões clássicos de software (Clean Architecture, GoF) e normas de qualidade (ISO 25010). |
+| Dimensão de Engenharia | Suítes Não Estruturadas Baseadas em Scripts (Padrão Comum) | Abordagem Estruturada LKDF |
+| --- | --- | --- |
+| **Grau de Acoplamento** | **Frequentemente alto:** dados, fluxos de negócio e seletores técnicos costumam compartilhar o mesmo arquivo e escopo. | **Menor por projeto:** as responsabilidades são separadas em quatro camadas. O `FLOW` ainda depende diretamente de módulos concretos do `POM` (ADR-002), por isso mudanças nas operações que o `POM` expõe podem chegar ao `FLOW`. |
+| **Modularidade & Reuso** | **Frequentemente baixo:** costuma conter código procedural, com passos e jornadas duplicados entre scripts. | **Projetado para reuso:** keywords de `FLOW` e jornadas podem ser reutilizadas por muitos cenários. |
+| **Complexidade de Manutenção** | **Frequentemente alta (efeito dominó):** uma mudança na UI ou em uma regra de cálculo pode exigir edições em muitos arquivos de teste. | **Esperada como menor:** cada tipo de mudança tem um local principal (Seção 9); algumas mudanças ainda atingem mais de uma camada. |
+| **Gerenciamento de Dados** | **Frequentemente acoplado:** os dados de teste costumam ficar fixos (*hardcoded*) no corpo dos scripts. | **Separado:** o `TEST` seleciona os dados a partir de datasets com contratos documentados; cada variação de dados ainda tem custo (ADR-004). |
+| **Estabilidade (Flakiness)** | **Frequentemente difícil de diagnosticar:** quando esperas, seletores e asserções ficam misturados, a causa de uma falha é difícil de localizar. | **Mais fácil de classificar:** a sincronização técnica (`POM`) é separada das asserções funcionais (`FLOW`). Isso não elimina a intermitência (ADR-007). |
+| **Filosofia de Design** | **Frequentemente empírica:** pode priorizar a entrega inicial de scripts individuais em detrimento da consistência arquitetural de longo prazo. | **Orientada à arquitetura:** baseada na separação de responsabilidades e em decisões documentadas (ADRs); inspirada na Clean Architecture, sem declarar conformidade com ela (ADR-002). |
 
 ### 11.2 O Impacto na Curva de Custos do Ciclo de Vida (SDLC)
 
-A longo prazo, a diferença entre os dois modelos reflete-se diretamente no balanço financeiro e na velocidade de entrega (*Time-to-Market*) da engenharia de produto:
+Ao longo do tempo, espera-se que as diferenças entre as duas abordagens apareçam no custo de manutenção e na velocidade de entrega:
 
-1. **Na Automação Baseada em Scripts:** O custo de manutenção cresce a uma taxa geométrica. Chega-se a um ponto de inflexão técnica onde a equipe de qualidade passa a atuar de forma 100% reativa, gastando todo o seu tempo útil corrigindo scripts quebrados em vez de expandir a cobertura de testes para novas features.
-2. **Na Automação Baseada em LKDF:** O investimento inicial em design eScaffolding arquitetural estabiliza o custo de evolução do projeto. A criação de novas variantes de teste torna-se uma atividade puramente declarativa de configuração de dados, liberando os engenheiros de software em teste (SDETs) para focar na resiliência da infraestrutura e em testes de maior valor agregado.
+1. **Em suítes não estruturadas baseadas em scripts:** o custo de manutenção tende a crescer com a duplicação. As equipes podem chegar a um ponto em que a maior parte do esforço vai para corrigir scripts quebrados, e não para ampliar a cobertura.
+2. **Na automação baseada em LKDF:** o investimento inicial em design e estruturação (*scaffolding*) tem o objetivo de tornar o custo de evolução mais previsível. Adicionar variações de teste passa a ser principalmente uma atividade de dados, embora os dados ainda tenham custo (ADR-004), o que pode liberar os engenheiros para trabalhos de maior valor. Esses são efeitos esperados; sua ocorrência precisa ser medida (Seção 13.3).
+
 ---
+
 ## 12. Limitações, Contrapartidas e Desafios de Implementação
 
-Nenhuma arquitetura de software é uma solução universal isenta de compromissos (*silver bullet*). O princípio fundamental da engenharia de software baseia-se na análise detalhada de *trade-offs*. Para que o LKDF entregue a escalabilidade linear e o isolamento de manutenção prometidos, a organização deve estar ciente das suas limitações intrínsecas e dos desafios operacionais associados à sua adoção.
+Nenhuma arquitetura de software é uma solução universal (*silver bullet*); toda escolha arquitetural envolve *trade-offs*. Para que o LKDF entregue os benefícios pretendidos, como manutenção mais previsível e mudanças localizadas, a organização precisa conhecer suas limitações e os desafios operacionais de sua adoção.
 
 ### 12.1 Curva de Aprendizagem Inicial Elevada
-A automação tradicional baseada em scripts lineares possui uma barreira de entrada técnica muito baixa, permitindo que profissionais iniciantes ou analistas de testes manuais escrevam automações funcionais rapidamente. O LKDF, por outro lado, exige maturidade avançada em Engenharia de Software.
 
-* **Pré-requisitos Técnicos:** Os engenheiros de qualidade (SDETs) devem dominar conceitos complexos de Orientação a Objetos (OO), padrões de projeto GoF (como *Adapter*, *Facade* e *Strategy*), inversão de controlo e injeção de dependências.
-* **Impacto no Onboarding:** O tempo necessário para que um novo colaborador compreenda a topologia de fluxo e consiga programar em conformidade com as restrições das camadas é superior ao de frameworks convencionais, demandando a implementação de programas estruturados de mentoria e pareamento (*Pair Programming*).
+A automação baseada em scripts tem uma barreira de entrada baixa, o que permite que iniciantes ou analistas de testes manuais escrevam automações funcionais rapidamente. O LKDF exige mais maturidade em engenharia de software.
+
+* **Pré-requisitos técnicos:** os engenheiros precisam entender o design em camadas, a separação de responsabilidades e os limites e atribuições de cada camada, além dos padrões de projeto usados pela implementação (por exemplo, *Facade* ou *Adapter*). O LKDF não exige injeção de dependência nem inversão de controle; elas só são necessárias quando um projeto introduz explicitamente abstrações entre `FLOW` e `POM` (ADR-002).
+* **Impacto no onboarding:** o tempo de que um novo integrante precisa para entender as camadas e trabalhar dentro dos seus limites é maior do que em frameworks convencionais, o que pede mentoria estruturada e programação em par (*pair programming*).
 
 ### 12.2 Sobrecarga Inicial de Código (*Boilerplate Code*)
-Para cenários extremamente simples, produtos em estágio inicial de validação (MVPs) ou aplicações com ciclo de vida curto, o LKDF apresenta uma sobrecarga de engenharia desproporcional.
 
-* **Esforço Mínimo de Inicialização:** A criação de um único caso de teste simples exige a instanciação de arquivos e classes em quatro níveis distintos (`TEST`, `SCENARIO`, `FLOW` e `POM`). Se a aplicação sob teste for pequena e raramente sofrer alterações, o custo de arquitetar e interligar estas camadas pode superar o benefício do desacoplamento.
-* **Recomendação de Aplicabilidade:** O LKDF é uma solução projetada para ecossistemas *Enterprise*, sistemas de missão crítica e produtos de software consolidados de longo prazo. Não é recomendado para automações descartáveis ou testes de curtíssimo ciclo de vida.
+Para cenários muito simples, produtos em estágio inicial (MVPs) ou aplicações com ciclo de vida curto, o LKDF pode acrescentar uma sobrecarga de engenharia desproporcional.
+
+* **Esforço mínimo de inicialização:** um único caso de teste simples exige arquivos ou módulos em quatro camadas (`TEST`, `SCENARIO`, `FLOW` e `POM`). Se a aplicação sob teste for pequena e raramente mudar, o custo de projetar e conectar essas camadas pode superar o benefício da separação.
+* **Recomendação de aplicabilidade:** o LKDF é mais adequado a produtos de vida longa, sistemas críticos e suítes que devem crescer. Para automações descartáveis ou testes de vida muito curta, a sobrecarga pode não compensar.
 
 ### 12.3 Risco de Degradação por Declínio de Disciplina (Erosão Arquitetural)
-O maior inimigo de uma arquitetura baseada em camadas é a perda de disciplina técnica ao longo do tempo. Sob a pressão de prazos de entrega apertados, os desenvolvedores tendem a ignorar as fronteiras do design.
 
-* **Vazamento de Conceitos:** É comum observar engenheiros a embutir asserções de negócio na camada `POM` "para poupar tempo", ou a colocar strings fixas (*hardcoded*) na camada `SCENARIO`. 
-* **Quebra da Regra de Dependência:** Pequenas violações, como fazer uma camada superior aceder diretamente a primitivas de infraestrutura pulando níveis, invalidam toda a modelagem matemática de complexidade constante $O(1)$, reintroduzindo o acoplamento geométrico e o *flakiness*.
+O principal risco para uma arquitetura em camadas é a perda de disciplina técnica ao longo do tempo. Sob prazos apertados, as equipes podem estar mais propensas a contornar os limites do design, especialmente quando as regras arquiteturais não são revisadas de forma consistente.
 
-### 12.4 Necessidade Mandatória de Governança Automatizada
-Devido ao risco iminente de erosão arquitetural citado no ponto anterior, **o LKDF não se sustenta apenas com base em manuais ou acordos verbais**. Ele exige a implementação de mecanismos tecnológicos de barreira (*guardrails*).
+* **Vazamento de conceitos:** engenheiros podem embutir asserções de negócio no `POM` "para ganhar tempo" ou colocar valores fixos (*hardcoded*) no `SCENARIO`.
+* **Quebra das regras de dependência:** pequenas violações, como permitir que uma camada superior acesse diretamente primitivas técnicas ou fazer o `FLOW` de uma operação depender do `FLOW` de outra operação, reintroduzem o acoplamento que as camadas pretendem evitar e enfraquecem a localização de mudanças descrita na Seção 9.
 
-* **Linters Estáticos de Dependência:** Torna-se obrigatória a inclusão de ferramentas de análise estática de arquitetura (como `Import-Linter` em Python ou `ArchUnit` em ecossistemas Java/Node) integradas diretamente no pipeline de CI/CD. Estas ferramentas devem analisar a árvore de compilação e chumbar de forma automática qualquer *Pull Request* que apresente uma violação de dependência entre as camadas (ex: um `import` do POM dentro do cenário).
+### 12.4 Verificação das Regras Arquiteturais
+
+Por causa do risco de erosão, as regras arquiteturais precisam ser verificadas. A verificação pode ser manual (revisão de código com base na matriz de responsabilidades e nas perguntas de revisão da Seção 7.2), automatizada ou combinada, conforme a linguagem, a estrutura e a maturidade do projeto (ADR-006). A automação é recomendável quando seu benefício justifica o custo de implementá-la e mantê-la; ela não é um requisito para aplicar o LKDF.
+
+* **Verificações automatizadas:** ferramentas de análise estática de dependências, como o `import-linter` no ecossistema Python ou o ArchUnit no ecossistema Java, podem codificar parte das regras de camadas e ser executadas em um pipeline de CI. Quando um projeto adota uma delas, deve documentar a ferramenta, a versão, a configuração, as regras cobertas, o comando e sua integração efetiva com a CI (ADR-006, item 4).
+* **Estado atual do repositório de referência:** as regras são verificadas por revisão; não há verificação estática de dependências nem bloqueio em CI configurados (veja o [README](README-pt.md), §4.2).
+
+A existência de regras arquiteturais não mostra que elas são respeitadas. A arquitetura define responsabilidades e limites; a implementação e as evidências de sua verificação mostram até que ponto esses limites são mantidos.
+
 ---
-## 13. Benefícios Consolidados e Retorno sobre o Investimento (ROI)
 
-A implementação do LKDF converte o esforço de engenharia de qualidade em um ativo estratégico de alta previsibilidade. Ao alinhar as práticas de teste aos padrões de design de software de produção, a organização colhe benefícios diretos que impactam desde a operação diária das equipas até os indicadores de desempenho executivos.
+## 13. Benefícios Esperados e Retorno sobre o Investimento
+
+Os benefícios abaixo são efeitos esperados da arquitetura: hipóteses, não resultados medidos. Se eles ocorrem depende da implementação, do sistema sob teste, do ambiente, dos dados e da consistência com que os limites das camadas são mantidos (Seção 9.2). A Seção 13.3 lista indicadores que podem ser usados para medi-los (ADR-007).
 
 ### 13.1 Benefícios Técnicos e Operacionais
-* **Resiliência e Eliminação do Flakiness:** Ao banir a inteligência algorítmica e as validações das camadas de infraestrutura (`POM`), o framework isola as condições de concorrência e latência de rede. O resultado é uma redução drástica de falsos-positivos nos pipelines de integração contínua.
-* **Máximo Reaproveitamento de Código:** O desacoplamento total permite que um fluxo de negócio implementado na camada `FLOW` seja reutilizado por dezenas de cenários distintos. A engenharia de testes deixa de ser uma atividade de replicação e passa a ser uma atividade de composição modular.
-* **Agilidade na Manutenção (MTTR Reduzido):** O Tempo Médio de Reparo (*Mean Time to Repair*) de um teste diminui significativamente. Se um elemento visual muda, o desenvolvedor altera uma única linha no `POM`. Se uma regra fiscal é atualizada, altera-se apenas o método correspondente no `FLOW`. A raiz do problema é identificada e corrigida de forma cirúrgica.
-* **Independência Tecnológica:** A camada de negócios está completamente blindada contra as ferramentas de execução subjacentes. Se a organização decidir migrar o motor de automação (ex: de Selenium para Playwright), todo o investimento em dados (`TEST`), jornadas (`SCENARIO`) e lógica (`FLOW`) é preservado. A alteração fica 100% contida e isolada na camada `POM`.
 
-### 13.2 Impacto no Negócio e Retorno Financeiro (ROI)
-* **Redução do Custo Total de Propriedade (TCO):** Ao estabilizar o crescimento da complexidade do código em uma escala linear $O(N)$ em vez de geométrica $O(N^2)$, o custo de manutenção a longo prazo cai exponencialmente. A equipa gasta menos horas em manutenção reativa e mais tempo em cobertura proativa.
-* **Aceleração do Time-to-Market:** Com pipelines de CI/CD estáveis e confiáveis, os deploys em produção deixam de ser travados por instabilidades da automação. A engenharia de produto ganha velocidade e confiança para realizar entregas de alta frequência.
-* **Otimização da Capacidade da Equipa (Capacity):** Engenheiros seniores passam a focar na evolução da arquitetura e na criação de novos aceleradores lógicos (`FLOW`), enquanto analistas de negócio ou engenheiros juniores conseguem expandir a cobertura de testes apenas alimentando matrizes declarativas de dados (`TEST`), sem necessidade de criar novas linhas de código complexo.
+* **Diagnóstico mais fácil da instabilidade:** separar a sincronização técnica (`POM`) das asserções funcionais (`FLOW`) tem o objetivo de facilitar a distinção entre falhas técnicas e funcionais e de reduzir algumas causas de instabilidade. Isso não elimina a intermitência (ADR-007, item 2).
+* **Reuso:** keywords de `FLOW` e jornadas são projetadas para serem reutilizadas por vários cenários, o que transforma parte da engenharia de testes de replicação em composição.
+* **Esforço de manutenção:** quando um elemento visual muda, espera-se que a mudança se concentre no `POM`; quando uma regra de negócio muda, no `FLOW`. Mudanças nas operações que o `POM` expõe, ou em schemas, podem atingir mais de uma camada.
+* **Migração de ferramenta:** quando o motor de automação muda (por exemplo, de Selenium para Playwright), espera-se que as quatro responsabilidades permaneçam reconhecíveis, e parte do investimento em dados, jornadas e lógica pode ser preservada. Implementações e interfaces ainda podem mudar em todas as camadas.
 
-### 13.3 Matriz de Métricas de Sucesso
+### 13.2 Impacto no Negócio e Retorno sobre o Investimento (ROI)
 
-```text
-  +-----------------------------+-----------------------------+-----------------------------+
-  |      MÉTRICA DE PROCESSO    |     CENÁRIO TRADICIONAL     |       CENÁRIO COM LKDF      |
-  +-----------------------------+-----------------------------+-----------------------------+
-  |  Tempo de Triagem e Reparo  |  Alto (Horas ou dias caçan- |  Baixo (Minutos; causa raiz |
-  |  de Testes Quebrados (MTTR) |  do o erro nos scripts)     |  isolada por camada)        |
-  +-----------------------------+-----------------------------+-----------------------------+
-  |  Taxa de Falsos-Positivos   |  Alta (Pipelines instáveis  |  Próxima a Zero (Determin-  |
-  |  no Pipeline (Flakiness)    |  que destroem a confiança)  |  ismo técnico no POM/FLOW)  |
-  +-----------------------------+-----------------------------+-----------------------------+
-  |  Esforço de Escala para     |  Geométrico (Mais código,   |  Nulo / Zero de Código      |
-  |  Novos Dados de Borda       |  mais duplicação)           |  (Apenas injeção no TEST)   |
-  +-----------------------------+-----------------------------+-----------------------------+
-  |  Reutilização de Lógica     |  Mínima (Cultura de Copiar  |  Máxima (Keywords e Fluxos  |
-  |  de Negócio / Jornadas      |  e Colar scripts lineares)  |  como blocos lego globais)  |
-  +-----------------------------+-----------------------------+-----------------------------+
-  ```
+* **Custo Total de Propriedade (TCO):** espera-se que a menor duplicação e as mudanças mais localizadas reduzam o custo de manutenção a longo prazo, em comparação com uma suíte não estruturada. O tamanho de qualquer redução depende do contexto e precisa ser medido.
+* **Velocidade de entrega:** pipelines mais confiáveis podem reduzir atrasos causados por instabilidade da automação. A estabilidade dos pipelines também depende de causas externas à arquitetura, como o ambiente e o sistema sob teste.
+* **Capacidade da equipe:** engenheiros seniores podem se concentrar na evolução do `FLOW` e do `POM`, enquanto colaboradores com menos experiência em programação podem adicionar variações de dados dentro dos contratos de dataset documentados. Essas variações ainda precisam de revisão e manutenção (ADR-004).
 
----
-Não necessário.
+### 13.3 Métricas para Medir os Benefícios Esperados
 
-Todos esses cinco assuntos (manutenção centralizada, escalabilidade linear, reuso massivo, separação clara de responsabilidades e arquitetura previsível) já foram profundamente mapeados, detalhados e fundamentados teoricamente ao longo dos capítulos anteriores e consolidados na matriz de métricas do Capítulo 13.
+A matriz abaixo lista indicadores que podem fornecer evidências a favor ou contra cada benefício esperado. Ela não contém valores esperados: os resultados devem ser apresentados com seu contexto, baseline, período e limitações (ADR-007).
+
+| Benefício Esperado | Indicador | Método ou Fonte de Medição |
+| --- | --- | --- |
+| Menos falhas intermitentes | Taxa de instabilidade: reexecuções necessárias / execuções totais, com uma definição operacional de instabilidade | Histórico de execuções da CI em um período definido |
+| Diagnóstico e reparo mais rápidos | Tempo para diagnosticar e resolver falhas de automação | Registros de falhas e correções, da execução com falha até a correção |
+| Menor esforço de manutenção | Esforço registrado por mudança no sistema sob teste | Registros de esforço por mudança |
+| Impacto mais localizado das mudanças | Número de arquivos alterados por mudança, classificados por camada (indicador indireto de quanto uma mudança se espalha, não uma medida de esforço) | Histórico do controle de versão |
+| Reuso em vez de duplicação | Reuso de keywords e adaptadores; quantidade de lógica duplicada | Análise estática da suíte |
+| Crescimento mais rápido da cobertura | Tempo para adicionar um novo cenário e uma nova variação de dados | Registros de tempo por mudança |
+| Melhor classificação das falhas | Taxa de falhas atribuídas, separadamente, a ambiente, dados, sincronização e produto | Registros de triagem das execuções com falha |
 
 ---
 
-### 14. Referências Normativas e Bibliográficas
+## 14. Referências Normativas e Bibliográficas
 
 1. **ISO/IEC/IEEE 29148:2018** - *Systems and software engineering — Life cycle processes — Requirements engineering*. Organização Internacional de Normalização (ISO), Genebra, Suíça.
-2. **ISO/IEC 25010:2011** - *Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — System and software quality models*. Organização Internacional de Normalização (ISO), Genebra, Suíça.
+2. **ISO/IEC 25010:2023** - *Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model*. Organização Internacional de Normalização (ISO), Genebra, Suíça.
 3. MARTIN, Robert C. **Clean Architecture: A Craftsman's Guide to Software Structure and Design**. Prentice Hall, 2017.
 4. EVANS, Eric. **Domain-Driven Design: Tackling Complexity in the Heart of Software**. Addison-Wesley, 2003.
 5. GAMMA, Erich; HELM, Richard; JOHNSON, Ralph; VLISSIDES, John. **Design Patterns: Elements of Reusable Object-Oriented Software**. Addison-Wesley, 1994.
-6. INTERNATIONAL SOFTWARE TESTING QUALIFICATIONS BOARD (ISTQB). **Advanced Level Test Automation Engineer Syllabus**. ISTQB, 2016.
+6. INTERNATIONAL SOFTWARE TESTING QUALIFICATIONS BOARD (ISTQB). **Certified Tester Advanced Level – Test Automation Engineering Syllabus**. Versão 2.0, 3 de maio de 2024. ISTQB.
+7. FOWLER, Martin. **Page Object**. 10 de setembro de 2013. Disponível em: <https://martinfowler.com/bliki/PageObject.html>.
+8. DIJKSTRA, Edsger W. **On the role of scientific thought** (EWD 447). 30 de agosto de 1974. E. W. Dijkstra Archive. Disponível em: <https://www.cs.utexas.edu/~EWD/transcriptions/EWD04xx/EWD447.html>.
 
 ---
 
-### 15. Conclusão Geral
+## 15. Conclusão Geral
 
-O **Layered Keyword-Driven Framework (LKDF)** redefine a maturidade da engenharia de qualidade ao demonstrar que o código de teste não deve ser tratado como um subproduto volátil, mas sim com o mesmo rigor, padrões de design e disciplina aplicados ao software de produção.
+O **Layered Keyword-Driven Framework (LKDF)** propõe tratar o código de teste com o mesmo rigor, os mesmos padrões de design e a mesma disciplina aplicados ao software de produção, e não como um subproduto volátil.
 
-Ao estabelecer fronteiras intransigentes e unidirecionais entre dados (`TEST`), estrutura (`SCENARIO`), lógica (`FLOW`) e infraestrutura (`POM`), o LKDF neutraliza a entropia geométrica tradicional das suítes de automação corporativas, substituindo-a por um modelo de crescimento previsível e assintoticamente linear $O(N)$.
+Ele estabelece limites explícitos entre dados (`TEST`), estrutura (`SCENARIO`), lógica (`FLOW`) e interação técnica (`POM`), com direção de dependência descendente entre as camadas e decisões arquiteturais documentadas (ADRs). Esses limites foram projetados para localizar o impacto das mudanças, apoiar o reuso e a rastreabilidade e tornar mais previsível o crescimento do esforço de manutenção.
 
-Os benefícios gerados — que compreendem desde a eliminação do *flakiness* e centralização de manutenções até o reuso massivo de componentes lógicos — culminam em uma redução drástica do Custo Total de Propriedade (TCO) e na blindagem tecnológica do ecossistema de testes. Em última análise, o LKDF dota as organizações de uma infraestrutura de qualidade escalável, confiável e governável, transformando a automação de testes em um acelerador estratégico para esteiras modernas de entrega contínua.
-
----
-
-## Author
-
-**Eduardo Felizardo**  
-Senior QA Automation Engineer | Software Architecture in Test Systems   
-São Paulo, Brazil
+Esses são benefícios esperados, não garantias. Sua realização depende da implementação, da consistência com que os limites são mantidos e verificados e do contexto de cada projeto. Somente a medição pode demonstrar se esses benefícios realmente ocorrem (Seção 13.3). A arquitetura define as responsabilidades e os limites; a implementação e as evidências de sua verificação mostram até que ponto esses limites são respeitados.
 
 ---
+
+## 👤 Autor
+
+**Eduardo Felizardo Cândido**  
+Senior QA Automation Engineer | Software Architecture in Test Systems  
+Designer do Framework LKDF

@@ -17,7 +17,7 @@
 
 The **Layered Keyword-Driven Framework (LKDF)** is a reference architecture for test automation, designed to address the maintenance problems and uncontrolled code growth common in large test suites.
 
-LKDF combines established testing patterns (**Page Object Model**, **Keyword-Driven**, and **Data-Driven Testing**) with layered-architecture principles of separation of concerns. It organizes every automated check into four layers with distinct responsibilities and a downward-only dependency direction. The architecture is designed to reduce coupling, limit the impact of changes, and make maintenance more predictable. It does not by itself guarantee the absence of flaky tests or a specific maintenance-cost curve; see [ADR-007](doc/adr/ADR-007-claims-and-measurement.md).
+LKDF combines established testing patterns (**Page Object Model**, **Keyword-Driven**, and **Data-Driven Testing**) with layered-architecture principles of separation of concerns. It organizes every automated check into four layers with distinct responsibilities and a downward dependency direction between layers. The architecture is designed to reduce coupling, limit the impact of changes, and make maintenance more predictable. It does not by itself guarantee the absence of flaky tests or a specific maintenance-cost curve; see [ADR-007](doc/adr/ADR-007-claims-and-measurement.md).
 
 LKDF is a layered architecture with a downward dependency direction. It is inspired by Clean Architecture's separation of concerns, but it does not claim full conformance with the Clean Architecture Dependency Rule or Dependency Inversion; see [ADR-002](doc/adr/ADR-002-dependency-direction-and-abstractions.md).
 
@@ -31,7 +31,7 @@ Three related but distinct concepts govern how the layers relate ([ADR-001](doc/
 
 * **Functional execution order:** `TEST → SCENARIO → FLOW → POM`. This is the runtime control flow of a test.
 * **Implementation order:** `POM → FLOW → SCENARIO → TEST`. Each layer is built on top of the one below it.
-* **Source-code dependencies (imports):** a layer may depend only on the layers below it, within the boundaries defined in §2.0. Runtime call order alone does not define the import rules; the actual imports must be checked in the code.
+* **Source-code dependencies (imports):** a layer may depend on the immediately lower layer and, where defined by the architecture, on common modules of its own layer or on supporting resources within its assigned responsibilities (§2.0). It must not skip layers or depend on a higher layer. One operation's `FLOW` must not depend on the `FLOW` of another, distinct operation ([ADR-009](doc/adr/ADR-009-cross-operation-composition-in-scenario.md)). Runtime call order alone does not define the import rules; the actual imports must be checked in the code.
 
 No layer may bypass an intermediate layer. Composition and infrastructure mechanisms such as runner fixtures or dependency injection may provision technical resources (for example, a browser or HTTP session), provided they are documented and do not bypass the functional responsibilities of the layers.
 
@@ -80,7 +80,7 @@ graph TD
 
 ```
 
-The **source-code dependencies** form a separate graph. In it, every arrow means *depends on (imports)*. It is not an execution order: for example, `FLOW → schema resources` means FLOW imports schema definitions, not that a schema runs after FLOW. It reflects the imports used by this repository's examples, where FLOW depends directly on concrete POM resources and modules (the option documented in ADR-002, item 4):
+The **source-code dependencies** form a separate graph. In it, every arrow means *depends on (imports)*. It is not an execution order: for example, `FLOW → schema resources` means FLOW imports schema definitions, not that a schema runs after FLOW. The diagram shows the dependency relationships permitted by the LKDF architecture. It includes the direct dependency from FLOW to concrete POM resources and modules, as documented in ADR-002, item 4. Known implementation dependencies that do not conform to these rules are documented separately in §1.0.1:
 
 ```mermaid
 graph TD
@@ -88,16 +88,29 @@ graph TD
     TEST -.->|imports test data| DATA[Data-driven resources]
     SCENARIO -->|imports| FLOW[FLOW]
     FLOW -->|imports| POM[POM]
+    FLOW -->|imports| FLOW_COMMON["FLOW common<br>(e.g. schema validation; ADR-009 exception)"]
     FLOW -.->|imports schemas| SCHEMAS[Schema resources]
     POM -->|imports| POM_COMMON["POM common<br>(sessions)"]
     POM -->|imports| LOCATORS["LOCATORS<br>(UI only, subordinate to POM — ADR-008)"]
     FIXTURE["Runner fixture<br>(documented composition mechanism:<br>provisions the session for the test)"] -.->|imports| POM_COMMON
 ```
 
+### 1.0.1 Known non-conforming dependency (current implementation, not part of the architecture)
+
+The diagram below is **not** a permitted dependency. It records what exists today in the code of one example, so that it is not mistaken for the architecture:
+
+```mermaid
+graph LR
+    FLOW_A["FLOW of an operation<br>(e.g. get_pet_by_id)"] -.->|imports, not permitted by ADR-009| FLOW_B["FLOW of another operation<br>(e.g. add_pet)"]
+    linkStyle 0 stroke:#b22222,stroke-width:2px,stroke-dasharray: 5 5
+```
+
+Eight `FLOW`s in `petstore_api_v_2` import the `FLOW` of the operation that creates their precondition. ADR-009 (Accepted) does not permit this: when a journey needs distinct operations, `SCENARIO` composes them. The migration has not been carried out (see [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). This subsection should be removed once the implementation has been migrated and verified as compliant with ADR-009.
+
 ### 1.1 The Layered Mental Model
 
 * **`TEST` = Variance:** Declares the test case, selects or provides its data (*Data-Driven*), and starts execution through `SCENARIO`. Adding a data variation may require no code change, but it still has a cost: creating, reviewing, validating, and maintaining the data ([ADR-004](doc/adr/ADR-004-test-data-and-parameterization.md)).
-* **`SCENARIO` = Structure:** Composes the functional journey as a declarative sequence of keywords. It receives the selected data and forwards it to `FLOW`. It does not hardcode business values, make business decisions, or implement assertions itself.
+* **`SCENARIO` = Structure:** Composes the functional journey as a declarative sequence of keywords. It receives the selected data and forwards it to `FLOW`. When a journey needs distinct operations (for example, creating a resource and then reading it by the id the creation returned), `SCENARIO` composes them and forwards the data each step needs ([ADR-009](doc/adr/ADR-009-cross-operation-composition-in-scenario.md)). It does not hardcode business values, make business decisions, or implement assertions itself.
 * **`FLOW` = Logic:** The functional core. It prepares and orchestrates operations with the data it receives, makes the business decisions the case requires, and owns and executes the functional assertions.
 * **`POM` = Technical Execution:** Encapsulates the technical interaction with the System Under Test (SUT) over UI, API, database, or other protocols. It may expose observed technical state, but it does not decide whether a behavior meets a requirement. The name *POM* is kept for this layer even though Page Object Model is a UI term. Specializations vary: Page/Component Objects for UI, API clients for APIs, technical access for databases ([ADR-005](doc/adr/ADR-005-technical-adapters-and-pom-scope.md)). In UI implementations, **LOCATORS** is a structure subordinate to POM, not a fifth layer: only POM consumes locator definitions ([ADR-008](doc/adr/ADR-008-locators-as-pom-substructure.md)).
 
@@ -113,6 +126,8 @@ To maintain design integrity during peer Code Reviews, every code change must ma
 | **SCENARIO** | Compose the macro-level functional journey. | Modifications to the system's macro user experience workflows. | Hardcoded business data, business decisions, assertions implemented in SCENARIO itself, exception handling that changes the functional outcome or bypasses FLOW, or direct calls to POM. SCENARIO may invoke FLOW validation keywords at the appropriate point of the journey. Normal error propagation and runner-level technical handling (e.g. setup/teardown) are not restricted. |
 | **FLOW** | Process domain logic and own functional assertions. | Evolving business logic, calculations, or functional criteria. | UI selectors (XPath/CSS), raw URLs, or direct interaction with driver engines or network/database clients. |
 | **POM** | Abstract and isolate technical infrastructure. | UI layout refactoring, altered IDs or locators, endpoint or protocol changes, or the technical side of API contract changes (request construction, transport). Schema changes also reach the schema resources and the `FLOW` modules that validate them (see §6.0). | Cross-cutting business rules, functional/acceptance assertions, domain validations, or logical routing based on business meaning. |
+
+Composition of distinct operations belongs to `SCENARIO`: one operation's `FLOW` does not import or call the `FLOW` of another, distinct operation. Common FLOWs that do not belong to a specific operation, such as schema validation, may be reused by any `FLOW` ([ADR-009](doc/adr/ADR-009-cross-operation-composition-in-scenario.md)).
 
 ---
 
@@ -236,7 +251,7 @@ LKDF's structural constraints are defined independently of any tool used to veri
 
 ### 4.1 The Four Absolute Structural Prohibitions:
 
-1. **No Layer May Depend on a Higher Layer or Bypass an Intermediate One:** Dependencies point strictly downward (`TEST` $\rightarrow$ `SCENARIO` $\rightarrow$ `FLOW` $\rightarrow$ `POM`). Documented composition mechanisms such as runner fixtures may provision technical resources, but they must not bypass the functional responsibilities of the layers ([ADR-001](doc/adr/ADR-001-layer-boundaries.md)).
+1. **No Layer May Depend on a Higher Layer or Bypass an Intermediate One:** Dependencies between layers point downward, one layer at a time (`TEST` $\rightarrow$ `SCENARIO` $\rightarrow$ `FLOW` $\rightarrow$ `POM`). Within `FLOW` and `POM`, modules may depend on common modules of the same layer. However, one operation's `FLOW` must not depend on the `FLOW` of another, distinct operation ([ADR-009](doc/adr/ADR-009-cross-operation-composition-in-scenario.md)). Documented composition mechanisms such as runner fixtures may provision technical resources, but they must not bypass the functional responsibilities of the layers ([ADR-001](doc/adr/ADR-001-layer-boundaries.md)).
 2. **The `SCENARIO` Layer Is Strictly Forbidden from Invoking the `POM` Layer:** Scenarios compose the functional journey. Skipping the orchestration in `FLOW` to trigger technical actions directly breaks the encapsulation boundaries and can leave a response without functional validation.
 3. **The `FLOW` Layer May Not Operate Driver Engines or Low-Level Clients Directly:** Flows compute business logic and functional assertions, and they delegate technical interaction to `POM`. The boundary is between *passing* a technical context and *using* it:
    * **Permitted — passing a context through:** when the adapter's implementation requires it, `FLOW` may receive a technical context (for example, a Playwright `APIRequestContext` or a browser/page handle) and pass it unchanged to `POM`. This must be documented in the example or project where it happens. Passing a context does **not** make `FLOW` independent of the tool: in a typed language, `FLOW` still references the tool's types (for example, Playwright's `APIRequestContext`), which is a compile-time dependency. This permission is a boundary on *operations*, not a claim of technological independence.
@@ -318,7 +333,7 @@ The benefits below are **architectural objectives and hypotheses**, not measured
 
 ## 7.0 Technical Deep Dive
 
-For the architectural rationale, references to standards (ISO/IEC/IEEE 29148, ISO/IEC 25010), and the conceptual cost model, see **[WHITEPAPER.md](WHITEPAPER.md)** ([Portuguese version](WHITEPAPER-pt.md)). Quantitative statements in the whitepaper should be read according to [ADR-007](doc/adr/ADR-007-claims-and-measurement.md): as hypotheses unless backed by documented evidence.
+For the architectural rationale, references to standards (ISO/IEC/IEEE 29148, ISO/IEC 25010), and the conceptual cost model, see **[WHITEPAPER.md](WHITEPAPER.md)** ([Portuguese version](WHITEPAPER-pt.md)). The whitepaper presents architectural benefits as design objectives and hypotheses, not as measured results or guarantees. Claims and supporting evidence should be interpreted in accordance with [ADR-007](doc/adr/ADR-007-claims-and-measurement.md).
 
 ---
 
