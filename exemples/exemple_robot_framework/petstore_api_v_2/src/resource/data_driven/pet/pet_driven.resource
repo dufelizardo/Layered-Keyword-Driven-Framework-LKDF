@@ -21,11 +21,19 @@
     or deleted on the shared server").
 
     Dataset contract — ownership marker: every pet a case deletes or changes (delete_pet_seed_pet,
-    update_pet_with_form_seed_pet and the *_removed_pet_404 datasets) carries exactly one tag, named
-    "lkdf-owner-" plus 12 random hex characters. Each dataset generates its own value when a suite imports
-    this resource. Before deleting or changing the pet, the journey reads it back and requires the same tags
-    (`GET Get Pet By Id - Confirm Ownership`). The 48-bit suffix makes a collision unlikely, not impossible;
-    the check does not prove that the id is exclusive.
+    update_pet_with_form_seed_pet_200, update_pet_with_form_seed_pet_405 and the *_removed_pet_404
+    datasets) carries exactly one tag, named "lkdf-owner-" plus 12 random hex characters.
+    - Each of these datasets is referenced by exactly one test case and generates its own random marker
+      when a suite imports this resource.
+    - Different datasets are intended to have different markers, but a random collision remains possible.
+    - The value is generated per suite import, not per execution of a case: a retry of the same case in
+      the same suite run reuses it.
+    - Before deleting or changing the pet, the journey reads it back and requires the same tags
+      (`GET Get Pet By Id - Confirm Ownership`).
+    - The 48-bit suffix makes a collision unlikely, not impossible; the check does not prove that the id is
+      exclusive.
+    - The one-case rule is verified by review, counting the references in test/: no dataset with a marker
+      may be referenced by zero cases or by more than one. Nothing in the framework enforces it.
 
     Dataset contract — find_by_tags 200 case: find_by_tags_random_tag is "lkdf-us007-" plus 12 random hex
     characters. Robot evaluates it when a suite imports this resource, so the generated value is reused
@@ -62,9 +70,10 @@ ${get_pet_by_id_invalid_id_400}             not-a-numeric-id
 # get_pet_by_id — 404=Pet not found: the pet the case creates and deletes before the lookup
 ${get_pet_by_id_removed_pet_404}            ${{ dict(copy.deepcopy($add_pet_valid_payload), tags=[{'id': '0', 'name': 'lkdf-owner-' + uuid.uuid4().hex[:12]}]) }}
 
-# update_pet_with_form (POST /pet/{petId}) — the pet to seed, the valid form fields, and the 405 variant
-# (405=Invalid input: the valid form with name emptied and status outside available|pending|sold)
-${update_pet_with_form_seed_pet}           ${{ dict(copy.deepcopy($add_pet_valid_payload), tags=[{'id': '0', 'name': 'lkdf-owner-' + uuid.uuid4().hex[:12]}]) }}
+# update_pet_with_form (POST /pet/{petId}) — one pet to seed per case, the valid form fields, and the 405
+# variant (405=Invalid input: the valid form with name emptied and status outside available|pending|sold)
+${update_pet_with_form_seed_pet_200}       ${{ dict(copy.deepcopy($add_pet_valid_payload), tags=[{'id': '0', 'name': 'lkdf-owner-' + uuid.uuid4().hex[:12]}]) }}
+${update_pet_with_form_seed_pet_405}       ${{ dict(copy.deepcopy($add_pet_valid_payload), tags=[{'id': '0', 'name': 'lkdf-owner-' + uuid.uuid4().hex[:12]}]) }}
 &{update_pet_with_form_valid_form}         name=doggie    status=available
 ${update_pet_with_form_invalid_data_405}    ${{ dict($update_pet_with_form_valid_form, name='', status='invalid_status_value') }}
 

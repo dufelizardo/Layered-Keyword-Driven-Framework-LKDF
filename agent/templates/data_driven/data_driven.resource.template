@@ -34,7 +34,8 @@ ${<<operation>>_seed_payload}    ${{ {'<<field_1>>': <<valid_value_1>>, '<<field
 # <<operation>> — the resource the not_found case creates and then deletes, so it reads an id it removed itself.
 # Never a fixed or arbitrary id presumed to be free: on a shared environment it can belong to another client's
 # record, and a write (PUT/DELETE) sent to it can change that record (agent/IMPLEMENTATION.md Step 5).
-# <<marker_field>> carries a marker generated for the case; the journey reads it back before deleting.
+# <<marker_field>> carries a marker; use this dataset in exactly one test case (it is evaluated once per suite
+# import, so cases sharing it would share the marker). The journey reads the marker back before deleting.
 ${<<operation>>_removed_payload}    ${{ {'<<field_1>>': <<valid_value_1>>, '<<field_2>>': '<<valid_value_2>>', '<<marker_field>>': 'lkdf-owner-' + uuid.uuid4().hex[:12]} }}
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 

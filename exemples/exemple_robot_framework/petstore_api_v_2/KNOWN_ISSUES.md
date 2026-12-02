@@ -101,10 +101,15 @@ from regressions.
   {"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"not-a-numeric-id\""}
   ```
 - **Repro**: `curl -i https://petstore.swagger.io/v2/pet/not-a-numeric-id -H "Accept: application/json"`
-- **Verified**: `404 != 400` in 9 of 9 live suite runs, on 2 days (test start times, local machine clock, UTC−03:00).
+- **Verified**: `404 != 400` in 12 of 12 live suite runs, on 3 days (test start times, local machine clock,
+  UTC−03:00).
   - 2026-11-29: all 7 runs (13:28:02, 13:28:08, 13:54:00, 13:54:50, 14:13:12, 14:13:25, 14:13:38). Direct
     reproduction: a request returned `404` with server `Date: Sun, 29 Nov 2026 17:21:16 GMT`.
   - 2026-11-30: both runs (14:25:45, 14:26:03). No direct reproduction that day.
+  - 2026-12-02: all 3 runs (13:50:59, 13:51:28, 16:18:51), with the same body, each on a different version of the code
+    (`main` before the pet migration, the migrated branch, and the branch with the endpoint-variable and 404
+    corrections). They are three suite runs on one date, not independent reproductions on different days. No direct
+    reproduction that day.
 - **Cause**: not determined. The body is quoted verbatim above; this file does not infer the server's internal
   handling from it.
 - **Impact**: a client relying on the documented `400` to distinguish a malformed id from a missing pet can't, since
@@ -118,20 +123,23 @@ from regressions.
 ## Divergences under monitoring
 
 The entries below are divergences from the documented contract observed in live suite runs against the shared,
-publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they
-are recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs:
-O-1 (7 of 7) and O-2 (9 of 9) on two days (2026-11-29 and 2026-11-30); O-3, O-4 and O-5 (2 of 2 each) on one
-day (2026-11-29). On 2026-12-01 each of O-1 to O-4 was observed again in a direct reproduction (Python `requests`, one
-request per step, no suite run). Each entry should be reviewed (moved to the numbered findings above, or removed)
-once additional evidence beyond the dates it currently documents is available, such as a direct reproduction on a
-subsequent day, a live suite run on another date, or independent evidence of the same server behavior. With the
-2026-12-01 reproductions, O-1 to O-4 now have such evidence; O-5 does not. No reclassification decision has been made.
+publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they are
+recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs: O-1 (10
+of 10) and O-2 (12 of 12) on three days (2026-11-29, 2026-11-30 and 2026-12-02); O-3, O-4 and O-5 (2 of 2 each) on one
+day (2026-11-29); O-6 (1 of 1) on 2026-12-02. On 2026-12-01 each of O-1 to O-4 was observed again in a direct
+reproduction (Python `requests`, one request per step, no suite run). Each entry should be reviewed (moved to the
+numbered findings above, or removed) once additional evidence beyond the dates it currently documents is available,
+such as a direct reproduction on a subsequent day, a live suite run on another date, or independent evidence of the
+same server behavior. With the 2026-12-01 reproductions, O-1 to O-4 now have such evidence; O-5 and O-6 do not. No
+reclassification decision has been made.
 
 ### O-1. `POST /pet/{petId}` with an invalid form returned `200`, not the documented `405`
 
 - **Suite**: `test/pet/update_pet_with_form/US-009.robot` (CT-002 — `Validate POST Update Pet With Form - HTTP 405 METHOD NOT ALLOWED`)
 - **Method / endpoint**: `POST https://petstore.swagger.io/v2/pet/{petId}` (`application/x-www-form-urlencoded`)
-- **Scenario**: a pet is first seeded with `POST /pet` (`${update_pet_with_form_seed_pet}`), then its form is posted
+- **Scenario**: a pet is first seeded with `POST /pet` (`${update_pet_with_form_seed_pet}` in the runs recorded
+  here; it was renamed `${update_pet_with_form_seed_pet_405}` after these runs, and no live run with the renamed
+  dataset has been recorded), then its form is posted
   with `name` empty and `status` outside the `Pet.status` enum (`available, pending, sold`):
   `name=&status=invalid_status_value` (`${update_pet_with_form_invalid_data_405}`).
 - **Spec** (`paths./pet/{petId}.post`): `petId` is `integer`/`int64`; `name` and `status` are `formData` strings;
@@ -140,7 +148,8 @@ subsequent day, a live suite run on another date, or independent evidence of the
 - **Observed**: `200`, body `{"code":200,"type":"unknown","message":"<petId>"}`. In the direct reproductions of
   2026-11-29 and 2026-12-01, reading the pet back right after returned it with `"status":"invalid_status_value"`
   and `"name":"doggie"` (unchanged): the out-of-enum `status` was stored, the empty `name` was not.
-- **Runs**: `200 != 405` in 7 of 7 live suite runs, on 2 days (test start times, local machine clock, UTC−03:00).
+- **Runs**: `200 != 405` in 10 of 10 live suite runs, on 3 days (test start times, local machine clock,
+  UTC−03:00).
   - 2026-11-29: all 5 runs (13:54:06, 13:54:56, 14:13:15, 14:13:28, 14:13:40). Direct reproduction with Python
     `requests` (the library RequestsLibrary uses): seed, form update and read-back at server
     `Date: Sun, 29 Nov 2026 17:20:54–17:20:55 GMT`. The seeded pet was deleted afterwards.
@@ -150,6 +159,10 @@ subsequent day, a live suite run on another date, or independent evidence of the
     read-back state did not match the state its cleanup rule required, so it did not delete the seeded pet. The
     O-4 reproduction then received the same id, replaced that record and deleted it (see "Server-assigned ids on
     2026-12-01" below).
+  - 2026-12-02: all 3 runs (13:51:05, 13:51:34, 16:19:07), with the same kind of body, each on a different version of
+    the code (`main` before the pet migration, the migrated branch, and the branch with the endpoint-variable and 404
+    corrections). They are three suite runs on one date, not independent reproductions on different days. No direct
+    reproduction that day.
 - **Repro**:
   ```
   curl -s -X POST https://petstore.swagger.io/v2/pet -H "Content-Type: application/json" -H "Accept: application/json" \
@@ -173,12 +186,17 @@ subsequent day, a live suite run on another date, or independent evidence of the
 - **Observed**: `404`, body
   `{"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"not-a-numeric-id\""}`
   (quoted verbatim, not interpreted here).
-- **Runs**: `404 != 400` in 9 of 9 live suite runs, on 2 days (test start times, local machine clock, UTC−03:00).
+- **Runs**: `404 != 400` in 12 of 12 live suite runs, on 3 days (test start times, local machine clock,
+  UTC−03:00).
   - 2026-11-29: all 7 runs (13:53:50, 13:54:39, 13:56:19, 13:56:28, 14:13:18, 14:13:31, 14:13:43). Direct
     reproduction with Python `requests` at server `Date: Sun, 29 Nov 2026 17:20:57 GMT`.
   - 2026-11-30: both runs (14:25:51, 14:26:09). No direct reproduction that day.
   - 2026-12-01: direct reproduction with Python `requests` at server `Date: Tue, 01 Dec 2026 21:42:54 GMT`:
     `404`, same body. No suite run that day.
+  - 2026-12-02: all 3 runs (13:51:10, 13:51:39, 16:19:18), with the same body, each on a different version of the code
+    (`main` before the pet migration, the migrated branch, and the branch with the endpoint-variable and 404
+    corrections). They are three suite runs on one date, not independent reproductions on different days. No direct
+    reproduction that day.
 - **Repro**: `curl -i -X DELETE https://petstore.swagger.io/v2/pet/not-a-numeric-id -H "Accept: application/json"`
 - **Cause**: not determined.
 - **Where it's asserted in this repo**: `src/flow/pet/delete_pet/delete_pet_flow.resource`, keyword
@@ -216,7 +234,9 @@ subsequent day, a live suite run on another date, or independent evidence of the
   of execution. The case now creates its own Pet with a randomly suffixed tag generated for the suite and asserts
   that this Pet is returned (README, "Pilot"). It therefore no longer reads the shared data in which these
   out-of-enum items were observed, and will not produce new evidence for this entry. The Pet it creates is not
-  deleted afterwards.
+  deleted afterwards. Its first live runs with this design, on 2026-12-02, sent the query to `/pet` because of
+  an endpoint-variable collision (`doc/03_constraints.md`, Constraint 7) and failed with `405`; after the
+  endpoint variables were renamed, the case passed.
 - **Cause**: not determined.
 - **Where it's asserted in this repo**: `src/flow/pet/find_by_tags/find_by_tags_flow.resource`, keyword
   `GET Find Pets By Tags - Status Code 200`, via `Validate Array Schema` → `Validate Object Schema` against
@@ -270,6 +290,25 @@ subsequent day, a live suite run on another date, or independent evidence of the
   `PUT Update Pet - Status Code 404`. Since 2026-12-02 the case is skipped (`robot:skip`): running it writes a
   Pet at a fixed id on the shared server. Its redesign is pending.
 
+### O-6. `GET /pet/findByTags` with an empty tag value returned `200`, not the documented `400`
+
+- **Suite**: `test/pet/find_by_tags/US-007.robot` (CT-002 — `Validate GET Find Pets By Tags - HTTP 400 BAD REQUEST`)
+- **Method / endpoint**: `GET https://petstore.swagger.io/v2/pet/findByTags?tags=`
+- **Scenario**: TEST selects `@{find_by_tags_invalid_value_400}`, a list holding one empty string, so the
+  request carries `tags=` with no value.
+- **Spec** (`paths./pet/findByTags.get`, read on 2026-12-01): `tags` is required (array, `collectionFormat:
+  multi`); response `400` ("Invalid tag value"). The operation is marked `deprecated: true`.
+- **Expected**: `400`.
+- **Observed**: `200` at server `Date: Wed, 02 Dec 2026 19:18:46 GMT`, with an array of 3 Pets, each carrying
+  one tag whose `name` is `""`; 2 of them had `"status":""`. Observed once; not reproduced.
+- **Runs**: `200 != 400` in 1 of 1 live suite run that reached this endpoint (2026-12-02, test start 16:18:47).
+  The earlier runs that day failed for a different reason, in the suite: an endpoint-variable collision
+  (`doc/03_constraints.md`, Constraint 7) sent the request to `/pet`, which answered `405`. That framework
+  failure is fixed; this entry records the server's answer once the request reached the endpoint.
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/pet/find_by_tags/find_by_tags_flow.resource`, keyword
+  `GET Find Pets By Tags - Status Code 400`. The assertion follows the documented contract.
+
 **About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
 clock (Windows, `E. South America Standard Time`, UTC−03:00, no DST). On 2026-11-29 that clock ran about 7 seconds
 ahead of the server's `Date` header (measured three times), so the server `Date` values are the reference for the
@@ -289,6 +328,21 @@ header, which has one-second resolution; no clock offset was measured that day.
 - **Observed implication**: receiving an id from a write request did not show that the record belonged only to
   that request.
 
+## Server-assigned ids on 2026-12-02 (observation, not a contract divergence)
+
+- **Fact — reuse after deletion**: in the run of 2026-12-02 at 16:18 (local clock, UTC−03:00), US-010 CT-001
+  created a Pet that received id `9223372036854775306`, confirmed it and deleted it (`200`). Seconds later, the
+  Pet created by US-010 CT-003 received the same id. The ownership check read the new Pet's marker, so the
+  deletion that followed acted on that case's own Pet.
+- **Fact — range**: the ids assigned in that run were `9223372036854775292` to `9223372036854775306`, about 500
+  below `9223372036854775807` (2^63−1), and lower than ids seen on 2026-12-01 (2^63−1, assigned twice; up to
+  `9223372036854775789` in a `findByTags` result).
+- **Projection (not observed)**: if the assigned ids reach 2^63−1 again, repeated ids may become more frequent,
+  as on 2026-12-01. When that will happen, and how the server will then behave, has not been determined.
+- **Observed implication**: the server may reuse an id after deletion. Therefore, an id returned by the server
+  is not guaranteed to remain unique across successive creations or permanently associated with one creation.
+  Before deleting or changing a Pet it created, a case confirms that the record still carries its marker.
+
 ## Records this suite wrote or deleted on the shared server (incidents)
 
 Unlike the rest of this file, this section records effects of this test suite, not divergences of the server.
@@ -301,7 +355,7 @@ Unlike the rest of this file, this section records effects of this test suite, n
   - 13:54:54 the second run's `PUT` created the Pet again; it was not deleted.
 - **2026-12-02** (regression runs of the pet migration): at 13:51:00 `GET /pet/999999999` returned `200` with a Pet named `"Pet Fantasma"`, a record this suite did not write. At 13:51:10 US-010 CT-003 sent `DELETE /pet/999999999`, received `200`, and **deleted that record**. The next run's `GET` and `DELETE` on the id returned `404`.
 - **What it shows**: a fixed id does not represent a missing resource on a shared server. A `DELETE` or a `PUT` on such an id can delete or overwrite another client's data, and on this server `PUT /pet` on an id with no record created one.
-- **Change**: US-008 CT-003 and US-010 CT-003 now create a Pet, delete it, and act on that id (`PET - GET BY ID - GET - REMOVED PET`, `PET - DELETE - DELETE - REMOVED PET`). Before deleting a Pet it created, each of these journeys, and US-010 CT-001, reads it back and requires the marker tag the case sent (`GET Get Pet By Id - Confirm Ownership`); if the record does not match, nothing is deleted. US-009 runs the same check before its form update. This does not prove that the id is exclusive. US-003 CT-003 (`PUT`) is skipped with the `robot:skip` tag until it is redesigned (O-5); its dataset still holds `999999999`. The `404` cases of the store and user operations still use fixed identifiers (`999999999`, `nonexistent_user_99`); the write cases among them (`delete_order`, `update_user`, `delete_user`) must not be run until their groups are migrated.
+- **Change**: US-008 CT-003 and US-010 CT-003 now create a Pet, delete it, and act on that id (`PET - GET BY ID - GET - REMOVED PET`, `PET - DELETE - DELETE - REMOVED PET`). Before deleting a Pet it created, each of these journeys, and US-010 CT-001, reads it back and requires the marker tag the case sent (`GET Get Pet By Id - Confirm Ownership`); if the record does not match, nothing is deleted. US-009 runs the same check before its form update. This does not prove that the id is exclusive. US-003 CT-003 (`PUT`) is skipped with the `robot:skip` tag until it is redesigned (O-5); its dataset still holds `999999999`. The `404` cases of the store and user operations still use fixed identifiers (`999999999`, `nonexistent_user_99`); the write cases among them (`delete_order`, `update_user`, `delete_user`) must not be run until their groups are migrated. In the run of 2026-12-02 at 16:18 (local clock), no request was sent to `999999999` and all five ownership checks passed.
 
 ---
 
@@ -314,4 +368,4 @@ drafts (title + body, and the exact `gh issue create` command) live in
 `github_issues/swagger-api_swagger-petstore/` — they haven't been filed yet
 because `gh` wasn't available in the environment that authored them. See
 `github_issues/README.md` for the submission steps. Findings 3 and 4 have no upstream draft yet. The divergences
-under monitoring (O-1 to O-5) should not be reported upstream while they are not classified as confirmed findings.
+under monitoring (O-1 to O-6) should not be reported upstream while they are not classified as confirmed findings.
