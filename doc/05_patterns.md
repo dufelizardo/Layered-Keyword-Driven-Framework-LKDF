@@ -41,13 +41,13 @@ The default in this repo is to dispatch on the literal HTTP status code. `petsto
 
 ```robotframework
 Pet - Get By Id - GET - By HTTP Status Code
-    [Arguments]    ${meuPetData}    ${meuHTTP}
+    [Arguments]    ${meuPetId}    ${meuHTTP}
     IF    '${meuHTTP}' == '200'
-        GET Get Pet By Id - Status Code 200    ${meuPetData}
+        GET Get Pet By Id - Status Code 200    ${meuPetId}
     ELSE IF    '${meuHTTP}' == '400'
-        GET Get Pet By Id - Status Code 400    ${meuPetData}
+        GET Get Pet By Id - Status Code 400    ${meuPetId}
     ELSE IF    '${meuHTTP}' == '404'
-        GET Get Pet By Id - Status Code 404    ${meuPetData}
+        GET Get Pet By Id - Status Code 404    ${meuPetId}
     ELSE
         Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
     END
@@ -75,46 +75,46 @@ The real HTTP status is still asserted *inside* each per-scenario keyword either
 
 A case that reads, updates or deletes an existing resource needs a reference to it that is valid right now — an id, or another identifier such as a username. When the target is a shared server whose data isn't under the project's control (as with `petstore_api_v_2`'s public demo instance), a hardcoded reference could vanish at any time, so the case creates the resource first.
 
-### Current implementation (`petstore_api_v_2`)
+### Following ADR-009: pet operations and the `find_by_tags` pilot
 
-This is the code in the repository today: the read/update/delete FLOW creates its own precondition by calling the create-operation's FLOW. `get_pet_by_id_flow.resource` does it with:
-
-```robotframework
-Seed A Pet For Lookup
-    [Arguments]    ${seed_payload}
-    ${response}=    POST Add Pet - Status Code 200    ${seed_payload}
-    RETURN    ${response.json()['id']}
-```
-
-which `GET Get Pet By Id - Status Code 200` always calls before the lookup, with the seed payload TEST selected (`${get_pet_by_id_seed_pet}` in `pet_driven.resource`), guaranteeing a valid id without relying on any value persisting on the shared server. The same shape appears in eight FLOWs: `get_pet_by_id`, `delete_pet` and `update_pet_with_form` (calling `add_pet`); `get_order_by_id` and `delete_order` (calling `place_order`); `get_user_by_name`, `update_user` and `delete_user` (calling `create_user`). In the three pet FLOWs the seed payload comes from TEST (ADR-004); the order and user FLOWs still build their seed data inside FLOW.
-
-### Target architecture (ADR-009 — Accepted)
-
-ADR-009 decides that SCENARIO composes the journey: it calls the create-operation's FLOW with the seed payload TEST provides, receives the created id, and forwards it to the read/update/delete FLOW. Each FLOW performs only its own operation and validations; the create-operation's FLOW validates that the creation succeeded before returning the id; SCENARIO forwards the data each step needs. The current shape above is not the recommended one for new code. Illustrative target shape for `get_pet_by_id`. The SCENARIO part is not in the repository; `POST Add Pet - Create For Precondition` now exists in `add_pet_flow.resource`, added for the pilot below. The other names would be defined when the migration is proposed:
+ADR-009 (Accepted) decides that SCENARIO composes the journey: it calls the create-operation's FLOW with the seed payload TEST provides, receives the created id, and forwards it to the read/update/delete FLOW. Each FLOW performs only its own operation and validations; the create-operation's FLOW validates that the creation succeeded before returning the id. In `petstore_api_v_2`, the pet operations that need an existing pet (`get_pet_by_id`, `delete_pet`, `update_pet_with_form`) and the `find_by_tags` pilot (US-007 CT-001) follow this decision. `get_pet_by_id` does it with:
 
 ```robotframework
 # get_pet_by_id_scenario.resource
 PET - GET BY ID - GET - EXISTING PET
-    [Arguments]    ${seed_payload}
-    ${pet_id}=    POST Add Pet - Create For Precondition    ${seed_payload}
-    GET Get Pet By Id - Status Code 200    ${pet_id}
+    [Arguments]    ${meuSeedPet}    ${meuHTTP}
+    ${pet_id}=    POST Add Pet - Create For Precondition    ${meuSeedPet}
+    Pet - Get By Id - GET - By HTTP Status Code    ${pet_id}    ${meuHTTP}
 
 # add_pet_flow.resource
 POST Add Pet - Create For Precondition
     [Arguments]    ${payload}
     ${response}=    POST Add Pet - Status Code 200    ${payload}
+    ${body}=    Set Variable    ${response.json()}
+    Should Be True    type($body.get('id')) is int and $body.get('id') > 0
+    ...    msg=Precondition failed: the created Pet has no positive integer id: ${body}
+    RETURN    ${body}[id]
+```
+
+TEST supplies the seed payload (`${get_pet_by_id_seed_pet}` in `pet_driven.resource`) and the expected status; the FLOW dispatcher receives the id and the status, and `GET Get Pet By Id - Status Code 200` performs only the lookup. `delete_pet` has the same shape. In `update_pet_with_form`, both cases (`200` and `405`) need an existing pet, so its only SCENARIO keyword composes the precondition before calling the dispatcher. The precondition returns only a positive integer id; a valid id does not prove that no other client received the same id on the shared server (see the example's `KNOWN_ISSUES.md`). The structure of these changes has been checked (static analysis and dry-run). Its behavior against the live server has not yet been compared with the previous implementation.
+
+The pilot, `find_by_tags_scenario.resource`, composes the `200` journey the same way: `PET - FIND BY TAGS - GET - EXISTING PET` creates the Pet TEST provided, which carries a tag generated for the suite with a random suffix, and then calls `GET Find Pets By Tags - Status Code 200` with that tag and the returned id; the find FLOW asserts that the created Pet is returned. Only its structure has been checked (dry-run); it has not been run against the live server. The Pets these cases create are not deleted afterwards.
+
+### Not yet migrated: store and user operations (`petstore_api_v_2`)
+
+Five FLOWs still create their own precondition by calling the create-operation's FLOW: `get_order_by_id` and `delete_order` (calling `place_order`); `get_user_by_name`, `update_user` and `delete_user` (calling `create_user`). `get_order_by_id_flow.resource` does it with:
+
+```robotframework
+Seed An Order For Lookup
+    ${response}=    POST Place Order - Status Code 200
     RETURN    ${response.json()['id']}
 ```
 
-The `${payload}` argument in this illustration assumes the seed data is provided by TEST (ADR-004), as the current `POST Add Pet - Status Code 200` already does.
+which `GET Get Order By Id - Status Code 200` calls when TEST passes `${EMPTY}` as the order id. These FLOWs also build their seed data themselves (the default order payload of `place_order`; a random username built inside the user FLOWs), which diverges from ADR-004. This shape is not the recommended one for new code.
 
-### Pilot (`find_by_tags`, US-007 CT-001)
+### Migration of the remaining operations (not carried out)
 
-One case is implemented in the shape above, as a pilot, introduced while ADR-009 was still Proposed. Only its structure has been checked (dry-run); it has not been run against the live server. `find_by_tags_scenario.resource` composes the 200 journey: `PET - FIND BY TAGS - GET - EXISTING PET` calls `POST Add Pet - Create For Precondition` with the Pet TEST provided, which carries a tag generated for the suite with a random suffix, and then `GET Find Pets By Tags - Status Code 200` with that tag and the returned id; the find FLOW asserts that the created Pet is returned. No FLOW depends on another operation's FLOW in this case. It is a single example: the migration described below has not been carried out. The Pet this case creates is not deleted afterwards.
-
-### Migration (not carried out)
-
-Nothing in this subsection has been executed. With ADR-009 accepted, migration of the eight FLOWs is out of scope of this decision and must be proposed and reviewed separately. Such a migration would: remove the create-operation import and the `Seed …` keyword from each FLOW, and have its per-scenario keyword receive the identifier (an id, or a username for the user operations); add one precondition keyword to each create-operation FLOW (`place_order`, `create_user`; `add_pet` already has one, added for the pilot); compose create → identifier → operation in each operation's SCENARIO; and adjust the TEST cases that need an existing resource accordingly, keeping their test case names. Until then, this section and the excerpts in `doc/02_layers.md` and `doc/04_runtime_model.md` record the current implementation as it is.
+Nothing in this subsection has been executed. Migrating the five remaining FLOWs must be proposed and reviewed separately, one group at a time. For each group it would: remove the create-operation import, the `Seed …` keyword and the `${EMPTY}` sentinel from each FLOW, and have its per-scenario keyword receive the identifier (an id, or a username for the user operations); add a precondition keyword to the create-operation FLOW (`place_order`, `create_user`) that asserts the creation and returns the identifier; move the seed data to TEST datasets with a documented contract (ADR-004); compose create → identifier → operation in each operation's SCENARIO; and adjust the TEST cases that need an existing resource, keeping their test case names. Until then, this section records the current implementation of those operations as it is.
 
 ## The `resource/config/{driven,schema}` aggregator pair (Robot-only)
 

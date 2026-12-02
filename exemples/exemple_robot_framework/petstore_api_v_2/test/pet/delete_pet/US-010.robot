@@ -20,7 +20,7 @@ CT-001 - US-010: Validate DELETE Delete Pet - HTTP 200 OK
     [Documentation]    Test case to validate the DELETE pet endpoint with HTTP 200 OK response.
     [Tags]    DELETE    DeletePet    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    PET - DELETE - DELETE    ${delete_pet_seed_pet}    200
+    PET - DELETE - DELETE - EXISTING PET    ${delete_pet_seed_pet}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 

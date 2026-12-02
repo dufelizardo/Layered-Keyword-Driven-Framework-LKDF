@@ -4,9 +4,10 @@ Resource    ../../common/schema_validation_flow.resource
 Resource    ../../../resource/config/schema/schema.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
-    Data (ADR-004): every payload — including the one other FLOWs use to seed a pet — is selected by TEST from
-    src/resource/data_driven/pet/pet_driven.resource and arrives here as an argument. This FLOW sends it and
-    asserts the outcome; it does not build or choose pet data itself.
+    Data (ADR-004): every payload is selected by TEST from src/resource/data_driven/pet/pet_driven.resource and
+    arrives here as an argument, including the seed payload a SCENARIO passes to `POST Add Pet - Create For
+    Precondition` when another operation needs an existing pet (ADR-009). This FLOW sends it and asserts the
+    outcome; it does not build or choose pet data itself.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 POST Add Pet - Status Code 200
@@ -33,12 +34,18 @@ POST Add Pet - Status Code 405
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 POST Add Pet - Create For Precondition
-    [Documentation]    Creates the Pet TEST provided for another journey that needs it to exist, asserts the
-    ...    creation (status 200 and schema, via POST Add Pet - Status Code 200) and returns the new id.
+    [Documentation]    Creates the Pet TEST provided for a journey that needs it to exist and returns its id.
+    ...    Contract: receives the payload TEST selected; asserts the creation (status 200 and the Pet schema,
+    ...    via POST Add Pet - Status Code 200); asserts that the response carries a positive integer id; returns
+    ...    that id, as the server assigned it. The caller never reads the HTTP response. A valid id does not prove
+    ...    that no other client received the same id on the shared server (see KNOWN_ISSUES.md).
     [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${response}=    POST Add Pet - Status Code 200    ${payload}
-    RETURN    ${response.json()['id']}
+    ${body}=    Set Variable    ${response.json()}
+    Should Be True    type($body.get('id')) is int and $body.get('id') > 0
+    ...    msg=Precondition failed: the created Pet has no positive integer id: ${body}
+    RETURN    ${body}[id]
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 

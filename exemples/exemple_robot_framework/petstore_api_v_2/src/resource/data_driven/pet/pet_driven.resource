@@ -11,6 +11,10 @@
     Datasets derived from add_pet_valid_payload are deep copies (copy.deepcopy), so no dataset shares a nested
     object (category, photoUrls, tags) with another.
 
+    Precondition datasets (*_seed_pet): TEST passes the seed payload to the operation's SCENARIO, which sends it
+    to `POST Add Pet - Create For Precondition` (add_pet FLOW: asserts 200 and the Pet schema, returns the id)
+    and forwards that id to the operation's FLOW (ADR-009). The seed payload is never sent by the operation's FLOW.
+
     Dataset contract — find_by_tags 200 case: find_by_tags_random_tag is "lkdf-us007-" plus 12 random hex
     characters. Robot evaluates it when a suite imports this resource, so the generated value is reused
     throughout that suite. A new value is generated on each resource import. The 48-bit random suffix makes a

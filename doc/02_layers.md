@@ -38,8 +38,7 @@ Notice there is no `Should Be Equal` anywhere, only a raw call and `RETURN`. `ex
 
 ```robotframework
 GET Get Pet By Id - Status Code 200
-    [Arguments]    ${seed_payload}
-    ${pet_id}=    Seed A Pet For Lookup    ${seed_payload}
+    [Arguments]    ${pet_id}
     ${response}=    Call GET Get Pet By Id    ${pet_id}
     Should Be Equal As Integers    ${response.status_code}    200
     Validate Object Schema    ${response.json()}    ${PET_SCHEMA}
@@ -47,25 +46,25 @@ GET Get Pet By Id - Status Code 200
     RETURN    ${response}
 ```
 
-FLOW orchestrates the technical operations and owns the functional assertions and business criteria. These validations belong here when they express the expected behavior of the requirement; technical checks that merely expose transport or runner state are a separate concern. The example also shows: `GET Get Pet By Id - Status Code 200` seeds a fresh pet from the payload TEST supplies (via `Seed A Pet For Lookup`, a call into the `add_pet` FLOW — see the note below), while `GET Get Pet By Id - Status Code 400` and `GET Get Pet By Id - Status Code 404` use the malformed and the nonexistent id TEST supplies. FLOW owns the functional decisions and validations (ADR-003) and uses only the data it receives (ADR-004); the seeding step is also covered by the note on ADR-009 (Accepted) below. Architecturally, TEST is responsible for selecting and supplying the case data (ADR-004); SCENARIO receives and forwards it; FLOW owns functional orchestration and validations (ADR-003); and POM performs technical interaction. The current implementation's remaining deviation, cross-operation composition, is described in the note below. TEST should not contain business decision logic, but it may select and parameterize data. Finally, `Pet - Get By Id - GET - By HTTP Status Code` is the dispatcher: it routes on the literal `${meuHTTP}` value to the matching per-scenario keyword above, per the "dispatch by status code, unless one status code covers multiple business outcomes" pattern in `agent/ARCHITECTURE.md` §5 — this operation has no status-collision, so it dispatches directly on the code.
+FLOW orchestrates the technical operations and owns the functional assertions and business criteria. These validations belong here when they express the expected behavior of the requirement; technical checks that merely expose transport or runner state are a separate concern. The example also shows: `GET Get Pet By Id - Status Code 200` receives the id of a pet its SCENARIO created first (see the note below), while `GET Get Pet By Id - Status Code 400` and `GET Get Pet By Id - Status Code 404` use the malformed and the nonexistent id TEST supplies. FLOW owns the functional decisions and validations (ADR-003) and uses only the data it receives (ADR-004); the creation of the pet is composed in SCENARIO, as the note on ADR-009 (Accepted) below describes. Architecturally, TEST is responsible for selecting and supplying the case data (ADR-004); SCENARIO receives and forwards it; FLOW owns functional orchestration and validations (ADR-003); and POM performs technical interaction. TEST should not contain business decision logic, but it may select and parameterize data. Finally, `Pet - Get By Id - GET - By HTTP Status Code` is the dispatcher: it routes on the literal `${meuHTTP}` value to the matching per-scenario keyword above, per the "dispatch by status code, unless one status code covers multiple business outcomes" pattern in `agent/ARCHITECTURE.md` §5 — this operation has no status-collision, so it dispatches directly on the code.
 
-> **Precondition from another operation — current implementation versus accepted target (ADR-009, Accepted).**
-> - **Current implementation (`petstore_api_v_2`):** the excerpt above is the code as it exists in the repository. `GET Get Pet By Id - Status Code 200` creates its own pet, from the seed payload TEST supplies, through `Seed A Pet For Lookup`, a call into the `add_pet` FLOW, because the shared demo server can't be relied on to keep a fixed id.
-> - **Target architecture:** ADR-009 (Accepted) places such a precondition in SCENARIO — call the create-operation's FLOW (which validates the creation and returns the id) and forward the id to this FLOW — so that one operation's FLOW does not depend directly on the FLOW of another, distinct operation. The excerpt above does not follow this decision; it records the current implementation.
-> - **Migration:** not carried out. Moving the precondition from the eight affected FLOWs to their SCENARIOs will be proposed and reviewed separately; this excerpt will be updated only together with the code. See `doc/05_patterns.md`, "Seed-data pattern".
+> **Precondition from another operation (ADR-009, Accepted).**
+> - **This operation:** the `200` case needs a pet that exists right now, because the shared demo server can't be relied on to keep a fixed id. Its SCENARIO calls `POST Add Pet - Create For Precondition` (the `add_pet` FLOW, which asserts the creation and returns the id) with the seed payload TEST supplies, and forwards the id to this FLOW's dispatcher. This FLOW does not import or call the `add_pet` FLOW.
+> - **Rest of the example:** the store and user operations that need an existing order or user (five FLOWs) still create it inside their own FLOW; they have not been migrated (`README.md` §1.0.1; `doc/05_patterns.md`, "Seed-data pattern").
+> - **Verification:** the structure of this change has been checked (static analysis and dry-run). Its behavior against the live server has not yet been compared with the previous implementation.
 
 ## SCENARIO
 
 **Single Responsibility** — "Compose the macro-level functional journey." **Admissible Change Trigger** — "Modifications to the system's macro user experience workflows." **Architectural Restrictions** — "Hardcoded business data, business decisions, assertions implemented in SCENARIO itself, exception handling that changes the functional outcome or bypasses FLOW, or direct calls to POM."
 
 ```robotframework
-PET - GET BY ID - GET
-    [Documentation]    Test scenario for fetching a pet by id (GET /pet/{petId}) on the Swagger Petstore v2 API.
-    [Arguments]    ${meuPetData}    ${meuHTTP}
-    Pet - Get By Id - GET - By HTTP Status Code    ${meuPetData}    ${meuHTTP}
+PET - GET BY ID - GET - EXISTING PET
+    [Arguments]    ${meuSeedPet}    ${meuHTTP}
+    ${pet_id}=    POST Add Pet - Create For Precondition    ${meuSeedPet}
+    Pet - Get By Id - GET - By HTTP Status Code    ${pet_id}    ${meuHTTP}
 ```
 
-SCENARIO composes the functional journey and forwards `${meuPetData}` and `${meuHTTP}` to FLOW. The example uses a concise forwarding keyword; this is an implementation choice, not a requirement that every SCENARIO be a one-line pass-through. SCENARIO does not make business decisions or perform functional assertions. Under ADR-009 (Accepted), SCENARIO also composes a precondition created by another operation (see the note under FLOW above); the one-line keyword shown here is the current implementation, which does not follow that decision yet. This is also the keyword name `doc/03_constraints.md`'s Constraint 5 exists to protect: `PET - GET BY ID - GET` is deliberately phrased nothing like the POM keyword `GET Get Pet By Id` it eventually reaches, so Robot Framework's case/whitespace-insensitive name resolution never collides the two.
+For the `200` case, SCENARIO composes two distinct operations (ADR-009): it creates the pet TEST provided and forwards the returned id, with the status TEST selected, to the FLOW dispatcher. It does not choose the data or the status. The `400` and `404` cases use the shorter `PET - GET BY ID - GET`, which forwards the id TEST supplies; a one-line keyword is an implementation choice, not a requirement. SCENARIO does not make business decisions or perform functional assertions. This is also the keyword name `doc/03_constraints.md`'s Constraint 5 exists to protect: `PET - GET BY ID - GET` is deliberately phrased nothing like the POM keyword `GET Get Pet By Id` it eventually reaches, so Robot Framework's case/whitespace-insensitive name resolution never collides the two.
 
 ## TEST
 
@@ -75,7 +74,7 @@ SCENARIO composes the functional journey and forwards `${meuPetData}` and `${meu
 CT-001 - US-008: Validate GET Get Pet By Id - HTTP 200 OK
     [Documentation]    Test case to validate the GET pet by id endpoint with HTTP 200 OK response.
     [Tags]    GET    GetPetById    HTTP200
-    PET - GET BY ID - GET    ${get_pet_by_id_seed_pet}    200
+    PET - GET BY ID - GET - EXISTING PET    ${get_pet_by_id_seed_pet}    200
 
 CT-002 - US-008: Validate GET Get Pet By Id - HTTP 400 BAD REQUEST
     [Documentation]    Test case to validate the GET pet by id endpoint with HTTP 400 BAD REQUEST response.

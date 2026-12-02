@@ -1,31 +1,17 @@
 *** Settings ***
 Resource    ../../../pom/pet/get_pet_by_id/get_pet_by_id_pom.resource
-Resource    ../../../flow/pet/add_pet/add_pet_flow.resource
 Resource    ../../common/schema_validation_flow.resource
 Resource    ../../../resource/config/schema/schema.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
-    Data (ADR-004): TEST selects every value, including the payload of the pet seeded as a precondition.
-    This FLOW does not choose the pet's data.
-
-    Current implementation: the pet is created through the Add Pet FLOW. ADR-009 (Accepted) places this
-    cross-operation composition in SCENARIO; this FLOW has not been migrated yet.
+    Data (ADR-004): TEST selects every value. The pet this operation acts on is created by its SCENARIO,
+    which calls `POST Add Pet - Create For Precondition` with the seed payload TEST provided and forwards the
+    returned id here (ADR-009). This FLOW does not create the pet and does not choose its data.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
-Seed A Pet For Lookup
-    [Documentation]    Creates a fresh pet from the seed payload TEST provided, via the Add Pet flow, and returns
-    ...    its id, so the lookup does not rely on a hardcoded id that could stop existing on a shared server.
-    [Arguments]    ${seed_payload}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${response}=    POST Add Pet - Status Code 200    ${seed_payload}
-    RETURN    ${response.json()['id']}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-
 GET Get Pet By Id - Status Code 200
-    [Arguments]    ${seed_payload}
+    [Arguments]    ${pet_id}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${pet_id}=    Seed A Pet For Lookup    ${seed_payload}
     ${response}=    Call GET Get Pet By Id    ${pet_id}
     Should Be Equal As Integers    ${response.status_code}    200
     Validate Object Schema    ${response.json()}    ${PET_SCHEMA}
@@ -66,15 +52,16 @@ Call GET Get Pet By Id
 
 Pet - Get By Id - GET - By HTTP Status Code
     [Documentation]    This keyword executes the appropriate Get Pet By Id test scenario based on the provided HTTP
-    ...    status code. ${meuPetData} is the seed payload for 200, or the pet id to look up for 400/404.
-    [Arguments]    ${meuPetData}    ${meuHTTP}
+    ...    status code. ${meuPetId} is the id of the pet to look up: for 200, the id returned by the precondition
+    ...    the SCENARIO composed; for 400/404, the id TEST provided.
+    [Arguments]    ${meuPetId}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    '${meuHTTP}' == '200'
-        GET Get Pet By Id - Status Code 200    ${meuPetData}
+        GET Get Pet By Id - Status Code 200    ${meuPetId}
     ELSE IF    '${meuHTTP}' == '400'
-        GET Get Pet By Id - Status Code 400    ${meuPetData}
+        GET Get Pet By Id - Status Code 400    ${meuPetId}
     ELSE IF    '${meuHTTP}' == '404'
-        GET Get Pet By Id - Status Code 404    ${meuPetData}
+        GET Get Pet By Id - Status Code 404    ${meuPetId}
     ELSE
         Fail    HTTP status code '${meuHTTP}' is not supported for Get Pet By Id test scenario.
     END
