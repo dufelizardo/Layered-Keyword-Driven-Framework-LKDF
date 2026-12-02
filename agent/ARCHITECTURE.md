@@ -259,6 +259,8 @@ Every tool resolves function/keyword names by *some* normalization rule, and it'
 
 **Rule:** give the SCENARIO-layer keyword/function a *distinctly different phrasing* from the POM-layer keyword it eventually reaches — never just a re-cased or re-spaced copy. The worked example above (`WIDGETS - GET BY ID` for SCENARIO vs. `GET Get Widget By Id` for POM) follows this. Before naming a new SCENARIO keyword, check it against every POM keyword name it will share a resource-import graph with.
 
+**The same applies to variables, with a quieter failure.** In Robot Framework, a variable declared in a resource's `*** Variables ***` section enters the scope of every suite that imports the resource. When two imported resources declare the same name, the value imported first stays in effect for the whole suite and nothing is reported. A SCENARIO that composes two operations imports both of their POMs, so a generic `${ENDPOINT}` declared by each POM sends one operation's request to the other operation's path. **Rule:** name POM-specific variables after the operation (`${<OPERATION>_ENDPOINT}`, e.g. `${GET_WIDGET_BY_ID_ENDPOINT}`), and declare configuration shared by design once, in the common session resource (e.g. `${BASE_URL}`). Existing duplicated names with identical values may remain temporarily for compatibility; new POMs use operation-specific names for operation-specific configuration, and duplicated values must never diverge silently.
+
 ## 4. Robot Framework syntax gotchas (learned from real bugs, not theoretical)
 
 These are language-level footguns, not architectural rules — but they've caused real, repo-wide bugs in this methodology's own examples, so treat them as required knowledge before writing Robot Framework code.

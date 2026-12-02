@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /pet/findByTags
+${FIND_BY_TAGS_ENDPOINT}    /pet/findByTags
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 GET Find Pets By Tags
@@ -18,7 +18,7 @@ GET Find Pets By Tags
 
     ${response}=    GET On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${FIND_BY_TAGS_ENDPOINT}
     ...    params=${params}
     ...    expected_status=ANY
 

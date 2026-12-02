@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /store/order
+${GET_ORDER_BY_ID_ENDPOINT}    /store/order
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 GET Get Order By Id
@@ -15,7 +15,7 @@ GET Get Order By Id
 
     ${response}=    GET On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}/${order_id}
+    ...    ${BASE_URL}${GET_ORDER_BY_ID_ENDPOINT}/${order_id}
     ...    expected_status=ANY
 
     Log    ${response.status_code}

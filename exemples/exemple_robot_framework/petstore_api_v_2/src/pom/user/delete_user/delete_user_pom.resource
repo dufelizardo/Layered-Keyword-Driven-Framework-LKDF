@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /user
+${DELETE_USER_ENDPOINT}    /user
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 DELETE Delete User
@@ -15,7 +15,7 @@ DELETE Delete User
 
     ${response}=    DELETE On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}/${username}
+    ...    ${BASE_URL}${DELETE_USER_ENDPOINT}/${username}
     ...    expected_status=ANY
 
     Log    ${response.status_code}

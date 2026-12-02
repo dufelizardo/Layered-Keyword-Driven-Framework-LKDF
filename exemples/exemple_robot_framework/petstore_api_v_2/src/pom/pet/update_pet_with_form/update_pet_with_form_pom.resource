@@ -4,7 +4,7 @@ Resource    ../../common/petstore_v2_common.resource
 *** Comments ***
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /pet
+${UPDATE_PET_WITH_FORM_ENDPOINT}    /pet
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 POST Update Pet With Form
@@ -15,7 +15,7 @@ POST Update Pet With Form
 
     ${response}=    POST On Session
     ...    petstore_v2_session
-    ...    ${BASE_URL}${ENDPOINT}/${pet_id}
+    ...    ${BASE_URL}${UPDATE_PET_WITH_FORM_ENDPOINT}/${pet_id}
     ...    data=${form_data}
     ...    expected_status=ANY
 

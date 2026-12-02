@@ -6,9 +6,13 @@ Resource    ../../common/<<api_name>>_common.resource
     Below are 4 request-shape patterns — keep only the ONE matching your operation and delete the rest.
     Every keyword here is a raw technical call only: no assertions, ever. `expected_status=ANY` is not
     optional — deciding whether a status is success/failure is FLOW's job, not this layer's.
+    Name the endpoint variable after the operation: <<OPERATION>> is the operation folder name in upper case
+    (e.g. ${GET_WIDGET_BY_ID_ENDPOINT}). A SCENARIO that composes two operations imports both POMs into the
+    same suite, and two POMs declaring the same variable name would leave only one of the values in effect
+    (agent/ARCHITECTURE.md §3).
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Variables ***
-${ENDPOINT}    /<<resource-path>>
+${<<OPERATION>>_ENDPOINT}    /<<resource-path>>
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 # ── PATTERN 1: simple GET by a path parameter (e.g. GET /widgets/{id}) ──────────────────────────────────────────────
@@ -20,7 +24,7 @@ GET <<Operation Name>>
 
     ${response}=    GET On Session
     ...    <<api_name>>_session
-    ...    ${BASE_URL}${ENDPOINT}/${<<id_param>>}
+    ...    ${BASE_URL}${<<OPERATION>>_ENDPOINT}/${<<id_param>>}
     ...    expected_status=ANY
 
     RETURN    ${response}
@@ -36,7 +40,7 @@ GET <<Operation Name>>
 
     ${response}=    GET On Session
     ...    <<api_name>>_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${<<OPERATION>>_ENDPOINT}
     ...    params=${params}    headers=${headers}    expected_status=ANY
 
     RETURN    ${response}
@@ -52,7 +56,7 @@ POST <<Operation Name>>
 
     ${response}=    POST On Session
     ...    <<api_name>>_session
-    ...    ${BASE_URL}${ENDPOINT}
+    ...    ${BASE_URL}${<<OPERATION>>_ENDPOINT}
     ...    json=${body}    headers=${headers}    expected_status=ANY
 
     RETURN    ${response}
@@ -71,7 +75,7 @@ POST <<Upload Operation Name>>
 
     ${response}=    POST On Session
     ...    <<api_name>>_session
-    ...    ${BASE_URL}${ENDPOINT}/${<<path_param>>}
+    ...    ${BASE_URL}${<<OPERATION>>_ENDPOINT}/${<<path_param>>}
     ...    files=${files}    headers=${headers}    expected_status=ANY
 
     RETURN    ${response}
