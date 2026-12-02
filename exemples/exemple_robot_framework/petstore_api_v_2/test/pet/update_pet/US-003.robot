@@ -34,7 +34,9 @@ CT-002 - US-003: Validate PUT Update Pet - HTTP 400 BAD REQUEST
 
 CT-003 - US-003: Validate PUT Update Pet - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the PUT update pet endpoint with HTTP 404 NOT FOUND response.
-    [Tags]    PUT    UpdatePet    HTTP404
+    ...    Skipped (robot:skip) pending redesign: on the shared server, PUT /pet with an id that had no record
+    ...    created one (KNOWN_ISSUES.md, O-5), so running this case writes a Pet at a fixed id.
+    [Tags]    PUT    UpdatePet    HTTP404    robot:skip
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     PET - UPDATE - PUT    ${update_pet_nonexistent_id_404}    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════

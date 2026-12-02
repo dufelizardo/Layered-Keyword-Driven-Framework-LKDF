@@ -21,7 +21,7 @@ Resource    ../../../resource/config/schema/schema.resource
 *** Keywords ***
 # ── VARIANT R — read by id ─────────────────────────────────────────────────────────────────────────────────────────
 # Read only: performs the read and its functional validations. The id comes from SCENARIO — the one it obtained
-# from the create-operation's FLOW (success) or the unassigned one TEST selected (not_found).
+# from the create-operation's FLOW (success), or the id of a resource it created and then deleted (not_found).
 GET <<Read Operation Name>> - Success
     [Documentation]    Looks up the existing <<resource>> whose id SCENARIO passed; expects 200 and a valid body.
     [Arguments]    ${<<id_param>>}
@@ -35,11 +35,26 @@ GET <<Read Operation Name>> - Success
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET <<Read Operation Name>> - Not Found
-    [Documentation]    Looks up the well-formed but unassigned id TEST provided; expects the documented 404.
+    [Documentation]    Looks up the id of a <<resource>> SCENARIO created and then deleted; expects the documented
+    ...    404.
     [Arguments]    ${<<id_param>>}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${response}=    GET <<Read Operation Name>>    ${<<id_param>>}
     Should Be Equal As Integers    ${response.status_code}    404
+
+    RETURN    ${response}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+GET <<Read Operation Name>> - Confirm Ownership
+    [Documentation]    Before SCENARIO deletes the <<resource>> it created, confirms that the record under that id
+    ...    still carries the marker the case sent in <<marker_field>>; fails, and so stops the journey, if not.
+    [Arguments]    ${<<id_param>>}    ${payload}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${response}=    GET <<Read Operation Name>>    ${<<id_param>>}
+    Should Be Equal As Integers    ${response.status_code}    200
+    Should Be Equal    ${response.json()}[<<marker_field>>]    ${payload}[<<marker_field>>]
+    ...    msg=Ownership check failed: the record does not carry the marker this case sent; nothing was deleted.
 
     RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════

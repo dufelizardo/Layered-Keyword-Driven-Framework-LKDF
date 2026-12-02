@@ -36,6 +36,6 @@ CT-003 - US-008: Validate GET Get Pet By Id - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the GET pet by id endpoint with HTTP 404 NOT FOUND response.
     [Tags]    GET    GetPetById    HTTP404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    PET - GET BY ID - GET    ${get_pet_by_id_nonexistent_id_404}    404
+    PET - GET BY ID - GET - REMOVED PET    ${get_pet_by_id_removed_pet_404}    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

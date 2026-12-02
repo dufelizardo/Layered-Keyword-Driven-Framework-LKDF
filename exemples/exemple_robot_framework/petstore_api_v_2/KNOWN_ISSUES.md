@@ -120,12 +120,12 @@ from regressions.
 The entries below are divergences from the documented contract observed in live suite runs against the shared,
 publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they
 are recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs:
-O-1 (7 of 7) and O-2 (9 of 9) on two days (2026-11-29 and 2026-11-30); O-3 and O-4 (2 of 2 each) on one day
-(2026-11-29). On 2026-12-01 each of the four was observed again in a direct reproduction (Python `requests`, one
+O-1 (7 of 7) and O-2 (9 of 9) on two days (2026-11-29 and 2026-11-30); O-3, O-4 and O-5 (2 of 2 each) on one
+day (2026-11-29). On 2026-12-01 each of O-1 to O-4 was observed again in a direct reproduction (Python `requests`, one
 request per step, no suite run). Each entry should be reviewed (moved to the numbered findings above, or removed)
 once additional evidence beyond the dates it currently documents is available, such as a direct reproduction on a
 subsequent day, a live suite run on another date, or independent evidence of the same server behavior. With the
-2026-12-01 reproductions each entry now has such evidence. No reclassification decision has been made.
+2026-12-01 reproductions, O-1 to O-4 now have such evidence; O-5 does not. No reclassification decision has been made.
 
 ### O-1. `POST /pet/{petId}` with an invalid form returned `200`, not the documented `405`
 
@@ -253,6 +253,23 @@ subsequent day, a live suite run on another date, or independent evidence of the
 - **Where it's asserted in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
   `PUT Update Pet - Status Code 405`. The assertion follows the documented contract.
 
+### O-5. `PUT /pet` with an id that had no record returned `200` and created the Pet, not the documented `404`
+
+- **Suite**: `test/pet/update_pet/US-003.robot` (CT-003 — `Validate PUT Update Pet - HTTP 404 NOT FOUND`)
+- **Method / endpoint**: `PUT https://petstore.swagger.io/v2/pet`
+- **Scenario**: the payload FLOW builds (`Build Flexible Update Pet PUT Payload`), with `"id": "999999999"`
+  merged in from `${update_pet_nonexistent_id_404}`.
+- **Spec** (`paths./pet.put`, read on 2026-12-01): response `404` ("Pet not found").
+- **Expected**: `404`.
+- **Observed**: `200`, with the Pet echoed under id `999999999`. In each run, seconds earlier, `DELETE` and
+  `GET` on `/pet/999999999` had returned `404`, so the id had no record; the `PUT` created one (see "Records
+  this suite wrote or deleted on the shared server").
+- **Runs**: `200 != 404` in 2 of 2 live suite runs on 2026-11-29 (13:54:04, 13:54:54). No direct reproduction.
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
+  `PUT Update Pet - Status Code 404`. Since 2026-12-02 the case is skipped (`robot:skip`): running it writes a
+  Pet at a fixed id on the shared server. Its redesign is pending.
+
 **About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
 clock (Windows, `E. South America Standard Time`, UTC−03:00, no DST). On 2026-11-29 that clock ran about 7 seconds
 ahead of the server's `Date` header (measured three times), so the server `Date` values are the reference for the
@@ -272,6 +289,20 @@ header, which has one-second resolution; no clock offset was measured that day.
 - **Observed implication**: receiving an id from a write request did not show that the record belonged only to
   that request.
 
+## Records this suite wrote or deleted on the shared server (incidents)
+
+Unlike the rest of this file, this section records effects of this test suite, not divergences of the server.
+
+- **What happened**: three cases used the fixed id `999999999` as an id presumed not to exist: `GET` (US-008 CT-003) and `DELETE` (US-010 CT-003) on `/pet/{petId}`, and `PUT /pet` (US-003 CT-003). On the shared server that id could be written by anyone, including this suite.
+- **2026-11-29** (two suite runs, local time UTC−03:00):
+  - 13:53:51 `DELETE /pet/999999999` returned `404` and 13:54:02 `GET /pet/999999999` returned `404` (Pet not found).
+  - 13:54:04 `PUT /pet` with `"id": "999999999"` returned `200` and the server created a Pet with that id (`"name": "doggie"`).
+  - 13:54:41, second run: `DELETE /pet/999999999` returned `200`, removing the Pet the first run had created. This is why US-010 CT-003 differed between the two runs.
+  - 13:54:54 the second run's `PUT` created the Pet again; it was not deleted.
+- **2026-12-02** (regression runs of the pet migration): at 13:51:00 `GET /pet/999999999` returned `200` with a Pet named `"Pet Fantasma"`, a record this suite did not write. At 13:51:10 US-010 CT-003 sent `DELETE /pet/999999999`, received `200`, and **deleted that record**. The next run's `GET` and `DELETE` on the id returned `404`.
+- **What it shows**: a fixed id does not represent a missing resource on a shared server. A `DELETE` or a `PUT` on such an id can delete or overwrite another client's data, and on this server `PUT /pet` on an id with no record created one.
+- **Change**: US-008 CT-003 and US-010 CT-003 now create a Pet, delete it, and act on that id (`PET - GET BY ID - GET - REMOVED PET`, `PET - DELETE - DELETE - REMOVED PET`). Before deleting a Pet it created, each of these journeys, and US-010 CT-001, reads it back and requires the marker tag the case sent (`GET Get Pet By Id - Confirm Ownership`); if the record does not match, nothing is deleted. US-009 runs the same check before its form update. This does not prove that the id is exclusive. US-003 CT-003 (`PUT`) is skipped with the `robot:skip` tag until it is redesigned (O-5); its dataset still holds `999999999`. The `404` cases of the store and user operations still use fixed identifiers (`999999999`, `nonexistent_user_99`); the write cases among them (`delete_order`, `update_user`, `delete_user`) must not be run until their groups are migrated.
+
 ---
 
 ## Reporting upstream
@@ -283,4 +314,4 @@ drafts (title + body, and the exact `gh issue create` command) live in
 `github_issues/swagger-api_swagger-petstore/` — they haven't been filed yet
 because `gh` wasn't available in the environment that authored them. See
 `github_issues/README.md` for the submission steps. Findings 3 and 4 have no upstream draft yet. The divergences
-under monitoring (O-1 to O-4) should not be reported upstream while they are not classified as confirmed findings.
+under monitoring (O-1 to O-5) should not be reported upstream while they are not classified as confirmed findings.

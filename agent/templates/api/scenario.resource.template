@@ -2,6 +2,8 @@
 Resource    ../../../flow/<<resource-group>>/<<operation>>/<<operation>>_flow.resource
 # VARIANT R only: the create-operation's FLOW, used by the "existing" journey to set up its precondition.
 Resource    ../../../flow/<<resource-group>>/<<create-operation>>/<<create-operation>>_flow.resource
+# VARIANT R only: the delete-operation's FLOW, used by the "removed" journey to delete what it created.
+Resource    ../../../flow/<<resource-group>>/<<delete-operation>>/<<delete-operation>>_flow.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
     SCENARIO TEMPLATE — API. Copy to src/scenario/<<resource-group>>/<<operation>>/<<operation>>_scenario.resource.
@@ -10,8 +12,13 @@ Resource    ../../../flow/<<resource-group>>/<<create-operation>>/<<create-opera
     SCENARIO composes the journey and forwards the data it receives:
     - VARIANT W — a one-step journey: one forwarding call to the FLOW dispatcher (a concise pattern, not a rule).
     - VARIANT R — two journeys. "Existing": call the create-operation's FLOW with the seed payload TEST provided,
-      receive the created id, then call the read FLOW with it. "By id": call the read FLOW dispatcher with the
-      id TEST provided (e.g. the unassigned id of not_found). Composing the journey is SCENARIO's job (ADR-001);
+      receive the created id, then call the read FLOW with it. "Removed": create the resource the same way,
+      delete it through the delete-operation's FLOW, then call the read FLOW dispatcher with that id, so the
+      not_found case never relies on an id presumed to be free (`agent/IMPLEMENTATION.md` Step 5). With no
+      delete operation, record why not_found is not implemented instead of using a fixed id. The templates
+      have no delete variant: the delete-operation's FLOW provides `DELETE <<Delete Operation Name>> - Success`,
+      which deletes by id and asserts the documented success status, shaped like VARIANT R's `- Success`.
+      Composing the journey is SCENARIO's job (ADR-001);
       that the FLOWs it calls do not call each other follows ADR-009 (Accepted).
     No business decision, no POM call, no assertion of its own, no hardcoded business data: if you're
     tempted to add any of those here, it belongs in FLOW (or, for data, in TEST).
@@ -43,10 +50,15 @@ Resource    ../../../flow/<<resource-group>>/<<create-operation>>/<<create-opera
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-<<RESOURCE>> - <<READ ACTION>>
-    [Documentation]    Journey: read by the id TEST provided (e.g. the unassigned id of the not_found case).
-    [Arguments]    ${scenario}    ${<<id_param>>}
+<<RESOURCE>> - <<READ ACTION>> - REMOVED
+    [Documentation]    Journey: create the <<resource>> from the payload TEST provided, confirm the record still
+    ...    carries the case's marker, delete it, then read it by that id, with the scenario TEST selected
+    ...    (not_found).
+    [Arguments]    ${scenario}    ${removed_payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${<<id_param>>}=    POST <<Create Operation Name>> - Create For Precondition    ${removed_payload}
+    GET <<Read Operation Name>> - Confirm Ownership    ${<<id_param>>}    ${removed_payload}
+    DELETE <<Delete Operation Name>> - Success    ${<<id_param>>}
     ${response}=    <<Read Operation Name>> By Scenario    scenario=${scenario}    <<id_param>>=${<<id_param>>}
 
     RETURN    ${response}

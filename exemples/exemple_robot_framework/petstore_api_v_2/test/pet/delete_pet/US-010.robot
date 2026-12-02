@@ -36,6 +36,6 @@ CT-003 - US-010: Validate DELETE Delete Pet - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the DELETE pet endpoint with HTTP 404 NOT FOUND response.
     [Tags]    DELETE    DeletePet    HTTP404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    PET - DELETE - DELETE    ${delete_pet_nonexistent_id_404}    404
+    PET - DELETE - DELETE - REMOVED PET    ${delete_pet_removed_pet_404}    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

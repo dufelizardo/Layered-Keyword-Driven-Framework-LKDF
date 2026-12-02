@@ -96,7 +96,19 @@ WIDGETS - GET BY ID
     RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+WIDGETS - GET BY ID - REMOVED WIDGET
+    [Arguments]    ${scenario}    ${seed_payload}
+    ${widget_id}=    POST Create Widget - Create For Precondition    ${seed_payload}
+    GET Get Widget By Id - Confirm Ownership    ${widget_id}    ${seed_payload}
+    DELETE Delete Widget - Success    ${widget_id}
+    ${response}=    GET Get Widget By Id By Scenario    scenario=${scenario}    widget_id=${widget_id}
+    RETURN    ${response}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```
+
+The second keyword is the not-found journey: it creates a widget, confirms through a FLOW validation keyword that the record still carries the marker the case sent, deletes it, and reads the id it removed itself, so the case never depends on an id presumed to be free (`agent/IMPLEMENTATION.md` Step 5; the FLOW keyword is VARIANT R's `- Confirm Ownership` in `agent/templates/api/flow.resource.template`).
 
 **TEST** — one suite per operation, one test case per scenario; it declares the case and selects/provides its data (literal values or named variables from the project's data-driven resource), with no functional decision logic and no acceptance assertions. The suite carries a `Metadata` block identifying it, and each test case is named `CT-00N - <suite-id>: Validate <Operation> - <scenario>` with a `[Tags]` line (operation, resource, scenario). **This naming is functional, not cosmetic: it is what makes a test case traceable back to the specific user story/requirement it verifies.** `US-0NN` is the requirement id, `CT-00N` is which case within it — anyone reading a failing test name, a report, or a requirements tracker should be able to walk from one to the other without opening the file. Never invent an ad hoc test name that drops this pairing:
 
@@ -123,10 +135,11 @@ CT-001 - US-0NN: Validate GET Get Widget By Id - Success
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 CT-002 - US-0NN: Validate GET Get Widget By Id - Not Found
-    [Documentation]    Test case to validate the GET widget by id endpoint with a nonexistent id.
+    [Documentation]    Test case to validate the GET widget by id endpoint with the id of a widget the journey
+    ...    created and then deleted.
     [Tags]    GET    GetWidgetById    NotFound
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    WIDGETS - GET BY ID    scenario=not_found    widget_id=${get_widget_by_id_nonexistent_id}
+    WIDGETS - GET BY ID - REMOVED WIDGET    scenario=not_found    seed_payload=${get_widget_by_id_removed_payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 ```

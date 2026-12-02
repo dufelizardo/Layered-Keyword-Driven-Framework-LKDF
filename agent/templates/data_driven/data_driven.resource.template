@@ -7,7 +7,7 @@
     Every negative value here must trace back to a real constraint (an enum list, a min/max, a
     required-field rule) in the target's own spec/design — never an arbitrary guess
     (`agent/IMPLEMENTATION.md` Step 3). Synthetic values only; never version real credentials or personal data.
-    Naming convention: ${<<operation>>_<<what it is>>} — e.g. ${get_widget_by_id_nonexistent_id},
+    Naming convention: ${<<operation>>_<<what it is>>} — e.g. ${get_widget_by_id_removed_payload},
     ${post_widget_valid_payload}, ${post_widget_invalid_status_payload}.
 
     Dataset contract — document each dataset right above it: its fields, their types, which are
@@ -31,8 +31,11 @@ ${<<operation>>_invalid_<<field>>_payload}    ${{ {**$<<operation>>_valid_payloa
 # TEST passes it to SCENARIO, which hands it to the create-operation's FLOW)
 ${<<operation>>_seed_payload}    ${{ {'<<field_1>>': <<valid_value_1>>, '<<field_2>>': '<<valid_value_2>>'} }}
 
-# <<operation>> — a well-formed but presumably unassigned id, for a 404-style case
-${<<operation>>_nonexistent_<<id_field>>}    <<value>>
+# <<operation>> — the resource the not_found case creates and then deletes, so it reads an id it removed itself.
+# Never a fixed or arbitrary id presumed to be free: on a shared environment it can belong to another client's
+# record, and a write (PUT/DELETE) sent to it can change that record (agent/IMPLEMENTATION.md Step 5).
+# <<marker_field>> carries a marker generated for the case; the journey reads it back before deleting.
+${<<operation>>_removed_payload}    ${{ {'<<field_1>>': <<valid_value_1>>, '<<field_2>>': '<<valid_value_2>>', '<<marker_field>>': 'lkdf-owner-' + uuid.uuid4().hex[:12]} }}
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 # Then add this file to src/resource/config/driven/data_driven.resource (the single aggregator every TEST
