@@ -80,7 +80,7 @@ graph TD
 
 ```
 
-The **source-code dependencies** form a separate graph. In it, every arrow means *depends on (imports)*. It is not an execution order: for example, `FLOW → schema resources` means FLOW imports schema definitions, not that a schema runs after FLOW. The diagram shows the dependency relationships permitted by the LKDF architecture. It includes the direct dependency from FLOW to concrete POM resources and modules, as documented in ADR-002, item 4. Known implementation dependencies that do not conform to these rules are documented separately in §1.0.1:
+The **source-code dependencies** form a separate graph. In it, every arrow means *depends on (imports)*. It is not an execution order: for example, `FLOW → schema resources` means FLOW imports schema definitions, not that a schema runs after FLOW. The diagram shows the dependency relationships permitted by the LKDF architecture. It includes the direct dependency from FLOW to concrete POM resources and modules, as documented in ADR-002, item 4. A dependency that did not conform to these rules, which the implementation had until the user migration, is recorded separately in §1.0.1:
 
 ```mermaid
 graph TD
@@ -95,7 +95,7 @@ graph TD
     FIXTURE["Runner fixture<br>(documented composition mechanism:<br>provisions the session for the test)"] -.->|imports| POM_COMMON
 ```
 
-### 1.0.1 Known non-conforming dependency (current implementation, not part of the architecture)
+### 1.0.1 Historical non-conforming dependency (removed; pending live verification)
 
 The diagram below is **not** a permitted dependency. It records what existed in the code of one example until the user migration, so that it is not mistaken for the architecture:
 

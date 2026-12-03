@@ -64,11 +64,11 @@ USER - UPDATE - PUT - REMOVED USER
 USER - DELETE USER IF OWNED
     [Documentation]    Conditional cleanup, used as a keyword teardown. Does nothing unless ${armed} is true, that
     ...    is, unless this execution completed the POST and confirmed the expected username and ownership
-    ...    marker; that does not prove it created the record. When armed, reads
-    ...    ${meuSeedUser}[username] and deletes the user only if the marker-based ownership check passes again.
-    ...    If the read fails for any reason (no record, another record, missing marker, unexpected status,
-    ...    transport error), it deletes nothing and logs a warning. It does not change the result of the journey
-    ...    it follows.
+    ...    marker; that does not prove it created the record. When armed, reads ${meuSeedUser}[username] and
+    ...    deletes the user only if the marker-based ownership check passes again. If the read fails for any
+    ...    reason (no record, another record, missing marker, unexpected status, transport error), it deletes
+    ...    nothing and logs a warning. The teardown does not mask or replace the original failure. A cleanup
+    ...    failure is reported separately and can cause an otherwise passing test to fail.
     [Arguments]    ${meuSeedUser}    ${armed}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    not ${armed}

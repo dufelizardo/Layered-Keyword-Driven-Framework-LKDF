@@ -79,7 +79,7 @@ graph TD
     style API_Adapter fill:#4682b4,stroke:#27408b,color:#fff
 ```
 
-As **dependências de código** formam um grafo separado. Nele, cada seta significa *depende de (importa)*. Não é uma ordem de execução: por exemplo, `FLOW → resources de schema` significa que o FLOW importa definições de schema, e não que um schema é executado depois do FLOW. O diagrama apresenta as relações de dependência permitidas pela arquitetura LKDF. Ele inclui a dependência direta de FLOW para recursos e módulos concretos de POM, conforme documentado no item 4 do ADR-002. Dependências conhecidas da implementação que não estão em conformidade com essas regras são documentadas separadamente na §1.0.1:
+As **dependências de código** formam um grafo separado. Nele, cada seta significa *depende de (importa)*. Não é uma ordem de execução: por exemplo, `FLOW → resources de schema` significa que o FLOW importa definições de schema, e não que um schema é executado depois do FLOW. O diagrama apresenta as relações de dependência permitidas pela arquitetura LKDF. Ele inclui a dependência direta de FLOW para recursos e módulos concretos de POM, conforme documentado no item 4 do ADR-002. Uma dependência que não estava em conformidade com essas regras, e que a implementação teve até a migração de user, é registrada separadamente na §1.0.1:
 
 ```mermaid
 graph TD
@@ -94,7 +94,7 @@ graph TD
     FIXTURE["Fixture do runner<br>(mecanismo de composição documentado:<br>provisiona a sessão para o teste)"] -.->|importa| POM_COMMON
 ```
 
-### 1.0.1 Dependência não conforme conhecida (implementação atual, não faz parte da arquitetura)
+### 1.0.1 Dependência não conforme histórica (removida; verificação contra o servidor pendente)
 
 O diagrama abaixo **não** representa uma dependência permitida. Ele registra o que existiu no código de um exemplo até a migração de user, para que não seja confundido com a arquitetura:
 

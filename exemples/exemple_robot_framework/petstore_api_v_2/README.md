@@ -51,7 +51,7 @@ src/
 │   └── {pet,store,user}/<op>/
 └── resource/
     ├── config/{driven,schema}/   single aggregators every test imports
-    ├── data_driven/{pet,store,user}/   datasets selected by TEST (pet: valid, seed and negative cases; store/user: negative cases), grounded in the OpenAPI spec
+    ├── data_driven/{pet,store,user}/   datasets selected by TEST (pet: valid, seed and negative cases; store: seed and negative cases; user: seed, update and negative cases), grounded in the OpenAPI spec
     └── schema/{pet,store,user}/        response schemas (Pet/Order/User/ApiResponse) for Validate Object/Array Schema
 test/
 └── {pet,store,user}/<op>/US-0NN.robot
