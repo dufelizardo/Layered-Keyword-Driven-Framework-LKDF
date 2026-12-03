@@ -451,8 +451,22 @@ not claimed to describe the server today.
   a partial run leaves fewer. The records carry the `lkdf_` and `lkdf-owner-` prefixes, which show that they
   came from this suite but do not prove exclusive ownership. US-018 CT-001 checks the response of
   `GET /user/login` for the credentials of a user its journey created; it does not show that authentication
-  works, because blank credentials also returned `200` (CT-002). These cases have been checked offline only;
-  they have not yet been run against the live server.
+  works, because blank credentials also returned `200` (CT-002).
+- **Live runs of the creation and login cases on 2026-12-03** (local time UTC−03:00; US-015 to US-019):
+  - 07:41 (commit `0a66c72`): US-015, US-016 and US-017 stopped at "Variable ... not found" before sending any
+    request: their test files did not import `src/resource/config/driven/data_driven.resource`. The dry-run does
+    not resolve these variables, and the offline probe imported the aggregator itself, so neither had caught it.
+    US-018 CT-001 created and kept `lkdf_212cbb1e2250`. The imports were added in `765dc02`; since then the real
+    suites are also run offline under a network block before a live run, and every case that is not skipped must
+    stop only at the blocked network.
+  - 07:48 (commit `765dc02`): 4 passed, 2 failed. US-015, US-016 and US-017 passed: each name was free (`404`)
+    before the `POST`, and each user was read back with the username and `lastName` marker it was sent
+    (`lkdf_6a46ab344d2f`; `lkdf_b91cb4426c26` and `lkdf_88fa91167b6b` by `createWithArray`;
+    `lkdf_e00d23276374` and `lkdf_a6a3e770ecfa` by `createWithList`; `lkdf_37ca2bdd42d4` by the login journey).
+    `createWithArray` and `createWithList` answered only `{"message":"ok"}`; the reads confirmed the users.
+    US-018 CT-001 failed on the login body (finding 1) and CT-002 on `200 != 400`, as before. US-019 passed.
+  - No request went to a fixed username, and nothing was deleted: the seven users above remain on the server.
+    This is one run of the corrected cases, not evidence of stability across runs.
 - **Controlled run of 2026-12-03** (07:06 local time, UTC−03:00; US-020, US-021 and US-022, with
   `ISOLATED_ENVIRONMENT=False`): 4 passed, 1 failed, 4 skipped. The comparison with the 2026-11-29 runs did
   not identify any new failure attributable to the user migration.
