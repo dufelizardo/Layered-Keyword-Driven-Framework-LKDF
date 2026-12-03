@@ -20,7 +20,7 @@ CT-001 - US-014: Validate DELETE Delete Order - HTTP 200 OK
     [Documentation]    Test case to validate the DELETE order endpoint with HTTP 200 OK response.
     [Tags]    DELETE    DeleteOrder    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    STORE - DELETE ORDER - DELETE    ${EMPTY}    200
+    STORE - DELETE ORDER - DELETE - EXISTING ORDER    ${delete_order_seed_order}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -34,8 +34,14 @@ CT-002 - US-014: Validate DELETE Delete Order - HTTP 400 BAD REQUEST
 
 CT-003 - US-014: Validate DELETE Delete Order - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the DELETE order endpoint with HTTP 404 NOT FOUND response.
+    ...    Runs only when the run declares an isolated environment (ISOLATED_ENVIRONMENT, in
+    ...    data_driven.resource); skipped otherwise. The journey repeats a DELETE on an order id it has
+    ...    already deleted, and on a shared server that id can be given to another client's order before the
+    ...    repeated DELETE arrives (KNOWN_ISSUES.md, store operations).
     [Tags]    DELETE    DeleteOrder    HTTP404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    STORE - DELETE ORDER - DELETE    ${delete_order_nonexistent_id_404}    404
+    Skip If    '${ISOLATED_ENVIRONMENT}' != 'True'
+    ...    msg=Not run on a shared server: this case repeats a DELETE on an order id it already deleted.
+    STORE - DELETE ORDER - DELETE - REMOVED ORDER    ${delete_order_removed_order_404}    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

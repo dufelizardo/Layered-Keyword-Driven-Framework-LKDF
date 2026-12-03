@@ -100,11 +100,11 @@ O diagrama abaixo **não** representa uma dependência permitida. Ele registra o
 
 ```mermaid
 graph LR
-    FLOW_A["FLOW de uma operação<br>(ex.: get_order_by_id)"] -.->|importa, não permitido pelo ADR-009| FLOW_B["FLOW de outra operação<br>(ex.: place_order)"]
+    FLOW_A["FLOW de uma operação<br>(ex.: get_user_by_name)"] -.->|importa, não permitido pelo ADR-009| FLOW_B["FLOW de outra operação<br>(ex.: create_user)"]
     linkStyle 0 stroke:#b22222,stroke-width:2px,stroke-dasharray: 5 5
 ```
 
-Cinco `FLOW`s do `petstore_api_v_2` (as operações de store e user que precisam de um pedido ou usuário existente) importam o `FLOW` da operação que cria sua precondição. O ADR-009 (Accepted) não permite isso: quando uma jornada precisa de operações distintas, o `SCENARIO` as compõe. As operações de pet foram migradas; as de store e user, não (ver [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). Esta subseção deverá ser removida após a migração da implementação e a verificação de sua conformidade com o ADR-009.
+Três `FLOW`s do `petstore_api_v_2` (as operações de user que precisam de um usuário existente) importam o `FLOW` da operação que cria sua precondição. O ADR-009 (Accepted) não permite isso: quando uma jornada precisa de operações distintas, o `SCENARIO` as compõe. As operações de pet e store foram migradas; as de user, não (ver [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). Esta subseção deverá ser removida após a migração da implementação e a verificação de sua conformidade com o ADR-009.
 
 ### 1.1 O Modelo Mental das Camadas
 

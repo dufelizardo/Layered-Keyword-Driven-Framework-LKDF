@@ -1,25 +1,17 @@
 *** Settings ***
 Resource    ../../../pom/store/delete_order/delete_order_pom.resource
-Resource    ../../../flow/store/place_order/place_order_flow.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
+    Data (ADR-004): TEST selects every value. The order this operation deletes is created by its SCENARIO,
+    which calls `POST Place Order - Create For Precondition` with the payload TEST provided, confirms that the
+    record is still that order, and forwards the id here (ADR-009). This FLOW does not create the order and
+    does not choose its data. The spec documents only 400 and 404 for DELETE /store/order/{orderId}; the 200
+    case asserts the status the server returns (see KNOWN_ISSUES.md).
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
-Seed An Order For Deletion
-    [Documentation]    Places a fresh order via the Place Order flow so this test has a guaranteed valid orderId
-    ...    to delete.
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${response}=    POST Place Order - Status Code 200
-    RETURN    ${response.json()['id']}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-
 DELETE Delete Order - Status Code 200
-    [Arguments]    ${order_id}=${EMPTY}
+    [Arguments]    ${order_id}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${order_id}' == '${EMPTY}'
-        ${order_id}=    Seed An Order For Deletion
-    END
     ${response}=    Call DELETE Delete Order    ${order_id}
     Should Be Equal As Integers    ${response.status_code}    200
 
@@ -28,11 +20,8 @@ DELETE Delete Order - Status Code 200
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 DELETE Delete Order - Status Code 400
-    [Arguments]    ${order_id}=${EMPTY}
+    [Arguments]    ${order_id}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${order_id}' == '${EMPTY}'
-        ${order_id}=    Set Variable    invalid-id
-    END
     ${response}=    Call DELETE Delete Order    ${order_id}
     Should Be Equal As Integers    ${response.status_code}    400
 
@@ -41,11 +30,8 @@ DELETE Delete Order - Status Code 400
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 DELETE Delete Order - Status Code 404
-    [Arguments]    ${order_id}=${EMPTY}
+    [Arguments]    ${order_id}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${order_id}' == '${EMPTY}'
-        ${order_id}=    Set Variable    999999999
-    END
     ${response}=    Call DELETE Delete Order    ${order_id}
     Should Be Equal As Integers    ${response.status_code}    404
 
@@ -65,7 +51,9 @@ Call DELETE Delete Order
 
 Store - Delete Order - DELETE - By HTTP Status Code
     [Documentation]    This keyword executes the appropriate Delete Order test scenario based on the provided HTTP
-    ...    status code.
+    ...    status code. ${meuOrderId} is the id of the order to delete: for 200, the id returned by the
+    ...    precondition the SCENARIO composed; for 404, the id of an order the SCENARIO placed and deleted; for
+    ...    400, the id TEST provided.
     [Arguments]    ${meuOrderId}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    '${meuHTTP}' == '200'

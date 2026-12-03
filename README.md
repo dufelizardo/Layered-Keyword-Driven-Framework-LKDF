@@ -101,11 +101,11 @@ The diagram below is **not** a permitted dependency. It records what exists toda
 
 ```mermaid
 graph LR
-    FLOW_A["FLOW of an operation<br>(e.g. get_order_by_id)"] -.->|imports, not permitted by ADR-009| FLOW_B["FLOW of another operation<br>(e.g. place_order)"]
+    FLOW_A["FLOW of an operation<br>(e.g. get_user_by_name)"] -.->|imports, not permitted by ADR-009| FLOW_B["FLOW of another operation<br>(e.g. create_user)"]
     linkStyle 0 stroke:#b22222,stroke-width:2px,stroke-dasharray: 5 5
 ```
 
-Five `FLOW`s in `petstore_api_v_2` (the store and user operations that need an existing order or user) import the `FLOW` of the operation that creates their precondition. ADR-009 (Accepted) does not permit this: when a journey needs distinct operations, `SCENARIO` composes them. The pet operations have been migrated; the store and user operations have not (see [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). This subsection should be removed once the implementation has been migrated and verified as compliant with ADR-009.
+Three `FLOW`s in `petstore_api_v_2` (the user operations that need an existing user) import the `FLOW` of the operation that creates their precondition. ADR-009 (Accepted) does not permit this: when a journey needs distinct operations, `SCENARIO` composes them. The pet and store operations have been migrated; the user operations have not (see [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). This subsection should be removed once the implementation has been migrated and verified as compliant with ADR-009.
 
 ### 1.1 The Layered Mental Model
 

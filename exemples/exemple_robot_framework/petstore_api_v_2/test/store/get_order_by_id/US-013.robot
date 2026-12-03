@@ -20,7 +20,7 @@ CT-001 - US-013: Validate GET Get Order By Id - HTTP 200 OK
     [Documentation]    Test case to validate the GET order by id endpoint with HTTP 200 OK response.
     [Tags]    GET    GetOrderById    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    STORE - GET ORDER BY ID - GET    ${EMPTY}    200
+    STORE - GET ORDER BY ID - GET - EXISTING ORDER    ${get_order_by_id_seed_order}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -36,6 +36,6 @@ CT-003 - US-013: Validate GET Get Order By Id - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the GET order by id endpoint with HTTP 404 NOT FOUND response.
     [Tags]    GET    GetOrderById    HTTP404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    STORE - GET ORDER BY ID - GET    ${get_order_by_id_nonexistent_id_404}    404
+    STORE - GET ORDER BY ID - GET - REMOVED ORDER    ${get_order_by_id_removed_order_404}    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
