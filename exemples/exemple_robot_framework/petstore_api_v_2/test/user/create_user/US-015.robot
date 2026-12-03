@@ -19,6 +19,6 @@ CT-001 - US-015: Validate POST Create User - HTTP 200 OK
     [Documentation]    Test case to validate the POST create user endpoint with HTTP 200 OK response.
     [Tags]    POST    CreateUser    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - CREATE - POST    ${EMPTY}    200
+    USER - CREATE - POST - NEW USER    ${create_user_new_user_200}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

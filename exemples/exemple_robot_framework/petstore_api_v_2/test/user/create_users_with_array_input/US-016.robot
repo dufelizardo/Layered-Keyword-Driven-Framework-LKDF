@@ -19,6 +19,6 @@ CT-001 - US-016: Validate POST Create Users With Array Input - HTTP 200 OK
     [Documentation]    Test case to validate the POST create users with array input endpoint with HTTP 200 OK response.
     [Tags]    POST    CreateUsersWithArrayInput    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - CREATE WITH ARRAY INPUT - POST    ${EMPTY}    200
+    USER - CREATE WITH ARRAY INPUT - POST - NEW USERS    ${create_users_with_array_input_new_users_200}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

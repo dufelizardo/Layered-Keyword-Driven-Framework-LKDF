@@ -25,12 +25,28 @@
       check fails and nothing is written.
     - Update datasets (*_update_200, *_removed_update_404) are derived from the dataset of the same case:
       the same username and marker, with firstName changed, so the path and the body name the same user.
+    - Creation datasets (create_user_new_user_200, create_users_with_*_new_users_200): the payload of the
+      operation under test itself. Its SCENARIO confirms that each username is not in use, sends the
+      POST and reads each user back. The array and list datasets hold two users each, with their own
+      names, so the two cases never write to the same usernames.
+    - Login dataset (login_user_seed_user_200): the user the login journey creates; its username and
+      password are the credentials of the login. This checks the endpoint's response, not authentication.
+    - Users created from these datasets are left on the server: a complete run of the CT-001 cases of
+      US-015 to US-018 leaves six (one, two, two and one); a partial run leaves fewer.
     - The one-case rule is verified by review, counting the references in test/. Nothing in the framework
       enforces it.
 *** Variables ***
 # login_user (GET /user/login) — 400: no documented rule; business rule: blank credentials are invalid
 ${login_user_invalid_username_400}            ${EMPTY}
 ${login_user_invalid_password_400}            ${EMPTY}
+${login_user_seed_user_200}                   ${{ {'id': 0, 'username': 'lkdf_' + uuid.uuid4().hex[:12], 'firstName': 'John', 'lastName': 'lkdf-owner-' + uuid.uuid4().hex[:12], 'email': 'john.doe@example.com', 'password': 'Password123', 'phone': '+55 11 90000-0000', 'userStatus': 1} }}
+
+# create_user (POST /user)
+${create_user_new_user_200}                   ${{ {'id': 0, 'username': 'lkdf_' + uuid.uuid4().hex[:12], 'firstName': 'John', 'lastName': 'lkdf-owner-' + uuid.uuid4().hex[:12], 'email': 'john.doe@example.com', 'password': 'Password123', 'phone': '+55 11 90000-0000', 'userStatus': 1} }}
+
+# create_users_with_array_input (POST /user/createWithArray), create_users_with_list_input (POST /user/createWithList)
+${create_users_with_array_input_new_users_200}    ${{ [{'id': 0, 'username': 'lkdf_' + uuid.uuid4().hex[:12], 'firstName': 'John', 'lastName': 'lkdf-owner-' + uuid.uuid4().hex[:12], 'email': 'john.doe@example.com', 'password': 'Password123', 'phone': '+55 11 90000-0000', 'userStatus': 1}, {'id': 0, 'username': 'lkdf_' + uuid.uuid4().hex[:12], 'firstName': 'Jane', 'lastName': 'lkdf-owner-' + uuid.uuid4().hex[:12], 'email': 'jane.doe@example.com', 'password': 'Password123', 'phone': '+55 11 90000-0001', 'userStatus': 1}] }}
+${create_users_with_list_input_new_users_200}     ${{ [{'id': 0, 'username': 'lkdf_' + uuid.uuid4().hex[:12], 'firstName': 'John', 'lastName': 'lkdf-owner-' + uuid.uuid4().hex[:12], 'email': 'john.doe@example.com', 'password': 'Password123', 'phone': '+55 11 90000-0000', 'userStatus': 1}, {'id': 0, 'username': 'lkdf_' + uuid.uuid4().hex[:12], 'firstName': 'Jane', 'lastName': 'lkdf-owner-' + uuid.uuid4().hex[:12], 'email': 'jane.doe@example.com', 'password': 'Password123', 'phone': '+55 11 90000-0001', 'userStatus': 1}] }}
 
 # get_user_by_name (GET /user/{username}) — 400: business rule (username with invalid characters), 404=User not found
 ${get_user_by_name_invalid_username_400}      invalid username with spaces!

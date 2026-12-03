@@ -19,6 +19,6 @@ CT-001 - US-017: Validate POST Create Users With List Input - HTTP 200 OK
     [Documentation]    Test case to validate the POST create users with list input endpoint with HTTP 200 OK response.
     [Tags]    POST    CreateUsersWithListInput    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - CREATE WITH LIST INPUT - POST    ${EMPTY}    200
+    USER - CREATE WITH LIST INPUT - POST - NEW USERS    ${create_users_with_list_input_new_users_200}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
