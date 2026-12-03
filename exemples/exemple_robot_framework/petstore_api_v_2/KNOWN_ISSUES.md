@@ -343,6 +343,49 @@ header, which has one-second resolution; no clock offset was measured that day.
   is not guaranteed to remain unique across successive creations or permanently associated with one creation.
   Before deleting or changing a Pet it created, a case confirms that the record still carries its marker.
 
+## Store operations: documented contract versus observed behavior (observation, not a divergence under monitoring)
+
+These observations concern Swagger Petstore v2 only: the spec `swagger.json` (Swagger 2.0, `info.version`
+1.0.7, read on 2026-12-01) and the server at `https://petstore.swagger.io/v2`, the base URL of every run
+cited here. They are not claimed for other Petstore servers, which have their own contracts and were not
+observed for these behaviors (`petstore_api_v_3_1` targets `https://petstore31.swagger.io/api/v31`, which
+documents no store operations).
+
+- **`GET /store/order/{orderId}` id range**: the v2 spec declares `orderId` with `minimum: 1`
+  and `maximum: 10` ("For valid response try integer IDs with value >= 1 and <= 10. Other values will
+  generated exceptions"). In both suite runs of 2026-11-29, the server assigned 19-digit ids to placed orders
+  (e.g. `8565494129692769614`); in the run of 2026-12-03, it assigned consecutive 16-digit ids
+  (`1796279200114946` to `1796279200114950`). Both are outside the documented range, and `GET` returned `200`
+  for them. Two observations on different days do not show how the server will assign ids later. On
+  2026-11-29, `999999999`, also outside the documented range, returned `404` (`Order not found`). Impact:
+  US-013 CT-001 reads an id outside the documented range. The assertions follow the documented response
+  codes and were not changed.
+- **`DELETE /store/order/{orderId}` success status**: the v2 spec documents only `400` and `404`. In both suite
+  runs of 2026-11-29 and in the run of 2026-12-03 the server answered `200` (body
+  `{"code":200,"type":"unknown","message":"<orderId>"}`).
+  Impact: US-014 CT-001 asserts the observed `200`; the spec offers no documented success status to assert
+  instead.
+- **Order ids reused after deletion**: in each run of 2026-11-29, US-014 CT-001 deleted the order it had placed
+  (`8565494129692769614` in the first run, `…769618` in the second), and seconds later the order placed by
+  US-013 CT-001 received the same id. The store journeys therefore confirm ownership before deleting.
+  US-014 CT-003 (`DELETE` 404) repeats a DELETE on an id it already deleted; a reused id would make that
+  DELETE remove another client's order, and no check sent before it is atomic with it. The case runs
+  only when the run declares an isolated environment (`--variable ISOLATED_ENVIRONMENT:True`, with
+  `HOST_URL` pointing to a server no other client uses) and is skipped otherwise. In the run of 2026-12-03,
+  the order placed after a deletion (US-014 CT-001, after US-013 CT-003 deleted `…114949`) received a new
+  id; that one observation does not show that ids are no longer reused.
+- **Live run of 2026-12-03** (05:32 local time, UTC−03:00; US-011, US-013 and US-014, with
+  `ISOLATED_ENVIRONMENT=False`): 4 passed, 3 failed, 1 skipped. The comparison with the 2026-11-29 baseline
+  did not identify any new failure attributable to the Store migration.
+  - The three failures are the same as in both runs of 2026-11-29: US-011 CT-002 (`200 != 400`), US-013
+    CT-002 and US-014 CT-002 (`404 != 400`). They remain pending and are not yet described in this file.
+  - US-014 CT-003 was skipped on purpose: `ISOLATED_ENVIRONMENT` was not enabled (default value: `False`).
+  - Each `petId` marker sent (`4788592459865`, `231330019328205`, `123225051491270`) was returned
+    unchanged, as an integer, by both `POST` and `GET`. The ownership checks of US-013 CT-003 and US-014
+    CT-001 passed; each case then sent one `DELETE`, and none was repeated.
+  - No request was sent to `999999999`. The orders `1796279200114946` to `…114948` (US-011 CT-001,
+    US-011 CT-002 and US-013 CT-001) remain on the server; `…114949` and `…114950` were deleted.
+
 ## Records this suite wrote or deleted on the shared server (incidents)
 
 Unlike the rest of this file, this section records effects of this test suite, not divergences of the server.
@@ -355,7 +398,7 @@ Unlike the rest of this file, this section records effects of this test suite, n
   - 13:54:54 the second run's `PUT` created the Pet again; it was not deleted.
 - **2026-12-02** (regression runs of the pet migration): at 13:51:00 `GET /pet/999999999` returned `200` with a Pet named `"Pet Fantasma"`, a record this suite did not write. At 13:51:10 US-010 CT-003 sent `DELETE /pet/999999999`, received `200`, and **deleted that record**. The next run's `GET` and `DELETE` on the id returned `404`.
 - **What it shows**: a fixed id does not represent a missing resource on a shared server. A `DELETE` or a `PUT` on such an id can delete or overwrite another client's data, and on this server `PUT /pet` on an id with no record created one.
-- **Change**: US-008 CT-003 and US-010 CT-003 now create a Pet, delete it, and act on that id (`PET - GET BY ID - GET - REMOVED PET`, `PET - DELETE - DELETE - REMOVED PET`). Before deleting a Pet it created, each of these journeys, and US-010 CT-001, reads it back and requires the marker tag the case sent (`GET Get Pet By Id - Confirm Ownership`); if the record does not match, nothing is deleted. US-009 runs the same check before its form update. This does not prove that the id is exclusive. US-003 CT-003 (`PUT`) is skipped with the `robot:skip` tag until it is redesigned (O-5); its dataset still holds `999999999`. The `404` cases of the store and user operations still use fixed identifiers (`999999999`, `nonexistent_user_99`); the write cases among them (`delete_order`, `update_user`, `delete_user`) must not be run until their groups are migrated. In the run of 2026-12-02 at 16:18 (local clock), no request was sent to `999999999` and all five ownership checks passed.
+- **Change**: US-008 CT-003 and US-010 CT-003 now create a Pet, delete it, and act on that id (`PET - GET BY ID - GET - REMOVED PET`, `PET - DELETE - DELETE - REMOVED PET`). Before deleting a Pet it created, each of these journeys, and US-010 CT-001, reads it back and requires the marker tag the case sent (`GET Get Pet By Id - Confirm Ownership`); if the record does not match, nothing is deleted. US-009 runs the same check before its form update. This does not prove that the id is exclusive. US-003 CT-003 (`PUT`) is skipped with the `robot:skip` tag until it is redesigned (O-5); its dataset still holds `999999999`. The store `404` cases no longer use a fixed id: US-013 CT-003 places an order, confirms it, deletes it and reads that id; US-014 CT-003, which would repeat the DELETE, is skipped unless the run declares an isolated environment. **Pending exception**: US-010 CT-003 (`PET - DELETE - DELETE - REMOVED PET`) also repeats a DELETE on the id it deleted, without that restriction; a reused id would make it delete another client's Pet. Until it is corrected, it must not be run on the shared server. The `404` cases of the user operations still use a fixed identifier (`nonexistent_user_99`); the write cases among them (`update_user`, `delete_user`) must not be run until that group is migrated. In the run of 2026-12-02 at 16:18 (local clock), no request was sent to `999999999` and all five ownership checks passed.
 
 ---
 

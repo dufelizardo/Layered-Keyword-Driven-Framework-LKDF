@@ -51,6 +51,22 @@ POST Place Order - Status Code 400
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
+POST Place Order - Create For Precondition
+    [Documentation]    Places the Order TEST provided for a journey that needs it to exist and returns its id.
+    ...    Contract: receives the complete payload TEST selected; asserts the creation (status 200 and the Order
+    ...    schema, via POST Place Order - Status Code 200); asserts that the response carries a positive integer
+    ...    id; returns that id, as the server assigned it. The caller never reads the HTTP response. A valid id
+    ...    does not prove that no other client received the same id on the shared server (see KNOWN_ISSUES.md).
+    [Arguments]    ${payload}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${response}=    POST Place Order - Status Code 200    ${payload}
+    ${body}=    Set Variable    ${response.json()}
+    Should Be True    type($body.get('id')) is int and $body.get('id') > 0
+    ...    msg=Precondition failed: the placed Order has no positive integer id: ${body}
+    RETURN    ${body}[id]
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
 Call POST Place Order
     [Documentation]    Calls the POST Place Order keyword from the POM.
     [Arguments]    ${payload}
