@@ -388,10 +388,11 @@ documents no store operations).
 
 ## User operations: documented contract, observed behavior and a hypothesis under monitoring
 
-These observations concern Swagger Petstore v2 only: the spec `swagger.json` (Swagger 2.0, `info.version`
-1.0.7, read on 2026-12-01) and the server at `https://petstore.swagger.io/v2`. The evidence comes from four
-runs on 2026-11-29 (local time UTC−03:00): two full suite runs (13:53 and 13:54) and two runs of US-022 only
-(13:56). None of it has been reproduced since; it is not claimed to describe the server today.
+These observations concern Swagger Petstore v2 only: the spec `swagger.json` (Swagger 2.0, `info.version` 1.0.7,
+read on 2026-12-01) and the server at `https://petstore.swagger.io/v2`. The evidence comes from four runs on
+2026-11-29 (local time UTC−03:00): two full suite runs (13:53 and 13:54) and two runs of US-022 only (13:56). Only
+the items the run of 2026-12-03 repeated (listed at the end of this section) have been observed again; the rest is
+not claimed to describe the server today.
 
 **Documented contract**
 
@@ -440,7 +441,26 @@ runs on 2026-11-29 (local time UTC−03:00): two full suite runs (13:53 and 13:5
   check (`lastName`, `GET Get User By Name - Confirm Ownership`). Neither check is atomic with the write that
   follows, and neither proves that the record is exclusive. The users created by US-020 CT-001 and
   US-021 CT-001 are left on the server; the suite has no general cleanup of its test data.
-- The behavior of the migrated journeys against the live server has not yet been compared with these runs.
+- **Controlled run of 2026-12-03** (07:06 local time, UTC−03:00; US-020, US-021 and US-022, with
+  `ISOLATED_ENVIRONMENT=False`): 4 passed, 1 failed, 4 skipped. The comparison with the 2026-11-29 runs did
+  not identify any new failure attributable to the user migration.
+  - The failure is the one of both runs of 2026-11-29: US-020 CT-002 (`GET` on a username with spaces)
+    returned `404`, not `400`. It is pre-existing, was reproduced in this run, concerns the endpoint's
+    response to the negative case, and has no known relation to the migration.
+  - US-021 and US-022 CT-002 and CT-003 were skipped on purpose (`ISOLATED_ENVIRONMENT` not enabled), so
+    no request wrote to a fixed username; the only request to one was the read of US-020 CT-002.
+  - Each username was free (`404`) before its `POST`. Each `lastName` marker sent was returned unchanged by
+    `GET`. The `PUT` (US-021 CT-001) and both `DELETE`s (US-020 CT-003, US-022 CT-001) followed a passing
+    ownership check.
+  - The `PUT` returned `200`; its content was not read back, so the update itself was not verified. The
+    keyword teardown of the removed-user journey did not run (that case was skipped): it has been exercised
+    only with stubbed POM keywords.
+  - A user id was given again after a deletion: US-020 CT-003 deleted `lkdf_6e2b408ab5d4` (id
+    `9223372036854757626`) at 07:07:12, and the user created by US-021 CT-001 at 07:07:16 received the same
+    id. The operations use the username in the path.
+  - `lkdf_3cba4c2dde89` (US-020 CT-001) and `lkdf_fad6afb75c51` (US-021 CT-001) remain on the server;
+    `lkdf_6e2b408ab5d4` and `lkdf_9f2ef3c1e909` were deleted. This is one run, not evidence of stability
+    across runs.
 
 ## Records this suite wrote or deleted on the shared server (incidents)
 

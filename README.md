@@ -80,7 +80,7 @@ graph TD
 
 ```
 
-The **source-code dependencies** form a separate graph. In it, every arrow means *depends on (imports)*. It is not an execution order: for example, `FLOW → schema resources` means FLOW imports schema definitions, not that a schema runs after FLOW. The diagram shows the dependency relationships permitted by the LKDF architecture. It includes the direct dependency from FLOW to concrete POM resources and modules, as documented in ADR-002, item 4. A dependency that did not conform to these rules, which the implementation had until the user migration, is recorded separately in §1.0.1:
+The **source-code dependencies** form a separate graph. In it, every arrow means *depends on (imports)*. It is not an execution order: for example, `FLOW → schema resources` means FLOW imports schema definitions, not that a schema runs after FLOW. The diagram shows the dependency relationships permitted by the LKDF architecture. It includes the direct dependency from FLOW to concrete POM resources and modules, as documented in ADR-002, item 4:
 
 ```mermaid
 graph TD
@@ -94,18 +94,6 @@ graph TD
     POM -->|imports| LOCATORS["LOCATORS<br>(UI only, subordinate to POM — ADR-008)"]
     FIXTURE["Runner fixture<br>(documented composition mechanism:<br>provisions the session for the test)"] -.->|imports| POM_COMMON
 ```
-
-### 1.0.1 Historical non-conforming dependency (removed; pending live verification)
-
-The diagram below is **not** a permitted dependency. It records what existed in the code of one example until the user migration, so that it is not mistaken for the architecture:
-
-```mermaid
-graph LR
-    FLOW_A["FLOW of an operation<br>(e.g. get_user_by_name)"] -.->|imports, not permitted by ADR-009| FLOW_B["FLOW of another operation<br>(e.g. create_user)"]
-    linkStyle 0 stroke:#b22222,stroke-width:2px,stroke-dasharray: 5 5
-```
-
-Until the user migration, three `FLOW`s in `petstore_api_v_2` (the user operations that need an existing user) imported the `FLOW` of the operation that creates their precondition. ADR-009 (Accepted) does not permit this: when a journey needs distinct operations, `SCENARIO` composes them. The pet, store and user operations have been migrated; the user migration has been checked offline but not yet against the live server (see [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). This subsection should be removed once the implementation has been migrated and verified as compliant with ADR-009.
 
 ### 1.1 The Layered Mental Model
 
