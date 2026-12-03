@@ -20,7 +20,7 @@ CT-001 - US-020: Validate GET Get User By Name - HTTP 200 OK
     [Documentation]    Test case to validate the GET user by name endpoint with HTTP 200 OK response.
     [Tags]    GET    GetUserByName    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - GET BY NAME - GET    ${EMPTY}    200
+    USER - GET BY NAME - GET - EXISTING USER    ${get_user_by_name_seed_user}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -36,6 +36,6 @@ CT-003 - US-020: Validate GET Get User By Name - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the GET user by name endpoint with HTTP 404 NOT FOUND response.
     [Tags]    GET    GetUserByName    HTTP404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - GET BY NAME - GET    ${get_user_by_name_nonexistent_username_404}    404
+    USER - GET BY NAME - GET - REMOVED USER    ${get_user_by_name_removed_user_404}    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

@@ -1,30 +1,15 @@
 *** Settings ***
-Library    String
 Resource    ../../../pom/user/delete_user/delete_user_pom.resource
-Resource    ../../../flow/user/create_user/create_user_flow.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
+    Data (ADR-004): TEST selects every value. The user this operation deletes is created by its SCENARIO
+    (ADR-009), which forwards the username here. This FLOW does not create the user and does not choose its data.
+    The spec documents only 400 and 404 for DELETE /user/{username}; the 200 case asserts what the server returns.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
-Seed A User For Deletion
-    [Documentation]    Creates a fresh user via the Create User flow so this test has a guaranteed valid username
-    ...    to delete.
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${suffix}=    Generate Random String    8    [LOWER]
-    ${username}=    Set Variable    lkdf_${suffix}
-    ${custom_fields}=    Create Dictionary
-    ...    username=${username}
-    POST Create User - Status Code 200    ${custom_fields}
-    RETURN    ${username}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-
 DELETE Delete User - Status Code 200
-    [Arguments]    ${username}=${EMPTY}
+    [Arguments]    ${username}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${username}' == '${EMPTY}'
-        ${username}=    Seed A User For Deletion
-    END
     ${response}=    Call DELETE Delete User    ${username}
     Should Be Equal As Integers    ${response.status_code}    200
 
@@ -33,11 +18,8 @@ DELETE Delete User - Status Code 200
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 DELETE Delete User - Status Code 400
-    [Arguments]    ${username}=${EMPTY}
+    [Arguments]    ${username}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${username}' == '${EMPTY}'
-        ${username}=    Set Variable    invalid_user!!
-    END
     ${response}=    Call DELETE Delete User    ${username}
     Should Be Equal As Integers    ${response.status_code}    400
 
@@ -46,11 +28,8 @@ DELETE Delete User - Status Code 400
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 DELETE Delete User - Status Code 404
-    [Arguments]    ${username}=${EMPTY}
+    [Arguments]    ${username}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${username}' == '${EMPTY}'
-        ${username}=    Set Variable    nonexistent_user_999999999
-    END
     ${response}=    Call DELETE Delete User    ${username}
     Should Be Equal As Integers    ${response.status_code}    404
 
@@ -70,7 +49,8 @@ Call DELETE Delete User
 
 User - Delete - DELETE - By HTTP Status Code
     [Documentation]    This keyword executes the appropriate Delete User test scenario based on the provided HTTP
-    ...    status code.
+    ...    status code. ${meuUsername} is the username to delete: for 200, the username of a user the SCENARIO
+    ...    created; for 404, of a user the SCENARIO created and deleted; for 400, the username TEST provided.
     [Arguments]    ${meuUsername}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    '${meuHTTP}' == '200'

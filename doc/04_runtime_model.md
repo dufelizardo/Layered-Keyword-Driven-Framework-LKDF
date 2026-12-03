@@ -60,7 +60,7 @@ Validate Object Schema    ${response.json()}    ${PET_SCHEMA}
 
 FLOW is responsible for functional orchestration and the applicable functional assertions. Technical checks may expose status or transport information, but FLOW interprets the result against the case's functional criteria.
 
-This FLOW does not create the pet: it receives the id from SCENARIO (§2) and does not import or call the `add_pet` FLOW (ADR-009). In the same example, the store and user operations that need an existing resource have not been migrated yet (see `doc/05_patterns.md`, "Seed-data pattern").
+This FLOW does not create the pet: it receives the id from SCENARIO (§2) and does not import or call the `add_pet` FLOW (ADR-009). In the same example, the store and user operations that need an existing resource follow the same composition (see `doc/05_patterns.md`, "Seed-data pattern").
 
 ## 4. Technical Interaction (POM phase)
 

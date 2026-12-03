@@ -79,7 +79,7 @@ graph TD
     style API_Adapter fill:#4682b4,stroke:#27408b,color:#fff
 ```
 
-As **dependências de código** formam um grafo separado. Nele, cada seta significa *depende de (importa)*. Não é uma ordem de execução: por exemplo, `FLOW → resources de schema` significa que o FLOW importa definições de schema, e não que um schema é executado depois do FLOW. O diagrama apresenta as relações de dependência permitidas pela arquitetura LKDF. Ele inclui a dependência direta de FLOW para recursos e módulos concretos de POM, conforme documentado no item 4 do ADR-002. Dependências conhecidas da implementação que não estão em conformidade com essas regras são documentadas separadamente na §1.0.1:
+As **dependências de código** formam um grafo separado. Nele, cada seta significa *depende de (importa)*. Não é uma ordem de execução: por exemplo, `FLOW → resources de schema` significa que o FLOW importa definições de schema, e não que um schema é executado depois do FLOW. O diagrama apresenta as relações de dependência permitidas pela arquitetura LKDF. Ele inclui a dependência direta de FLOW para recursos e módulos concretos de POM, conforme documentado no item 4 do ADR-002:
 
 ```mermaid
 graph TD
@@ -93,18 +93,6 @@ graph TD
     POM -->|importa| LOCATORS["LOCATORS<br>(apenas UI, subordinado ao POM — ADR-008)"]
     FIXTURE["Fixture do runner<br>(mecanismo de composição documentado:<br>provisiona a sessão para o teste)"] -.->|importa| POM_COMMON
 ```
-
-### 1.0.1 Dependência não conforme conhecida (implementação atual, não faz parte da arquitetura)
-
-O diagrama abaixo **não** representa uma dependência permitida. Ele registra o que existe hoje no código de um exemplo, para que não seja confundido com a arquitetura:
-
-```mermaid
-graph LR
-    FLOW_A["FLOW de uma operação<br>(ex.: get_user_by_name)"] -.->|importa, não permitido pelo ADR-009| FLOW_B["FLOW de outra operação<br>(ex.: create_user)"]
-    linkStyle 0 stroke:#b22222,stroke-width:2px,stroke-dasharray: 5 5
-```
-
-Três `FLOW`s do `petstore_api_v_2` (as operações de user que precisam de um usuário existente) importam o `FLOW` da operação que cria sua precondição. O ADR-009 (Accepted) não permite isso: quando uma jornada precisa de operações distintas, o `SCENARIO` as compõe. As operações de pet e store foram migradas; as de user, não (ver [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). Esta subseção deverá ser removida após a migração da implementação e a verificação de sua conformidade com o ADR-009.
 
 ### 1.1 O Modelo Mental das Camadas
 

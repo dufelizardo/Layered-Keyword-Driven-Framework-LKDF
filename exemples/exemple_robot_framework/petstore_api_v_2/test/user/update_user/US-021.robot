@@ -20,22 +20,33 @@ CT-001 - US-021: Validate PUT Update User - HTTP 200 OK
     [Documentation]    Test case to validate the PUT update user endpoint with HTTP 200 OK response.
     [Tags]    PUT    UpdateUser    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - UPDATE - PUT    ${EMPTY}    ${EMPTY}    200
+    USER - UPDATE - PUT - EXISTING USER    ${update_user_seed_user}    ${update_user_update_200}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 CT-002 - US-021: Validate PUT Update User - HTTP 400 BAD REQUEST
     [Documentation]    Test case to validate the PUT update user endpoint with HTTP 400 BAD REQUEST response.
+    ...    Runs only when the run declares an isolated environment (ISOLATED_ENVIRONMENT, in
+    ...    data_driven.resource); skipped otherwise. It writes to a fixed username that this case did not
+    ...    create, which on a shared server can belong to another client (KNOWN_ISSUES.md, user operations).
     [Tags]    PUT    UpdateUser    HTTP400
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - UPDATE - PUT    ${update_user_invalid_username_400}    ${EMPTY}    400
+    Skip If    '${ISOLATED_ENVIRONMENT}' != 'True'
+    ...    msg=Not run on a shared server: this case writes to a fixed username it did not create.
+    USER - UPDATE - PUT    ${update_user_invalid_username_400}    ${update_user_invalid_payload_400}    400
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 CT-003 - US-021: Validate PUT Update User - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the PUT update user endpoint with HTTP 404 NOT FOUND response.
+    ...    Runs only when the run declares an isolated environment (ISOLATED_ENVIRONMENT, in
+    ...    data_driven.resource); skipped otherwise. The journey writes to a username it has already
+    ...    deleted (KNOWN_ISSUES.md, user operations).
     [Tags]    PUT    UpdateUser    HTTP404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - UPDATE - PUT    ${update_user_nonexistent_username_404}    ${EMPTY}    404
+    Skip If    '${ISOLATED_ENVIRONMENT}' != 'True'
+    ...    msg=Not run on a shared server: this case writes to a username it already deleted.
+    USER - UPDATE - PUT - REMOVED USER    ${update_user_removed_user_404}    ${update_user_removed_update_404}
+    ...    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

@@ -20,22 +20,32 @@ CT-001 - US-022: Validate DELETE Delete User - HTTP 200 OK
     [Documentation]    Test case to validate the DELETE user endpoint with HTTP 200 OK response.
     [Tags]    DELETE    DeleteUser    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - DELETE - DELETE    ${EMPTY}    200
+    USER - DELETE - DELETE - EXISTING USER    ${delete_user_seed_user}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 CT-002 - US-022: Validate DELETE Delete User - HTTP 400 BAD REQUEST
     [Documentation]    Test case to validate the DELETE user endpoint with HTTP 400 BAD REQUEST response.
+    ...    Runs only when the run declares an isolated environment (ISOLATED_ENVIRONMENT, in
+    ...    data_driven.resource); skipped otherwise. It writes to a fixed username that this case did not
+    ...    create, which on a shared server can belong to another client (KNOWN_ISSUES.md, user operations).
     [Tags]    DELETE    DeleteUser    HTTP400
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    Skip If    '${ISOLATED_ENVIRONMENT}' != 'True'
+    ...    msg=Not run on a shared server: this case writes to a fixed username it did not create.
     USER - DELETE - DELETE    ${delete_user_invalid_username_400}    400
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 CT-003 - US-022: Validate DELETE Delete User - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the DELETE user endpoint with HTTP 404 NOT FOUND response.
+    ...    Runs only when the run declares an isolated environment (ISOLATED_ENVIRONMENT, in
+    ...    data_driven.resource); skipped otherwise. The journey writes to a username it has already
+    ...    deleted (KNOWN_ISSUES.md, user operations).
     [Tags]    DELETE    DeleteUser    HTTP404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - DELETE - DELETE    ${delete_user_nonexistent_username_404}    404
+    Skip If    '${ISOLATED_ENVIRONMENT}' != 'True'
+    ...    msg=Not run on a shared server: this case writes to a username it already deleted.
+    USER - DELETE - DELETE - REMOVED USER    ${delete_user_removed_user_404}    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
