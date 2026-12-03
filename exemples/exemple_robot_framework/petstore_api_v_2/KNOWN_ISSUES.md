@@ -450,7 +450,8 @@ documents no store operations).
   `ISOLATED_ENVIRONMENT=False`): 4 passed, 3 failed, 1 skipped. The comparison with the 2026-11-29 baseline
   did not identify any new failure attributable to the Store migration.
   - The three failures are the same as in both runs of 2026-11-29: US-011 CT-002 (`200 != 400`), US-013
-    CT-002 and US-014 CT-002 (`404 != 400`). They remain pending and are not yet described in this file.
+    CT-002 and US-014 CT-002 (`404 != 400`). They remain pending and are now documented above, in
+    "Divergences under monitoring", as O-7, O-8 and O-9, respectively.
   - US-014 CT-003 was skipped on purpose: `ISOLATED_ENVIRONMENT` was not enabled (default value: `False`).
   - Each `petId` marker sent (`4788592459865`, `231330019328205`, `123225051491270`) was returned
     unchanged, as an integer, by both `POST` and `GET`. The ownership checks of US-013 CT-003 and US-014
