@@ -1,13 +1,16 @@
 # Known issues found against the live Petstore v2 demo server
 
-This file documents real discrepancies between the official OpenAPI spec
+This file documents discrepancies between the official OpenAPI spec
 (`https://petstore.swagger.io/v2/swagger.json`) and the actual behavior of the
 public demo server (`https://petstore.swagger.io`), discovered while building
-and running the `petstore_api_v_2` example. These are not defects in this
-test suite. Every finding below was identified by a correctly written test whose
-assertion exposed a mismatch between the expected and actual API behavior.
-They're recorded here so the suite's "expected" failures are distinguishable
-from regressions.
+and running the `petstore_api_v_2` example. The numbered findings and the
+divergences under monitoring (O-1 to O-9) are cases where a test asserting the
+documented contract received a different response; they are not defects in this
+test suite. The file also records other material that is not a contract
+divergence: observations of the server (such as the ids it assigns), expectations
+of this suite that the spec does not require (such as US-018 CT-002), and the
+records this suite wrote or deleted on the shared server. All of it is recorded
+so the suite's "expected" failures can be told apart from regressions.
 
 ---
 
