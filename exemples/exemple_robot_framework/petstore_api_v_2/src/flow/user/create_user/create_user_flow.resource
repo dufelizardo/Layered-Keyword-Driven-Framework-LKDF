@@ -2,36 +2,15 @@
 Resource    ../../../pom/user/create_user/create_user_pom.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
+    Data (ADR-004): TEST selects every value; this FLOW sends the payload it receives and does not build or
+    default any field. The spec documents only `default` for POST /user and does not say what happens when the
+    username already exists; the 200 case asserts the status the server returns. A 200 does not prove that the
+    user was stored as sent: the SCENARIO reads the user back (`GET Get User By Name - Confirm Ownership`).
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
-Build Create User Payload
-    [Documentation]    Builds a flexible payload for creating a user, based on the Swagger Petstore v2 User schema.
-    [Arguments]    ${custom_fields}=${EMPTY}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${base}=    Create Dictionary
-    ...    id=0
-    ...    username=lkdf_user
-    ...    firstName=John
-    ...    lastName=Doe
-    ...    email=john.doe@example.com
-    ...    password=Password123
-    ...    phone=+55 11 90000-0000
-    ...    userStatus=1
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    $custom_fields == ''
-        ${payload}=    Set Variable    ${base}
-    ELSE
-        ${payload}=    Evaluate    dict(${base}, **${custom_fields})
-    END
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    RETURN    ${payload}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-
 POST Create User - Status Code 200
-    [Arguments]    ${custom_fields}=${EMPTY}
+    [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${payload}=    Build Create User Payload    ${custom_fields}
     ${response}=    Call POST Create User    ${payload}
     Should Be Equal As Integers    ${response.status_code}    200
 
@@ -69,7 +48,7 @@ Call POST Create User
 
 User - Create - POST - By HTTP Status Code
     [Documentation]    This keyword executes the appropriate Create User test scenario based on the provided HTTP
-    ...    status code.
+    ...    status code. ${meuUser} is the complete payload TEST provided.
     [Arguments]    ${meuUser}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    '${meuHTTP}' == '200'

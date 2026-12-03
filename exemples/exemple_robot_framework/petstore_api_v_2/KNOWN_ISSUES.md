@@ -415,6 +415,10 @@ not claimed to describe the server today.
   (13:54:22), `200` after it (13:55:11–12), `200` again after the next `PUT` (13:56:23), and `404` in the
   next run, which sent no `PUT` first (13:56:31–32). In these four runs, a `DELETE` on those names returned
   `200` only after a `PUT` from this suite.
+- `POST /user`, `createWithArray` and `createWithList` returned `200` for usernames that probably already
+  existed: in the second run `lkdf_user` had been written by the first, and within each run `createWithList`
+  repeated the two names `createWithArray` had just written. No `GET` followed, so the effect (replace,
+  duplicate or ignore) was not observed.
 - `POST /user` returned `{"code":200,"type":"unknown","message":"<id>"}`, not the user. User ids were assigned
   near 2^63−1, and an id was given again after a deletion (`9223372036854758213` in the first run,
   `…758225` in the second). The operations under test use the username in the path, not the id.
@@ -441,6 +445,28 @@ not claimed to describe the server today.
   check (`lastName`, `GET Get User By Name - Confirm Ownership`). Neither check is atomic with the write that
   follows, and neither proves that the record is exclusive. The users created by US-020 CT-001 and
   US-021 CT-001 are left on the server; the suite has no general cleanup of its test data.
+- US-015, US-016 and US-017 (creation) and US-018 CT-001 (login) take their users from TEST with a random
+  username and marker, confirm that each name is not in use, create the users and read each one back. A
+  complete run of these four `CT-001` cases leaves six more users on the server (one, two, two and one);
+  a partial run leaves fewer. The records carry the `lkdf_` and `lkdf-owner-` prefixes, which show that they
+  came from this suite but do not prove exclusive ownership. US-018 CT-001 checks the response of
+  `GET /user/login` for the credentials of a user its journey created; it does not show that authentication
+  works, because blank credentials also returned `200` (CT-002).
+- **Live runs of the creation and login cases on 2026-12-03** (local time UTC−03:00; US-015 to US-019):
+  - 07:41 (commit `0a66c72`): US-015, US-016 and US-017 stopped at "Variable ... not found" before sending any
+    request: their test files did not import `src/resource/config/driven/data_driven.resource`. The dry-run does
+    not resolve these variables, and the offline probe imported the aggregator itself, so neither had caught it.
+    US-018 CT-001 created and kept `lkdf_212cbb1e2250`. The imports were added in `765dc02`; since then the real
+    suites are also run offline under a network block before a live run, and every case that is not skipped must
+    stop only at the blocked network.
+  - 07:48 (commit `765dc02`): 4 passed, 2 failed. US-015, US-016 and US-017 passed: each name was free (`404`)
+    before the `POST`, and each user was read back with the username and `lastName` marker it was sent
+    (`lkdf_6a46ab344d2f`; `lkdf_b91cb4426c26` and `lkdf_88fa91167b6b` by `createWithArray`;
+    `lkdf_e00d23276374` and `lkdf_a6a3e770ecfa` by `createWithList`; `lkdf_37ca2bdd42d4` by the login journey).
+    `createWithArray` and `createWithList` answered only `{"message":"ok"}`; the reads confirmed the users.
+    US-018 CT-001 failed on the login body (finding 1) and CT-002 on `200 != 400`, as before. US-019 passed.
+  - No request went to a fixed username, and nothing was deleted: the seven users above remain on the server.
+    This is one run of the corrected cases, not evidence of stability across runs.
 - **Controlled run of 2026-12-03** (07:06 local time, UTC−03:00; US-020, US-021 and US-022, with
   `ISOLATED_ENVIRONMENT=False`): 4 passed, 1 failed, 4 skipped. The comparison with the 2026-11-29 runs did
   not identify any new failure attributable to the user migration.
@@ -474,6 +500,7 @@ Unlike the rest of this file, this section records effects of this test suite, n
   - 13:54:54 the second run's `PUT` created the Pet again; it was not deleted.
 - **2026-12-02** (regression runs of the pet migration): at 13:51:00 `GET /pet/999999999` returned `200` with a Pet named `"Pet Fantasma"`, a record this suite did not write. At 13:51:10 US-010 CT-003 sent `DELETE /pet/999999999`, received `200`, and **deleted that record**. The next run's `GET` and `DELETE` on the id returned `404`.
 - **What it shows**: a fixed id does not represent a missing resource on a shared server. A `DELETE` or a `PUT` on such an id can delete or overwrite another client's data, and on this server `PUT /pet` on an id with no record created one.
+- **Fixed usernames written by the user creation cases**: until this change, every run of US-015 sent `POST /user` with the username `lkdf_user`, and every run of US-016 and US-017 sent `lkdf_user_one` and `lkdf_user_two` (on 2026-11-29, at 13:54:18–20 and 13:55:07–09; earlier runs are not recorded). The server answered `200` each time; what it did with an existing username is not known. If another client had a user with one of these names, this suite may have changed it. The records that may remain under these names are not deleted: nothing shows that they are this suite's.
 - **Change**: US-008 CT-003 and US-010 CT-003 now create a Pet, delete it, and act on that id (`PET - GET BY ID - GET - REMOVED PET`, `PET - DELETE - DELETE - REMOVED PET`). Before deleting a Pet it created, each of these journeys, and US-010 CT-001, reads it back and requires the marker tag the case sent (`GET Get Pet By Id - Confirm Ownership`); if the record does not match, nothing is deleted. US-009 runs the same check before its form update. This does not prove that the id is exclusive. US-003 CT-003 (`PUT`) is skipped with the `robot:skip` tag until it is redesigned (O-5); its dataset still holds `999999999`. The store `404` cases no longer use a fixed id: US-013 CT-003 places an order, confirms it, deletes it and reads that id; US-014 CT-003, which would repeat the DELETE, is skipped unless the run declares an isolated environment. US-010 CT-003 (`PET - DELETE - DELETE - REMOVED PET`) also repeats a DELETE on the id it deleted; a reused id (observed for Pets on 2026-12-02) would make it delete another client's Pet. It now runs under the same condition as US-014 CT-003 and is skipped otherwise; before this change it ran on the shared server without that restriction, last on 2026-12-02. On 2026-11-29 the user cases also wrote to two fixed usernames, `nonexistent_user_999999999` and `invalid username with spaces!`: `PUT` (US-021 CT-002 and CT-003) returned `200` on both, and a later `DELETE` (US-022 CT-002 and CT-003) on each returned `200` (user operations section). Records with these names may have belonged to another client; no `GET` was sent to check. The user `404` cases no longer use a fixed username: US-020 CT-003 creates a user, checks its marker, deletes it and reads the name; the four user cases that write to a fixed username or to a username their journey already deleted run only when the run declares an isolated environment. In the run of 2026-12-02 at 16:18 (local clock), no request was sent to `999999999` and all five ownership checks passed.
 
 ---

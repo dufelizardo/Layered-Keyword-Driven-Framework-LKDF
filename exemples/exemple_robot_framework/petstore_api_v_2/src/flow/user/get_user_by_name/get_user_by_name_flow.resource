@@ -45,7 +45,8 @@ GET Get User By Name - Confirm Name Not In Use
     [Documentation]    Before a journey creates a user, confirms that no user is stored under ${username} now
     ...    (status 404). What `POST /user` does with a username that already exists is not known (it may reject,
     ...    replace or update the record), so the journey stops here, without creating the user, when a record is
-    ...    found. The check is not atomic with the POST that follows and does not prove that the name is unique.
+    ...    found. The check reduces the risk of a collision but does not guarantee that the POST overwrites
+    ...    nothing: it is not atomic with the POST, and it does not prove that the name is unique.
     [Arguments]    ${username}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${response}=    Call GET Get User By Name    ${username}

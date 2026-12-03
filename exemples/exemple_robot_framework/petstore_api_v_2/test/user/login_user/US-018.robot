@@ -18,9 +18,12 @@ Metadata    Project                       Layered Keyword Driven Framework (LKDF
 *** Test Cases ***
 CT-001 - US-018: Validate GET Login User - HTTP 200 OK
     [Documentation]    Test case to validate the GET login user endpoint with HTTP 200 OK response.
+    ...    It logs in with the credentials of a user the journey created and read back. It checks the
+    ...    endpoint's response, not authentication: the server also answered 200 to blank credentials
+    ...    (CT-002, 2026-11-29).
     [Tags]    GET    LoginUser    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    USER - LOGIN - GET    ${EMPTY}    ${EMPTY}    200
+    USER - LOGIN - GET - EXISTING USER    ${login_user_seed_user_200}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
