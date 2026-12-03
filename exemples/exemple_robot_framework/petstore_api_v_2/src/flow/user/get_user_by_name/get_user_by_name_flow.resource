@@ -1,32 +1,18 @@
 *** Settings ***
-Library    String
 Resource    ../../../pom/user/get_user_by_name/get_user_by_name_pom.resource
-Resource    ../../../flow/user/create_user/create_user_flow.resource
 Resource    ../../common/schema_validation_flow.resource
 Resource    ../../../resource/config/schema/schema.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Comments ***
+    Data (ADR-004): TEST selects every value. The user this operation looks up is created by its SCENARIO,
+    which calls `POST Create User - Create For Precondition` with the payload TEST provided and forwards the
+    username here (ADR-009). This FLOW does not create the user and does not choose its data. It also provides
+    the reads a SCENARIO runs around a write: whether a username is in use, and the ownership check.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
-Seed A User For Lookup
-    [Documentation]    Creates a fresh user via the Create User flow so this test has a guaranteed valid username
-    ...    to look up.
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    ${suffix}=    Generate Random String    8    [LOWER]
-    ${username}=    Set Variable    lkdf_${suffix}
-    ${custom_fields}=    Create Dictionary
-    ...    username=${username}
-    POST Create User - Status Code 200    ${custom_fields}
-    RETURN    ${username}
-    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-
 GET Get User By Name - Status Code 200
-    [Arguments]    ${username}=${EMPTY}
+    [Arguments]    ${username}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${username}' == '${EMPTY}'
-        ${username}=    Seed A User For Lookup
-    END
     ${response}=    Call GET Get User By Name    ${username}
     Should Be Equal As Integers    ${response.status_code}    200
     Validate Object Schema    ${response.json()}    ${USER_SCHEMA}
@@ -36,11 +22,8 @@ GET Get User By Name - Status Code 200
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET Get User By Name - Status Code 400
-    [Arguments]    ${username}=${EMPTY}
+    [Arguments]    ${username}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${username}' == '${EMPTY}'
-        ${username}=    Set Variable    invalid_user!!
-    END
     ${response}=    Call GET Get User By Name    ${username}
     Should Be Equal As Integers    ${response.status_code}    400
 
@@ -49,13 +32,49 @@ GET Get User By Name - Status Code 400
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 GET Get User By Name - Status Code 404
-    [Arguments]    ${username}=${EMPTY}
+    [Arguments]    ${username}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    IF    '${username}' == '${EMPTY}'
-        ${username}=    Set Variable    nonexistent_user_999999999
-    END
     ${response}=    Call GET Get User By Name    ${username}
     Should Be Equal As Integers    ${response.status_code}    404
+
+    RETURN    ${response}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+GET Get User By Name - Confirm Name Not In Use
+    [Documentation]    Before a journey creates a user, confirms that no user is stored under ${username} now
+    ...    (status 404). What `POST /user` does with a username that already exists is not known (it may reject,
+    ...    replace or update the record), so the journey stops here, without creating the user, when a record is
+    ...    found. The check is not atomic with the POST that follows and does not prove that the name is unique.
+    [Arguments]    ${username}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${response}=    Call GET Get User By Name    ${username}
+    Should Be Equal As Integers    ${response.status_code}    404
+    ...    msg=Name-in-use check failed: GET /user/${username} did not return 404; the user was not created.
+
+    RETURN    ${response}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+GET Get User By Name - Confirm Ownership
+    [Documentation]    Marker-based ownership check. Before a journey updates or deletes the user it created,
+    ...    confirms that the record under ${username} still carries the marker the case sent. Contract: receives
+    ...    the username and the payload TEST selected, whose lastName holds the marker generated by the dataset
+    ...    reserved for that case; asserts status 200, the same username and the same lastName. When the record
+    ...    does not match, or the marker is missing or was not kept, the journey stops here and writes nothing.
+    ...    It does not prove that the record is exclusive to this case, and it is not atomic with the write that
+    ...    follows. A 200 from an earlier POST or PUT is never taken as proof of the record's state.
+    [Arguments]    ${username}    ${payload}
+    # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    ${response}=    Call GET Get User By Name    ${username}
+    Should Be Equal As Integers    ${response.status_code}    200
+    ...    msg=Ownership check failed: GET /user/${username} did not return 200; nothing was written.
+    ${body}=    Set Variable    ${response.json()}
+    Should Be True    isinstance($body, dict) and $body.get('username') == $username
+    ...    msg=Ownership check failed: the record has another username; nothing was written.
+    ${marker}=    Set Variable    ${payload}[lastName]
+    Should Be True    str($marker).startswith('lkdf-owner-') and $body.get('lastName') == $marker
+    ...    msg=Ownership check failed: the record does not carry the lastName marker this case sent.
 
     RETURN    ${response}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -73,7 +92,9 @@ Call GET Get User By Name
 
 User - Get By Name - GET - By HTTP Status Code
     [Documentation]    This keyword executes the appropriate Get User By Name test scenario based on the provided
-    ...    HTTP status code.
+    ...    HTTP status code. ${meuUsername} is the username to look up: for 200, the username of the user the
+    ...    SCENARIO created; for 404, the username of a user the SCENARIO created and deleted; for 400, the
+    ...    username TEST provided.
     [Arguments]    ${meuUsername}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     IF    '${meuHTTP}' == '200'

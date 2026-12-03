@@ -75,7 +75,7 @@ The real HTTP status is still asserted *inside* each per-scenario keyword either
 
 A case that reads, updates or deletes an existing resource needs a reference to it that is valid right now — an id, or another identifier such as a username. When the target is a shared server whose data isn't under the project's control (as with `petstore_api_v_2`'s public demo instance), a hardcoded reference could vanish at any time, so the case creates the resource first.
 
-### Following ADR-009: pet and store operations, and the `find_by_tags` pilot
+### Following ADR-009: pet, store and user operations, and the `find_by_tags` pilot
 
 ADR-009 (Accepted) decides that SCENARIO composes the journey: it calls the create-operation's FLOW with the seed payload TEST provides, receives the created id, and forwards it to the read/update/delete FLOW. Each FLOW performs only its own operation and validations; the create-operation's FLOW validates that the creation succeeded before returning the id. In `petstore_api_v_2`, the pet operations that need an existing pet (`get_pet_by_id`, `delete_pet`, `update_pet_with_form`) and the `find_by_tags` pilot (US-007 CT-001) follow this decision. `get_pet_by_id` does it with:
 
@@ -102,25 +102,7 @@ The pilot, `find_by_tags_scenario.resource`, composes the `200` journey the same
 
 The store operations that need an existing order (`get_order_by_id`, `delete_order`) follow the same decision. Their SCENARIOs place the order TEST provided through `POST Place Order - Create For Precondition` and forward the returned id to the operation's FLOW. `Order` has no tags, so the ownership marker is the order's `petId`: before deleting an order it placed, a journey reads it back and requires the same id and `petId` (`GET Get Order By Id - Confirm Ownership`). The check is not atomic with the deletion. The `404` journey of `delete_order` repeats a DELETE on an id it already deleted; because the server can give a deleted id to a new order before that DELETE arrives, and no check can prevent it, US-014 CT-003 runs only when the run declares an isolated environment (`--variable ISOLATED_ENVIRONMENT:True`, with `HOST_URL` pointing to a server no other client uses) and is skipped otherwise. Pet US-010 CT-003 repeats a DELETE on the id of the Pet it deleted in the same way, and runs under the same condition. `ISOLATED_ENVIRONMENT` is a declaration by whoever runs the suite, not a check: nothing verifies that `HOST_URL` points to an isolated server. In the live run of 2026-12-03 (US-011, US-013 and US-014 against `https://petstore.swagger.io/v2`, with `ISOLATED_ENVIRONMENT=False`), 4 cases passed, 3 failed and 1 was skipped, and no new failure attributable to the change was found. The three failures (CT-002 of US-011, US-013 and US-014) are the same as in the runs of 2026-11-29 and remain pending; US-014 CT-003 was skipped on purpose. The server returned each `petId` marker unchanged, both ownership checks passed, and no DELETE was repeated.
 
-### Not yet migrated: user operations (`petstore_api_v_2`)
-
-Three FLOWs still create their own precondition by calling the create-operation's FLOW: `get_user_by_name`, `update_user` and `delete_user` (calling `create_user`). `get_user_by_name_flow.resource` does it with:
-
-```robotframework
-Seed A User For Lookup
-    ${suffix}=    Generate Random String    8    [LOWER]
-    ${username}=    Set Variable    lkdf_${suffix}
-    ${custom_fields}=    Create Dictionary
-    ...    username=${username}
-    POST Create User - Status Code 200    ${custom_fields}
-    RETURN    ${username}
-```
-
-which `GET Get User By Name - Status Code 200` calls when TEST passes `${EMPTY}` as the username. These FLOWs also build their seed data themselves (a random username built inside the user FLOWs), which diverges from ADR-004. This shape is not the recommended one for new code.
-
-### Migration of the remaining operations (not carried out)
-
-Nothing in this subsection has been executed. Migrating the three remaining FLOWs (user) must be proposed and reviewed separately. It would: remove the create-operation import, the `Seed …` keyword and the `${EMPTY}` sentinel from each FLOW, and have its per-scenario keyword receive the username; add a precondition keyword to the `create_user` FLOW that asserts the creation and returns the username; move the seed data to TEST datasets with a documented contract (ADR-004); compose create → identifier → operation in each operation's SCENARIO; and adjust the TEST cases that need an existing resource, keeping their test case names. Until then, this section records the current implementation of those operations as it is.
+The user operations that need an existing user (`get_user_by_name`, `update_user`, `delete_user`) follow the same decision. Their SCENARIOs confirm that the username TEST provided is not in use (`GET Get User By Name - Confirm Name Not In Use`), create the user through `POST Create User - Create For Precondition` and forward the username to the operation's FLOW. The username identifies the record but, because the client chooses it, does not show who created it; the ownership marker is an independent random value in `lastName`. Before a `PUT` or `DELETE`, a journey reads the user back and requires the same username and marker (`GET Get User By Name - Confirm Ownership`). These checks reduce the risk of writing to another client's record; they are not atomic with the write and do not prove that the record is exclusive. The cases that write to a fixed username or to a username their journey already deleted run only when the run declares an isolated environment. The removed-user journey of `update_user` ends with a keyword teardown (`USER - DELETE USER IF OWNED`): a lifecycle step of that SCENARIO keyword, not a new layer. Its cleanup is armed only after this execution completed the POST and confirmed the expected username and ownership marker, which does not prove that this execution created the record (the checks are not atomic); even when armed, it deletes the user only if a new read confirms the case's marker, and never because an earlier step failed. With these changes no FLOW in `petstore_api_v_2` imports another operation's FLOW. Their structure has been checked (static analysis, dry-run, and offline probes with stubbed POM keywords, an unreachable `HOST_URL` and a process-level network block); their behavior against the live server has not yet been compared with the previous implementation.
 
 ## The `resource/config/{driven,schema}` aggregator pair (Robot-only)
 

@@ -96,7 +96,7 @@ graph TD
 
 ### 1.0.1 Dependência não conforme conhecida (implementação atual, não faz parte da arquitetura)
 
-O diagrama abaixo **não** representa uma dependência permitida. Ele registra o que existe hoje no código de um exemplo, para que não seja confundido com a arquitetura:
+O diagrama abaixo **não** representa uma dependência permitida. Ele registra o que existiu no código de um exemplo até a migração de user, para que não seja confundido com a arquitetura:
 
 ```mermaid
 graph LR
@@ -104,7 +104,7 @@ graph LR
     linkStyle 0 stroke:#b22222,stroke-width:2px,stroke-dasharray: 5 5
 ```
 
-Três `FLOW`s do `petstore_api_v_2` (as operações de user que precisam de um usuário existente) importam o `FLOW` da operação que cria sua precondição. O ADR-009 (Accepted) não permite isso: quando uma jornada precisa de operações distintas, o `SCENARIO` as compõe. As operações de pet e store foram migradas; as de user, não (ver [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). Esta subseção deverá ser removida após a migração da implementação e a verificação de sua conformidade com o ADR-009.
+Até a migração de user, três `FLOW`s do `petstore_api_v_2` (as operações de user que precisam de um usuário existente) importavam o `FLOW` da operação que cria sua precondição. O ADR-009 (Accepted) não permite isso: quando uma jornada precisa de operações distintas, o `SCENARIO` as compõe. As operações de pet, store e user foram migradas; a migração de user foi verificada offline, mas ainda não contra o servidor (ver [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). Esta subseção deverá ser removida após a migração da implementação e a verificação de sua conformidade com o ADR-009.
 
 ### 1.1 O Modelo Mental das Camadas
 

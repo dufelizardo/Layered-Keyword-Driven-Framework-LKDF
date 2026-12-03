@@ -97,7 +97,7 @@ graph TD
 
 ### 1.0.1 Known non-conforming dependency (current implementation, not part of the architecture)
 
-The diagram below is **not** a permitted dependency. It records what exists today in the code of one example, so that it is not mistaken for the architecture:
+The diagram below is **not** a permitted dependency. It records what existed in the code of one example until the user migration, so that it is not mistaken for the architecture:
 
 ```mermaid
 graph LR
@@ -105,7 +105,7 @@ graph LR
     linkStyle 0 stroke:#b22222,stroke-width:2px,stroke-dasharray: 5 5
 ```
 
-Three `FLOW`s in `petstore_api_v_2` (the user operations that need an existing user) import the `FLOW` of the operation that creates their precondition. ADR-009 (Accepted) does not permit this: when a journey needs distinct operations, `SCENARIO` composes them. The pet and store operations have been migrated; the user operations have not (see [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). This subsection should be removed once the implementation has been migrated and verified as compliant with ADR-009.
+Until the user migration, three `FLOW`s in `petstore_api_v_2` (the user operations that need an existing user) imported the `FLOW` of the operation that creates their precondition. ADR-009 (Accepted) does not permit this: when a journey needs distinct operations, `SCENARIO` composes them. The pet, store and user operations have been migrated; the user migration has been checked offline but not yet against the live server (see [`doc/05_patterns.md`](doc/05_patterns.md), "Seed-data pattern"). This subsection should be removed once the implementation has been migrated and verified as compliant with ADR-009.
 
 ### 1.1 The Layered Mental Model
 

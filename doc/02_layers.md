@@ -50,7 +50,7 @@ FLOW orchestrates the technical operations and owns the functional assertions an
 
 > **Precondition from another operation (ADR-009, Accepted).**
 > - **This operation:** the `200` case needs a pet that exists right now, because the shared demo server can't be relied on to keep a fixed id. Its SCENARIO calls `POST Add Pet - Create For Precondition` (the `add_pet` FLOW, which asserts the creation and returns the id) with the seed payload TEST supplies, and forwards the id to this FLOW's dispatcher. This FLOW does not import or call the `add_pet` FLOW.
-> - **Rest of the example:** the store operations follow the same composition; the user operations that need an existing user (three FLOWs) still create it inside their own FLOW; they have not been migrated (`README.md` §1.0.1; `doc/05_patterns.md`, "Seed-data pattern").
+> - **Rest of the example:** the store and user operations follow the same composition. The user migration has been checked offline but not yet against the live server (`README.md` §1.0.1; `doc/05_patterns.md`, "Seed-data pattern").
 > - **Verification:** no regressions attributable to the migration were observed in the post-migration execution (2026-12-02). The results were assessed against the historical baseline, with differences in server state and execution timing taken into account.
 
 ## SCENARIO
