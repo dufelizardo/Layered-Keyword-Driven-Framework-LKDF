@@ -126,12 +126,13 @@ The entries below are divergences from the documented contract observed in live 
 publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they are
 recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs: O-1 (10
 of 10) and O-2 (12 of 12) on three days (2026-11-29, 2026-11-30 and 2026-12-02); O-3, O-4 and O-5 (2 of 2 each) on one
-day (2026-11-29); O-6 (1 of 1) on 2026-12-02. On 2026-12-01 each of O-1 to O-4 was observed again in a direct
+day (2026-11-29); O-6 (1 of 1) on 2026-12-02; O-7, O-8 and O-9 (3 of 3 each) on two days (2026-11-29 and
+2026-12-03). On 2026-12-01 each of O-1 to O-4 was observed again in a direct
 reproduction (Python `requests`, one request per step, no suite run). Each entry should be reviewed (moved to the
 numbered findings above, or removed) once additional evidence beyond the dates it currently documents is available,
 such as a direct reproduction on a subsequent day, a live suite run on another date, or independent evidence of the
-same server behavior. With the 2026-12-01 reproductions, O-1 to O-4 now have such evidence; O-5 and O-6 do not. No
-reclassification decision has been made.
+same server behavior. With the 2026-12-01 reproductions, O-1 to O-4 now have such evidence; O-5 and O-6 do not.
+O-7 to O-9 were observed in suite runs on two dates. No reclassification decision has been made.
 
 ### O-1. `POST /pet/{petId}` with an invalid form returned `200`, not the documented `405`
 
@@ -309,12 +310,80 @@ reclassification decision has been made.
 - **Where it's asserted in this repo**: `src/flow/pet/find_by_tags/find_by_tags_flow.resource`, keyword
   `GET Find Pets By Tags - Status Code 400`. The assertion follows the documented contract.
 
+### O-7. `POST /store/order` with an out-of-enum `status` returned `200` and stored it, not the documented `400`
+
+- **Suite**: `test/store/place_order/US-011.robot` (CT-002 — `Validate POST Place Order - HTTP 400 BAD REQUEST`)
+- **Method / endpoint**: `POST https://petstore.swagger.io/v2/store/order`
+- **Scenario**: TEST selects `&{place_order_invalid_data_400}` (`quantity=-1`, `status=invalid_status_value`), and
+  the place_order FLOW merges it into the order it builds (`Build Place Order Payload`). The body sent was
+  `{"id": "0", "petId": "0", "quantity": "-1", "shipDate": "2026-09-06T00:00:00.000Z", "status":
+  "invalid_status_value", "complete": false}`.
+- **Spec** (`paths./store/order.post`, read on 2026-12-01): responses `200` and `400` ("Invalid Order").
+  `Order.status` is a string with the enum `placed`, `approved`, `delivered`; `Order.quantity` is
+  `integer`/`int32`, with no documented minimum.
+- **Expected**: `400`, because `status` is outside the documented enum. That a negative `quantity` is invalid is
+  this suite's own rule (comment of the dataset), not a documented constraint.
+- **Observed**: `200`, with the order echoed back as sent, for example
+  `{"id":8565494129692769616,"petId":0,"quantity":-1,"shipDate":"2026-09-06T00:00:00.000+0000","status":"invalid_status_value","complete":false}`.
+  The request carried both conditions; which of them, if any, the server checks is not known.
+- **Runs**: `200 != 400` in 3 of 3 live suite runs that reached this endpoint, on 2 days (request times, local
+  machine clock, UTC−03:00): 2026-11-29 at 13:54:17 and 13:55:06; 2026-12-03 at 05:32:23.
+- **Orders written**: each run stored an order under an id the server assigned: `8565494129692769616` and
+  `8565494129692769620` (2026-11-29) and `1796279200114947` (2026-12-03). None of them was deleted.
+- **Repro** (writes an order to the shared server): `curl -i -X POST https://petstore.swagger.io/v2/store/order
+  -H "Content-Type: application/json" -d '{"id": "0", "petId": "0", "quantity": "-1", "shipDate":
+  "2026-09-06T00:00:00.000Z", "status": "invalid_status_value", "complete": false}'`
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/store/place_order/place_order_flow.resource`, keyword
+  `POST Place Order - Status Code 400`. The assertion follows the documented contract.
+
+### O-8. `GET /store/order/{orderId}` with a non-numeric id returned `404`, not the documented `400`
+
+- **Suite**: `test/store/get_order_by_id/US-013.robot`
+  (CT-002 — `Validate GET Get Order By Id - HTTP 400 BAD REQUEST`)
+- **Method / endpoint**: `GET https://petstore.swagger.io/v2/store/order/not-a-numeric-id`
+- **Scenario**: an `orderId` that is not an integer (`${get_order_by_id_invalid_id_400}` = `not-a-numeric-id`).
+- **Spec** (`paths./store/order/{orderId}.get`, read on 2026-12-01): `orderId` is `integer`/`int64`; responses
+  `400` ("Invalid ID supplied") and `404` ("Order not found").
+- **Expected**: `400`.
+- **Observed**: `404`, body
+  `{"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"not-a-numeric-id\""}`
+  (quoted verbatim, not interpreted here). It is the same body as finding 4 (`GET /pet/{petId}`) and O-2
+  (`DELETE /pet/{petId}`); no common cause is claimed.
+- **Runs**: `404 != 400` in 3 of 3 live suite runs that reached this endpoint, on 2 days (request times, local
+  machine clock, UTC−03:00): 2026-11-29 at 13:54:15 and 13:55:04; 2026-12-03 at 05:32:27.
+- **Repro**: `curl -i https://petstore.swagger.io/v2/store/order/not-a-numeric-id -H "Accept: application/json"`
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/store/get_order_by_id/get_order_by_id_flow.resource`, keyword
+  `GET Get Order By Id - Status Code 400`. The assertion follows the documented contract.
+
+### O-9. `DELETE /store/order/{orderId}` with a non-numeric id returned `404`, not the documented `400`
+
+- **Suite**: `test/store/delete_order/US-014.robot` (CT-002 — `Validate DELETE Delete Order - HTTP 400 BAD REQUEST`)
+- **Method / endpoint**: `DELETE https://petstore.swagger.io/v2/store/order/not-a-numeric-id`
+- **Scenario**: an `orderId` that is not an integer (`${delete_order_invalid_id_400}` = `not-a-numeric-id`).
+- **Spec** (`paths./store/order/{orderId}.delete`, read on 2026-12-01): `orderId` is `integer`/`int64`; responses
+  `400` ("Invalid ID supplied") and `404` ("Order not found").
+- **Expected**: `400`.
+- **Observed**: `404`, body
+  `{"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"not-a-numeric-id\""}`
+  (quoted verbatim, not interpreted here). It is the same body as O-2 (`DELETE /pet/{petId}`); no common cause
+  is claimed.
+- **Runs**: `404 != 400` in 3 of 3 live suite runs that reached this endpoint, on 2 days (request times, local
+  machine clock, UTC−03:00): 2026-11-29 at 13:54:11 and 13:55:00; 2026-12-03 at 05:32:42.
+- **Repro**:
+  `curl -i -X DELETE https://petstore.swagger.io/v2/store/order/not-a-numeric-id -H "Accept: application/json"`
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/store/delete_order/delete_order_flow.resource`, keyword
+  `DELETE Delete Order - Status Code 400`. The assertion follows the documented contract.
+
 **About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
 clock (Windows, `E. South America Standard Time`, UTC−03:00, no DST). On 2026-11-29 that clock ran about 7 seconds
 ahead of the server's `Date` header (measured three times), so the server `Date` values are the reference for the
 direct reproductions. The offset was not measured on 2026-11-30, when no direct reproduction was made. On
 2026-12-01 the local timestamps of the direct reproductions were about 1 second later than the server's `Date`
-header, which has one-second resolution; no clock offset was measured that day.
+header, which has one-second resolution; no clock offset was measured that day. No clock offset was measured
+on 2026-12-03 either.
 
 ## Server-assigned ids on 2026-12-01 (observation, not a contract divergence)
 
@@ -432,6 +501,20 @@ not claimed to describe the server today.
   `DELETE`, so the creation was not observed, and another client creating those names in the intervals is
   not excluded. A direct check (a `PUT` on an unused random username followed by a `GET`) has not been run.
 
+**Suite expectation not met (not a documented-contract divergence)**
+
+- **US-018 CT-002** (`Validate GET Login User - HTTP 400 BAD REQUEST`) sends `GET /user/login?username=&password=`
+  and expects `400`. The spec declares `username` and `password` as required query parameters and documents
+  `400` ("Invalid username/password supplied"), but it does not say that empty values are invalid: both
+  parameters are present in this request. Expecting `400` for blank credentials is this suite's interpretation
+  (comment of the dataset), not a documented rule, so this is not counted among the divergences under
+  monitoring.
+- **Observed**: `200`, body `{"code":200,"type":"unknown","message":"logged in user session:<number>"}`, in 4 of 4
+  live suite runs, on 2 days (request times, local machine clock, UTC−03:00): 2026-11-29 at 13:54:27 and
+  13:55:16; 2026-12-03 at 07:41:11 and 07:49:01.
+- **Where it's asserted in this repo**: `src/flow/user/login_user/login_user_flow.resource`, keyword
+  `GET Login User - Status Code 400`. The assertion was not changed.
+
 **Impact on the tests**
 
 - No assertion was changed to match the server. US-021 CT-002 and US-022 CT-002 write to a fixed username
@@ -514,4 +597,4 @@ drafts (title + body, and the exact `gh issue create` command) live in
 `github_issues/swagger-api_swagger-petstore/` — they haven't been filed yet
 because `gh` wasn't available in the environment that authored them. See
 `github_issues/README.md` for the submission steps. Findings 3 and 4 have no upstream draft yet. The divergences
-under monitoring (O-1 to O-6) should not be reported upstream while they are not classified as confirmed findings.
+under monitoring (O-1 to O-9) should not be reported upstream while they are not classified as confirmed findings.
