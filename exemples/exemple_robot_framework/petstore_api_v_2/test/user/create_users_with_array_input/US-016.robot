@@ -1,5 +1,6 @@
 *** Settings ***
 Resource    ../../../src/scenario/user/create_users_with_array_input/create_users_with_array_input_scenario.resource
+Resource    ../../../src/resource/config/driven/data_driven.resource
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-016
 Metadata    Test Suite Description        This test suite validates the POST create users with array input endpoint of the Petstore API v2.
