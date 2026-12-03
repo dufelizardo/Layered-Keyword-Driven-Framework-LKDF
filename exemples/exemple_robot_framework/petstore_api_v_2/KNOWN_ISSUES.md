@@ -354,11 +354,15 @@ documents no store operations).
 - **`GET /store/order/{orderId}` id range**: the v2 spec declares `orderId` with `minimum: 1`
   and `maximum: 10` ("For valid response try integer IDs with value >= 1 and <= 10. Other values will
   generated exceptions"). In both suite runs of 2026-11-29, the server assigned 19-digit ids to placed orders
-  (e.g. `8565494129692769614`) and `GET` returned `200` for them; `999999999`, also outside the documented
-  range, returned `404` (`Order not found`). Impact: US-013 CT-001 reads an id outside the documented range. The
-  assertions follow the documented response codes and were not changed.
+  (e.g. `8565494129692769614`); in the run of 2026-12-03, it assigned consecutive 16-digit ids
+  (`1796279200114946` to `1796279200114950`). Both are outside the documented range, and `GET` returned `200`
+  for them. Two observations on different days do not show how the server will assign ids later. On
+  2026-11-29, `999999999`, also outside the documented range, returned `404` (`Order not found`). Impact:
+  US-013 CT-001 reads an id outside the documented range. The assertions follow the documented response
+  codes and were not changed.
 - **`DELETE /store/order/{orderId}` success status**: the v2 spec documents only `400` and `404`. In both suite
-  runs of 2026-11-29 the server answered `200` (body `{"code":200,"type":"unknown","message":"<orderId>"}`).
+  runs of 2026-11-29 and in the run of 2026-12-03 the server answered `200` (body
+  `{"code":200,"type":"unknown","message":"<orderId>"}`).
   Impact: US-014 CT-001 asserts the observed `200`; the spec offers no documented success status to assert
   instead.
 - **Order ids reused after deletion**: in each run of 2026-11-29, US-014 CT-001 deleted the order it had placed
@@ -367,7 +371,20 @@ documents no store operations).
   US-014 CT-003 (`DELETE` 404) repeats a DELETE on an id it already deleted; a reused id would make that
   DELETE remove another client's order, and no check sent before it is atomic with it. The case runs
   only when the run declares an isolated environment (`--variable ISOLATED_ENVIRONMENT:True`, with
-  `HOST_URL` pointing to a server no other client uses) and is skipped otherwise.
+  `HOST_URL` pointing to a server no other client uses) and is skipped otherwise. In the run of 2026-12-03,
+  the order placed after a deletion (US-014 CT-001, after US-013 CT-003 deleted `…114949`) received a new
+  id; that one observation does not show that ids are no longer reused.
+- **Live run of 2026-12-03** (05:32 local time, UTC−03:00; US-011, US-013 and US-014, with
+  `ISOLATED_ENVIRONMENT=False`): 4 passed, 3 failed, 1 skipped. The comparison with the 2026-11-29 baseline
+  did not identify any new failure attributable to the Store migration.
+  - The three failures are the same as in both runs of 2026-11-29: US-011 CT-002 (`200 != 400`), US-013
+    CT-002 and US-014 CT-002 (`404 != 400`). They remain pending and are not yet described in this file.
+  - US-014 CT-003 was skipped on purpose: `ISOLATED_ENVIRONMENT` was not enabled (default value: `False`).
+  - Each `petId` marker sent (`4788592459865`, `231330019328205`, `123225051491270`) was returned
+    unchanged, as an integer, by both `POST` and `GET`. The ownership checks of US-013 CT-003 and US-014
+    CT-001 passed; each case then sent one `DELETE`, and none was repeated.
+  - No request was sent to `999999999`. The orders `1796279200114946` to `…114948` (US-011 CT-001,
+    US-011 CT-002 and US-013 CT-001) remain on the server; `…114949` and `…114950` were deleted.
 
 ## Records this suite wrote or deleted on the shared server (incidents)
 
