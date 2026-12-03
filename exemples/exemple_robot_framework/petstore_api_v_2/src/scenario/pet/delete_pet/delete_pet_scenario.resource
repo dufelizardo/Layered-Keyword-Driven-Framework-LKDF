@@ -10,6 +10,9 @@ Resource    ../../../flow/pet/get_pet_by_id/get_pet_by_id_flow.resource
     on its id, so the 404 case never depends on an id presumed to be free on the shared server.
     Before any deletion, the journey reads the pet back and requires the marker tag the case sent
     (get_pet_by_id FLOW, `GET Get Pet By Id - Confirm Ownership`); if it does not match, nothing is deleted.
+    The removed-pet journey then repeats a DELETE on an id it already deleted; no check can make that
+    safe on a shared server, so the case that uses it runs only when the run declares an isolated
+    environment.
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 *** Keywords ***
 PET - DELETE - DELETE
@@ -37,7 +40,8 @@ PET - DELETE - DELETE - REMOVED PET
     [Documentation]    Removed-pet journey: creates the pet TEST provided, confirms it still carries the case's
     ...    marker, deletes it, then deletes it again
     ...    (DELETE /pet/{petId}). The id of the pet this case removed and the expected status TEST provided are
-    ...    forwarded to the operation's FLOW.
+    ...    forwarded to the operation's FLOW. Only for an isolated environment: on a shared server another
+    ...    client's Pet can receive the deleted id before the second DELETE.
     [Arguments]    ${meuSeedPet}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${pet_id}=    POST Add Pet - Create For Precondition    ${meuSeedPet}

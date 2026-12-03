@@ -34,8 +34,14 @@ CT-002 - US-010: Validate DELETE Delete Pet - HTTP 400 BAD REQUEST
 
 CT-003 - US-010: Validate DELETE Delete Pet - HTTP 404 NOT FOUND
     [Documentation]    Test case to validate the DELETE pet endpoint with HTTP 404 NOT FOUND response.
+    ...    Runs only when the run declares an isolated environment (ISOLATED_ENVIRONMENT, in
+    ...    data_driven.resource); skipped otherwise. The journey repeats a DELETE on a pet id it has already
+    ...    deleted, and on a shared server that id can be given to another client's Pet before the repeated
+    ...    DELETE arrives (KNOWN_ISSUES.md, server-assigned ids on 2026-12-02).
     [Tags]    DELETE    DeletePet    HTTP404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    Skip If    '${ISOLATED_ENVIRONMENT}' != 'True'
+    ...    msg=Not run on a shared server: this case repeats a DELETE on a pet id it already deleted.
     PET - DELETE - DELETE - REMOVED PET    ${delete_pet_removed_pet_404}    404
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
