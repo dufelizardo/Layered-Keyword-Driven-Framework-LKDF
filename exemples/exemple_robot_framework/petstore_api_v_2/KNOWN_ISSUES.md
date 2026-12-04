@@ -326,7 +326,11 @@ O-7 to O-9 were observed in suite runs on three dates. No reclassification decis
   "invalid_status_value", "complete": false}`. Since 2026-12-04 (commit `7e9e40e`) `id`, `petId` and `quantity`
   are sent as integers, as the `Order` schema declares: `{"id": 0, "petId": 0, "quantity": -1, "shipDate":
   "2026-09-06T00:00:00.000Z", "status": "invalid_status_value", "complete": false}`. The body above is the one the
-  earlier runs sent.
+  earlier runs sent. Since commit `0b515fe` (2026-12-04), TEST passes the complete Order:
+  `&{place_order_invalid_data_400}` carries all six fields, and the place_order FLOW sends it without building or
+  merging anything. The first sentence of this item describes how the recorded runs built the body. An offline
+  before/after probe with stubbed POM keywords showed the same serialized body as the integer body above; no live
+  run has been made since this change.
 - **Spec** (`paths./store/order.post`, read on 2026-12-01): responses `200` and `400` ("Invalid Order").
   `Order.status` is a string with the enum `placed`, `approved`, `delivered`; `Order.quantity` is
   `integer`/`int32`, with no documented minimum.
