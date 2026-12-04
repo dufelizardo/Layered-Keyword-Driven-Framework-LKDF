@@ -4,9 +4,10 @@
     config/driven/data_driven.resource aggregator namespace.
 
     Dataset contract — Order payload (Swagger Petstore v2 `Order` schema): id (int64), petId (int64),
-    quantity (int32), shipDate (date-time), status (placed|approved|delivered), complete (bool). id and
-    quantity are sent as the strings "0" and "1", as the payload the place_order FLOW builds; the server
-    assigns the real id.
+    quantity (int32), shipDate (date-time), status (placed|approved|delivered), complete (bool). id, petId and
+    quantity are integers, as the schema declares, in the datasets and in the base the place_order FLOW
+    builds. These payloads are only sent to place an order (POST /store/order): id is 0 there and the
+    server assigns the real id.
 
     Precondition datasets (*_seed_order, *_removed_order_404): TEST passes the payload to the operation's
     SCENARIO, which sends it to `POST Place Order - Create For Precondition` (place_order FLOW: asserts 200,
@@ -29,18 +30,18 @@
       may be referenced by zero cases or by more than one. Nothing in the framework enforces it.
 *** Variables ***
 # place_order (POST /store/order) — 400=Invalid Order (status outside enum + business rule: negative quantity is invalid)
-&{place_order_invalid_data_400}         quantity=-1    status=invalid_status_value
+&{place_order_invalid_data_400}         quantity=${-1}    status=invalid_status_value
 
 # get_order_by_id (GET /store/order/{orderId}) — 200: the order to place before the lookup (precondition data)
-${get_order_by_id_seed_order}           ${{ {'id': '0', 'petId': uuid.uuid4().int >> 80 or 1, 'quantity': '1', 'shipDate': '2026-09-06T00:00:00.000Z', 'status': 'placed', 'complete': False} }}
+${get_order_by_id_seed_order}           ${{ {'id': 0, 'petId': uuid.uuid4().int >> 80 or 1, 'quantity': 1, 'shipDate': '2026-09-06T00:00:00.000Z', 'status': 'placed', 'complete': False} }}
 # get_order_by_id — 400=Invalid ID supplied
 ${get_order_by_id_invalid_id_400}       not-a-numeric-id
 # get_order_by_id — 404=Order not found: the order the case places and deletes before the lookup
-${get_order_by_id_removed_order_404}    ${{ {'id': '0', 'petId': uuid.uuid4().int >> 80 or 1, 'quantity': '1', 'shipDate': '2026-09-06T00:00:00.000Z', 'status': 'placed', 'complete': False} }}
+${get_order_by_id_removed_order_404}    ${{ {'id': 0, 'petId': uuid.uuid4().int >> 80 or 1, 'quantity': 1, 'shipDate': '2026-09-06T00:00:00.000Z', 'status': 'placed', 'complete': False} }}
 
 # delete_order (DELETE /store/order/{orderId}) — 200: the order to place before deleting it (precondition data)
-${delete_order_seed_order}              ${{ {'id': '0', 'petId': uuid.uuid4().int >> 80 or 1, 'quantity': '1', 'shipDate': '2026-09-06T00:00:00.000Z', 'status': 'placed', 'complete': False} }}
+${delete_order_seed_order}              ${{ {'id': 0, 'petId': uuid.uuid4().int >> 80 or 1, 'quantity': 1, 'shipDate': '2026-09-06T00:00:00.000Z', 'status': 'placed', 'complete': False} }}
 # delete_order — 400=Invalid ID supplied
 ${delete_order_invalid_id_400}          not-a-numeric-id
 # delete_order — 404=Order not found: the order the case places and deletes before deleting it again
-${delete_order_removed_order_404}       ${{ {'id': '0', 'petId': uuid.uuid4().int >> 80 or 1, 'quantity': '1', 'shipDate': '2026-09-06T00:00:00.000Z', 'status': 'placed', 'complete': False} }}
+${delete_order_removed_order_404}       ${{ {'id': 0, 'petId': uuid.uuid4().int >> 80 or 1, 'quantity': 1, 'shipDate': '2026-09-06T00:00:00.000Z', 'status': 'placed', 'complete': False} }}
