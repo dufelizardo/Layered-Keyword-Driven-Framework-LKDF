@@ -20,7 +20,7 @@ CT-001 - US-011: Validate POST Place Order - HTTP 200 OK
     [Documentation]    Test case to validate the POST place order endpoint with HTTP 200 OK response.
     [Tags]    POST    PlaceOrder    HTTP200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    STORE - PLACE ORDER - POST    ${EMPTY}    200
+    STORE - PLACE ORDER - POST    ${place_order_new_order_200}    200
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
