@@ -11,9 +11,9 @@ Build Place Order Payload
     [Arguments]    ${custom_fields}=${EMPTY}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${base}=    Create Dictionary
-    ...    id=0
-    ...    petId=0
-    ...    quantity=1
+    ...    id=${0}
+    ...    petId=${0}
+    ...    quantity=${1}
     ...    shipDate=2026-09-06T00:00:00.000Z
     ...    status=placed
     ...    complete=${FALSE}
