@@ -11,6 +11,9 @@ divergence: observations of the server (such as the ids it assigns), expectation
 of this suite that the spec does not require (such as US-018 CT-002), and the
 records this suite wrote or deleted on the shared server. All of it is recorded
 so the suite's "expected" failures can be told apart from regressions.
+One section, "Isolated Petstore server: D12 run of 2026-12-04", is the exception:
+it records responses from a local server built from the Petstore image, not from
+the public demo server.
 
 ---
 
@@ -504,6 +507,10 @@ not claimed to describe the server today.
   The observations above are consistent with it, but no `GET` was sent between a `PUT` and the next
   `DELETE`, so the creation was not observed, and another client creating those names in the intervals is
   not excluded. A direct check (a `PUT` on an unused random username followed by a `GET`) has not been run.
+  On the isolated Petstore server of the D12 run (2026-12-04), `PUT` requests created a user in two cases with
+  different initial conditions: in US-021 CT-002 the username, which contains spaces, had no record on a new
+  server; in US-021 CT-003 the user had just been deleted (see "Isolated Petstore server" below). This does
+  not establish the behavior of the public server, where the hypothesis remains under monitoring.
 
 **Suite expectation not met (not a documented-contract divergence)**
 
@@ -568,12 +575,88 @@ not claimed to describe the server today.
   - The `PUT` returned `200`; its content was not read back, so the update itself was not verified. The
     keyword teardown of the removed-user journey did not run (that case was skipped): it has been exercised
     only with stubbed POM keywords.
+    On 2026-12-04, the teardown ran once against the isolated server of the D12 run (US-021 CT-003): it confirmed
+    the marker and deleted the user recreated by the `PUT` (see "Isolated Petstore server" below). This
+    execution exercised only the teardown path where a record exists; the teardown path where no record exists
+    has not been exercised against a server.
   - A user id was given again after a deletion: US-020 CT-003 deleted `lkdf_6e2b408ab5d4` (id
     `9223372036854757626`) at 07:07:12, and the user created by US-021 CT-001 at 07:07:16 received the same
     id. The operations use the username in the path.
   - `lkdf_3cba4c2dde89` (US-020 CT-001) and `lkdf_fad6afb75c51` (US-021 CT-001) remain on the server;
     `lkdf_6e2b408ab5d4` and `lkdf_9f2ef3c1e909` were deleted. This is one run, not evidence of stability
     across runs.
+
+## Isolated Petstore server: D12 run of 2026-12-04 (not the public server)
+
+This section, unlike the rest of this file, does not describe the public demo server. It records what three
+cases that run only with `--variable ISOLATED_ENVIRONMENT:True` received from a local Petstore:
+
+- **Image**: `swaggerapi/petstore:1.0.7@sha256:87d0270162a94dc0fcbd553549139b28a10ffede3f1b2a5a9de56ab11be8d38e`,
+  platform `linux/amd64`, with `SWAGGER_BASE_PATH=/v2`.
+- **Network**: a Docker network with no route out; the server published no port and had no volume.
+- **Spec**: a recursive comparison of the `swagger.json` the server returned against the public spec, made the
+  same day, found zero differences. The only fields excluded were the root-level `host` and `schemes`; list
+  order was compared too.
+- **State**: each case ran against a new container, so the server started with no user record.
+- **Scope**: every result in this section applies only to that image and configuration. It is not evidence
+  about the public server or about other versions of the image, and the entries below are not divergences
+  under monitoring (O-n).
+- **Records**: kept outside this repository under the run id `d12-20261204-054758` (cases D4, D5 and D6); they
+  are not versioned here.
+- **Times**: local machine clock, UTC−03:00.
+
+### US-021 CT-003: `PUT /user/{username}` after the user was deleted returned `200` and recreated it, not the documented `404`
+
+- **Suite**: `test/user/update_user/US-021.robot` (CT-003 — `Validate PUT Update User - HTTP 404 NOT FOUND`)
+- **Classification**: a documented-contract divergence, observed on the isolated server only.
+- **Spec** (`paths./user/{username}.put`): responses `400` ("Invalid user supplied") and `404` ("User not found").
+- **Expected**: `404`.
+- **Observed** (case D6, 2026-12-04 at 07:50:16–17):
+  1. `GET` on `lkdf_9afc333ae98e` returned `404` (the name was free).
+  2. `POST /user` returned `200` (`"message":"12"`).
+  3. The ownership read returned `200` with the `lastName` marker that was sent.
+  4. `DELETE` returned `200`.
+  5. `PUT` with `firstName` `Jane` returned `200`, body `{"code":200,"type":"unknown","message":"12"}`.
+  6. The keyword teardown then read the user: `200`, with `firstName` `Jane` and the marker, a record that existed
+     only through the `PUT`. It deleted the user (`200`).
+  7. A read outside the suite, after the run, returned `404`.
+- **Test result**: FAIL — expected HTTP `404`, received HTTP `200` (`200 != 404`).
+- **Runs**: 1 of 1, on the isolated server only.
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/user/update_user/update_user_flow.resource`, keyword
+  `PUT Update User - Status Code 404`. The assertion was not changed.
+
+### US-021 CT-002: `PUT /user/{username}` with a username containing spaces returned `200` and created the user
+
+- **Suite**: `test/user/update_user/US-021.robot` (CT-002 — `Validate PUT Update User - HTTP 400 BAD REQUEST`)
+- **Classification**: a suite expectation not met, not a documented-contract divergence. The spec documents `400`
+  ("Invalid user supplied") but does not define which usernames are invalid; treating spaces as invalid is this
+  suite's rule (see "User operations" above).
+- **Observed** (case D5, 2026-12-04 at 06:51:22):
+  1. A read outside the suite before the case: `GET` on `invalid username with spaces!` returned `404`.
+  2. `PUT` returned `200`, body `{"code":200,"type":"unknown","message":"12"}`.
+  3. The same read after the case returned `200`, with the user (`id` 12) and the fields the `PUT` sent.
+  No volatile field was excluded from the comparison.
+- **Test result**: FAIL — expected HTTP `400`, received HTTP `200` (`200 != 400`).
+- **Runs**: 1 of 1, on the isolated server only.
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/user/update_user/update_user_flow.resource`, keyword
+  `PUT Update User - Status Code 400`. The assertion was not changed.
+
+### US-022 CT-002: `DELETE /user/{username}` with a username containing spaces returned `404`
+
+- **Suite**: `test/user/delete_user/US-022.robot` (CT-002 — `Validate DELETE Delete User - HTTP 400 BAD REQUEST`)
+- **Classification**: a suite expectation not met, for the same reason as US-021 CT-002 (spec `400`, "Invalid
+  username supplied", with no definition of an invalid username). The `404` is also consistent with the
+  documented response for a user that does not exist (`404`, "User not found"), and the name had no record.
+  The suite's expectation that a username containing spaces must produce `400` is not defined by the spec.
+- **Observed** (case D4, 2026-12-04 at 06:42:35): `404`, empty body. The server was new, so the name had no
+  record.
+- **Test result**: FAIL — expected HTTP `400`, received HTTP `404` (`404 != 400`).
+- **Runs**: 1 of 1, on the isolated server only.
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/user/delete_user/delete_user_flow.resource`, keyword
+  `DELETE Delete User - Status Code 400`. The assertion was not changed.
 
 ## Records this suite wrote or deleted on the shared server (incidents)
 
