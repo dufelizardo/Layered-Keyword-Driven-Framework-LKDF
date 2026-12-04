@@ -132,13 +132,13 @@ The entries below are divergences from the documented contract observed in live 
 publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they are
 recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs: O-1 (10
 of 10) and O-2 (12 of 12) on three days (2026-11-29, 2026-11-30 and 2026-12-02); O-3, O-4 and O-5 (2 of 2 each) on one
-day (2026-11-29); O-6 (1 of 1) on 2026-12-02; O-7, O-8 and O-9 (3 of 3 each) on two days (2026-11-29 and
-2026-12-03). On 2026-12-01 each of O-1 to O-4 was observed again in a direct
+day (2026-11-29); O-6 (1 of 1) on 2026-12-02; O-7, O-8 and O-9 (4 of 4 each) on three days (2026-11-29,
+2026-12-03 and 2026-12-04). On 2026-12-01 each of O-1 to O-4 was observed again in a direct
 reproduction (Python `requests`, one request per step, no suite run). Each entry should be reviewed (moved to the
 numbered findings above, or removed) once additional evidence beyond the dates it currently documents is available,
 such as a direct reproduction on a subsequent day, a live suite run on another date, or independent evidence of the
 same server behavior. With the 2026-12-01 reproductions, O-1 to O-4 now have such evidence; O-5 and O-6 do not.
-O-7 to O-9 were observed in suite runs on two dates. No reclassification decision has been made.
+O-7 to O-9 were observed in suite runs on three dates. No reclassification decision has been made.
 
 ### O-1. `POST /pet/{petId}` with an invalid form returned `200`, not the documented `405`
 
@@ -323,7 +323,10 @@ O-7 to O-9 were observed in suite runs on two dates. No reclassification decisio
 - **Scenario**: TEST selects `&{place_order_invalid_data_400}` (`quantity=-1`, `status=invalid_status_value`), and
   the place_order FLOW merges it into the order it builds (`Build Place Order Payload`). The body sent was
   `{"id": "0", "petId": "0", "quantity": "-1", "shipDate": "2026-09-06T00:00:00.000Z", "status":
-  "invalid_status_value", "complete": false}`.
+  "invalid_status_value", "complete": false}`. Since 2026-12-04 (commit `7e9e40e`) `id`, `petId` and `quantity`
+  are sent as integers, as the `Order` schema declares: `{"id": 0, "petId": 0, "quantity": -1, "shipDate":
+  "2026-09-06T00:00:00.000Z", "status": "invalid_status_value", "complete": false}`. The body above is the one the
+  earlier runs sent.
 - **Spec** (`paths./store/order.post`, read on 2026-12-01): responses `200` and `400` ("Invalid Order").
   `Order.status` is a string with the enum `placed`, `approved`, `delivered`; `Order.quantity` is
   `integer`/`int32`, with no documented minimum.
@@ -331,14 +334,20 @@ O-7 to O-9 were observed in suite runs on two dates. No reclassification decisio
   this suite's own rule (comment of the dataset), not a documented constraint.
 - **Observed**: `200`, with the order echoed back as sent, for example
   `{"id":8565494129692769616,"petId":0,"quantity":-1,"shipDate":"2026-09-06T00:00:00.000+0000","status":"invalid_status_value","complete":false}`.
-  The request carried both conditions; which of them, if any, the server checks is not known.
-- **Runs**: `200 != 400` in 3 of 3 live suite runs that reached this endpoint, on 2 days (request times, local
-  machine clock, UTC−03:00): 2026-11-29 at 13:54:17 and 13:55:06; 2026-12-03 at 05:32:23.
+  The request carried both conditions; which of them, if any, the server checks is not known. With integers in
+  the body (2026-12-04), the response was the same: `200`, with the order echoed back (`"quantity":-1`,
+  `"status":"invalid_status_value"`).
+- **Runs**: `200 != 400` in 4 of 4 live suite runs that reached this endpoint, on 3 days (request times, local
+  machine clock, UTC−03:00): 2026-11-29 at 13:54:17 and 13:55:06; 2026-12-03 at 05:32:23; 2026-12-04 at
+  10:12:06 (integer body).
 - **Orders written**: each run stored an order under an id the server assigned: `8565494129692769616` and
-  `8565494129692769620` (2026-11-29) and `1796279200114947` (2026-12-03). None of them was deleted.
+  `8565494129692769620` (2026-11-29), `1796279200114947` (2026-12-03) and `7409652440312` (2026-12-04). None of
+  them was deleted.
 - **Repro** (writes an order to the shared server): `curl -i -X POST https://petstore.swagger.io/v2/store/order
   -H "Content-Type: application/json" -d '{"id": "0", "petId": "0", "quantity": "-1", "shipDate":
-  "2026-09-06T00:00:00.000Z", "status": "invalid_status_value", "complete": false}'`
+  "2026-09-06T00:00:00.000Z", "status": "invalid_status_value", "complete": false}'`. This repro uses the string
+  body of the runs before 2026-12-04; the 2026-12-04 run sent the integer body quoted under "Scenario" and
+  received the same response.
 - **Cause**: not determined.
 - **Where it's asserted in this repo**: `src/flow/store/place_order/place_order_flow.resource`, keyword
   `POST Place Order - Status Code 400`. The assertion follows the documented contract.
@@ -356,8 +365,9 @@ O-7 to O-9 were observed in suite runs on two dates. No reclassification decisio
   `{"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"not-a-numeric-id\""}`
   (quoted verbatim, not interpreted here). It is the same body as finding 4 (`GET /pet/{petId}`) and O-2
   (`DELETE /pet/{petId}`); no common cause is claimed.
-- **Runs**: `404 != 400` in 3 of 3 live suite runs that reached this endpoint, on 2 days (request times, local
-  machine clock, UTC−03:00): 2026-11-29 at 13:54:15 and 13:55:04; 2026-12-03 at 05:32:27.
+- **Runs**: `404 != 400` in 4 of 4 live suite runs that reached this endpoint, on 3 days (request times, local
+  machine clock, UTC−03:00): 2026-11-29 at 13:54:15 and 13:55:04; 2026-12-03 at 05:32:27; 2026-12-04 at
+  10:12:10.
 - **Repro**: `curl -i https://petstore.swagger.io/v2/store/order/not-a-numeric-id -H "Accept: application/json"`
 - **Cause**: not determined.
 - **Where it's asserted in this repo**: `src/flow/store/get_order_by_id/get_order_by_id_flow.resource`, keyword
@@ -375,8 +385,9 @@ O-7 to O-9 were observed in suite runs on two dates. No reclassification decisio
   `{"code":404,"type":"unknown","message":"java.lang.NumberFormatException: For input string: \"not-a-numeric-id\""}`
   (quoted verbatim, not interpreted here). It is the same body as O-2 (`DELETE /pet/{petId}`); no common cause
   is claimed.
-- **Runs**: `404 != 400` in 3 of 3 live suite runs that reached this endpoint, on 2 days (request times, local
-  machine clock, UTC−03:00): 2026-11-29 at 13:54:11 and 13:55:00; 2026-12-03 at 05:32:42.
+- **Runs**: `404 != 400` in 4 of 4 live suite runs that reached this endpoint, on 3 days (request times, local
+  machine clock, UTC−03:00): 2026-11-29 at 13:54:11 and 13:55:00; 2026-12-03 at 05:32:42; 2026-12-04 at
+  10:12:21.
 - **Repro**:
   `curl -i -X DELETE https://petstore.swagger.io/v2/store/order/not-a-numeric-id -H "Accept: application/json"`
 - **Cause**: not determined.
@@ -389,7 +400,7 @@ ahead of the server's `Date` header (measured three times), so the server `Date`
 direct reproductions. The offset was not measured on 2026-11-30, when no direct reproduction was made. On
 2026-12-01 the local timestamps of the direct reproductions were about 1 second later than the server's `Date`
 header, which has one-second resolution; no clock offset was measured that day. No clock offset was measured
-on 2026-12-03 either.
+on 2026-12-03 or 2026-12-04 either.
 
 ## Server-assigned ids on 2026-12-01 (observation, not a contract divergence)
 
@@ -430,13 +441,15 @@ documents no store operations).
   and `maximum: 10` ("For valid response try integer IDs with value >= 1 and <= 10. Other values will
   generated exceptions"). In both suite runs of 2026-11-29, the server assigned 19-digit ids to placed orders
   (e.g. `8565494129692769614`); in the run of 2026-12-03, it assigned consecutive 16-digit ids
-  (`1796279200114946` to `1796279200114950`). Both are outside the documented range, and `GET` returned `200`
-  for them. Two observations on different days do not show how the server will assign ids later. On
+  (`1796279200114946` to `1796279200114950`); in the run of 2026-12-04, the server assigned 13-digit ids in the
+  range `7409652440311` to `7409652440314`; id `7409652440314` was reused after deletion, as described below.
+  All three are outside the documented range, and `GET` returned `200` for them. Three observations on different
+  days do not show how the server will assign ids later. On
   2026-11-29, `999999999`, also outside the documented range, returned `404` (`Order not found`). Impact:
   US-013 CT-001 reads an id outside the documented range. The assertions follow the documented response
   codes and were not changed.
 - **`DELETE /store/order/{orderId}` success status**: the v2 spec documents only `400` and `404`. In both suite
-  runs of 2026-11-29 and in the run of 2026-12-03 the server answered `200` (body
+  runs of 2026-11-29 and in the runs of 2026-12-03 and 2026-12-04 the server answered `200` (body
   `{"code":200,"type":"unknown","message":"<orderId>"}`).
   Impact: US-014 CT-001 asserts the observed `200`; the spec offers no documented success status to assert
   instead.
@@ -448,7 +461,10 @@ documents no store operations).
   only when the run declares an isolated environment (`--variable ISOLATED_ENVIRONMENT:True`, with
   `HOST_URL` pointing to a server no other client uses) and is skipped otherwise. In the run of 2026-12-03,
   the order placed after a deletion (US-014 CT-001, after US-013 CT-003 deleted `…114949`) received a new
-  id; that one observation does not show that ids are no longer reused.
+  id; that one observation does not show that ids are no longer reused. In the run of 2026-12-04, US-013 CT-003
+  deleted its order `7409652440314` (10:12:13), and the order US-014 CT-001 placed three seconds later received
+  the same id. The ownership check of US-014 CT-001 found its own marker, and the case deleted the order it had
+  placed. This is again consistent with id reuse; it does not show how often it happens.
 - **Live run of 2026-12-03** (05:32 local time, UTC−03:00; US-011, US-013 and US-014, with
   `ISOLATED_ENVIRONMENT=False`): 4 passed, 3 failed, 1 skipped. The comparison with the 2026-11-29 baseline
   did not identify any new failure attributable to the Store migration.
@@ -461,6 +477,23 @@ documents no store operations).
     CT-001 passed; each case then sent one `DELETE`, and none was repeated.
   - No request was sent to `999999999`. The orders `1796279200114946` to `…114948` (US-011 CT-001,
     US-011 CT-002 and US-013 CT-001) remain on the server; `…114949` and `…114950` were deleted.
+- **Live run of 2026-12-04** (10:12 local time, UTC−03:00; US-011, US-013 and US-014, with
+  `ISOLATED_ENVIRONMENT=False`), after the change that sends `id`, `petId` and `quantity` as integers
+  (commit `7e9e40e`; the run used that content before it was committed): 4 passed, 3 failed, 1 skipped,
+  the same as the run of 2026-12-03.
+  - The five `POST /store/order` requests sent carried `id`, `petId` and `quantity` as JSON numbers: the POM
+    passes the payload to RequestsLibrary as `json=`, and the request bodies RequestsLibrary logged show the
+    three values unquoted. The sixth Order payload, the precondition of US-014 CT-003, was not sent because
+    the case was skipped. An offline probe with stubbed POM keywords had first shown that the six Order
+    payloads reach the POM as integers.
+  - The three failures are O-7, O-8 and O-9, with the same responses as before; US-014 CT-003 was skipped
+    on purpose.
+  - Each `petId` marker sent (`5705989325436`, `210021785732425`, `25548617629574`) was returned unchanged,
+    as an integer, by both `POST` and `GET`. The ownership checks of US-013 CT-003 and US-014 CT-001 passed;
+    each case then sent one `DELETE`, and none was repeated.
+  - The orders `7409652440311` to `…313` (US-011 CT-001, US-011 CT-002 and US-013 CT-001) remain on the
+    server; two orders that received the id `7409652440314` (US-013 CT-003, then US-014 CT-001) were each
+    deleted by the case that placed them. This is one run, not evidence of stability across runs.
 
 ## User operations: documented contract, observed behavior and a hypothesis under monitoring
 
