@@ -20,6 +20,13 @@
     server a fixed id can belong to another client's record (see KNOWN_ISSUES.md, "Records this suite wrote
     or deleted on the shared server").
 
+    update_pet datasets (update_pet_valid_payload_200, update_pet_invalid_id_400, update_pet_nonexistent_id_404,
+    update_pet_invalid_data_405): complete Pets derived from add_pet_valid_payload, each with only the fields
+    its case varies; the update_pet FLOW sends the payload it receives and does not build or default any field.
+    They carry no ownership marker. update_pet_valid_payload_200 keeps id "0": the case does not update a Pet
+    it created, and in the runs recorded for O-4 a PUT with id "0" received an id the server assigned
+    (KNOWN_ISSUES.md). update_pet_nonexistent_id_404 holds the fixed id 999999999; its case is skipped (O-5).
+
     Dataset contract — ownership marker: every pet a case deletes or changes (delete_pet_seed_pet,
     update_pet_with_form_seed_pet_200, update_pet_with_form_seed_pet_405 and the *_removed_pet_404
     datasets) carries exactly one tag, named "lkdf-owner-" plus 12 random hex characters.
@@ -45,10 +52,15 @@
 # add_pet (POST /pet) — a complete, valid Pet
 ${add_pet_valid_payload}                    ${{ {'id': '0', 'category': {'id': '0', 'name': 'string'}, 'name': 'doggie', 'photoUrls': ['string'], 'tags': [{'id': '0', 'name': 'string'}], 'status': 'available'} }}
 
-# update_pet (PUT /pet) — 400=Invalid ID supplied, 404=Pet not found, 405=Validation exception
-&{update_pet_invalid_id_400}                id=invalid-id-format
-&{update_pet_nonexistent_id_404}            id=999999999
-&{update_pet_invalid_data_405}              name=${EMPTY}    status=invalid_status_value
+# update_pet (PUT /pet) — complete Pets derived from add_pet_valid_payload
+# 200: a valid Pet
+${update_pet_valid_payload_200}             ${{ copy.deepcopy($add_pet_valid_payload) }}
+# 400=Invalid ID supplied
+${update_pet_invalid_id_400}                ${{ dict(copy.deepcopy($add_pet_valid_payload), id='invalid-id-format') }}
+# 404=Pet not found (the case is skipped: KNOWN_ISSUES.md, O-5)
+${update_pet_nonexistent_id_404}            ${{ dict(copy.deepcopy($add_pet_valid_payload), id='999999999') }}
+# 405=Validation exception
+${update_pet_invalid_data_405}              ${{ dict(copy.deepcopy($add_pet_valid_payload), name='', status='invalid_status_value') }}
 
 # add_pet (POST /pet) — 405=Invalid input: the valid Pet with its required fields name/photoUrls emptied
 ${add_pet_invalid_data_405}                 ${{ dict(copy.deepcopy($add_pet_valid_payload), name='', photoUrls='') }}
