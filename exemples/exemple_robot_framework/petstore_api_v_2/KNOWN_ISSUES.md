@@ -261,6 +261,11 @@ O-7 to O-9 were observed in suite runs on three dates. No reclassification decis
   ```json
   {"id": "0", "category": {"id": "0", "name": "string"}, "name": "", "photoUrls": ["string"], "tags": [{"id": "0", "name": "string"}], "status": "invalid_status_value"}
   ```
+  Since commit `69dfb38` (2026-12-04), TEST passes the complete Pet: `${update_pet_invalid_data_405}` is a copy of
+  `add_pet_valid_payload` with `name` and `status` changed, and the update_pet FLOW sends it without building or
+  merging anything. The first sentence of this item describes how the recorded runs built the body. An offline
+  before/after probe with a stubbed POM keyword showed the same serialized body as the body above; no live run has
+  been made since this change.
 - **Spec** (`paths./pet.put`, read on 2026-12-01): responses `400` ("Invalid ID supplied"), `404` ("Pet not
   found"), `405` ("Validation exception"); `Pet.required` is `name`, `photoUrls`; `Pet.status` has
   `enum: [available, pending, sold]`. `Pet.id` is an integer (`int64`), but the request also sent it as a string
@@ -285,7 +290,12 @@ O-7 to O-9 were observed in suite runs on three dates. No reclassification decis
 - **Suite**: `test/pet/update_pet/US-003.robot` (CT-003 — `Validate PUT Update Pet - HTTP 404 NOT FOUND`)
 - **Method / endpoint**: `PUT https://petstore.swagger.io/v2/pet`
 - **Scenario**: the payload FLOW builds (`Build Flexible Update Pet PUT Payload`), with `"id": "999999999"`
-  merged in from `${update_pet_nonexistent_id_404}`.
+  merged in from `${update_pet_nonexistent_id_404}`. Since commit `69dfb38` (2026-12-04), TEST passes the complete
+  Pet: `${update_pet_nonexistent_id_404}` is a copy of `add_pet_valid_payload` with `id` `"999999999"`, and the
+  update_pet FLOW sends it without building or merging anything. The first sentence of this item describes how the
+  recorded runs built the body. The case is still skipped, so no run has sent this body since; an offline
+  before/after probe, which un-skipped it in memory with a stubbed POM keyword, showed the same serialized body as
+  before the change.
 - **Spec** (`paths./pet.put`, read on 2026-12-01): response `404` ("Pet not found").
 - **Expected**: `404`.
 - **Observed**: `200`, with the Pet echoed under id `999999999`. In each run, seconds earlier, `DELETE` and
