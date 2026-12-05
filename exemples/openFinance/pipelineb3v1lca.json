@@ -1,0 +1,3922 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "description": "Essa API possui funcionalidades relacionadas a Letra de Crédito do Agronegócio",
+    "version": "1.4.1-rc18",
+    "title": "LCA"
+  },
+  "schemes": [
+    "https"
+  ],
+  "basePath": "/pipeline/b3/v1/lca",
+  "host": "Caminho_backend",
+  "tags": [
+    {
+      "name": "LCA"
+    }
+  ],
+  "paths": {
+    "/credit-rights/{creditRigthCode}/{otcIssuerAccountCode}": {
+      "delete": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "É responsável por permitir a exclusão dos direitos creditórios. ",
+        "operationId": "CreditRightDel",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "creditRigthCode",
+            "description": "Código do Direito Creditório",
+            "required": true,
+            "type": "string",
+            "maxLength": 11
+          },
+          {
+            "in": "path",
+            "name": "otcIssuerAccountCode",
+            "description": "Código do Registrador Emissor",
+            "required": true,
+            "type": "string",
+            "maxLength": 8
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/CreditRightDelRspDelete"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              },
+              "operationCode": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": -2147483648,
+                "maximum": 2147483647,
+                "description": "Código da Operação."
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/credit-rights/unit-prices": {
+      "put": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Esse método é responsável por permitir a atualização simplificada do PU dos direitos creditórios",
+        "operationId": "CreditRightUnitPricePut",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "BallastUnitPriceSolicitation",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreditRightUnitPriceReqPut"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/CreditRightUnitPriceRspPut"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              },
+              "operationCode": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": -2147483648,
+                "maximum": 2147483647,
+                "description": "Código da Operação. "
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/cancellations": {
+      "post": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Esse método é responsável por permitir o cancelamento de operação",
+        "operationId": "CancellationPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "CancellationOperation",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CancellationReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/CancellationRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/deposits": {
+      "post": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Esse método é responsável por permitir o lançamento da operação de depósito com e sem financeiro na plataforma NoMe da B3.",
+        "operationId": "DepositsReqPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "DepositsReqPost",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DepositsReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/DepositsRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 9,
+                "description": "Versão da API. Ex: 1.0.0-rc1"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "description": "Gateway Timeout"
+          }
+        }
+      }
+    },
+    "/instruments": {
+      "post": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Registro de LCA",
+        "operationId": "InstrumentPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "Instrument",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/LcaReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/LcaRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/credit-rights": {
+      "post": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "É responsável pelo registro dos direitos creditórios usados como lastro da LCA.",
+        "operationId": "CreditRightPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "CreditRight",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreditRightReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/CreditRightRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Esse método é responsável por permitir consultar os direitos creditórios registrados",
+        "operationId": "CreditRightGet",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "creditRigthCode",
+            "description": "Código Direito Creditório.",
+            "required": false,
+            "type": "string",
+            "maxLength": 11
+          },
+          {
+            "in": "query",
+            "name": "otcIssuerAccountCode",
+            "description": "Registrador Emissor (Código)",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          {
+            "in": "query",
+            "name": "guarantorTickerSymbol",
+            "description": "Tipo IF Garantidor",
+            "required": false,
+            "type": "string",
+            "maxLength": 5
+          },
+          {
+            "in": "query",
+            "name": "tickerSymbol",
+            "description": "Código do Instrumento Financeiro.",
+            "required": false,
+            "type": "string",
+            "maxLength": 8
+          },
+          {
+            "in": "query",
+            "name": "contractCode",
+            "description": "Código do Contrato",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "lotNumber",
+            "description": "Lote",
+            "required": false,
+            "type": "string",
+            "maxLength": 11
+          },
+          {
+            "in": "query",
+            "name": "initialUnitPriceReferenceDate",
+            "description": "Data Base Preço Unitário Inicial (Formato : YYYY-MM-DD)",
+            "required": false,
+            "type": "string",
+            "format": "date"
+          },
+          {
+            "in": "query",
+            "name": "finalUnitPriceReferenceDate",
+            "description": "Data Base Preço Unitário Final (Formato : YYYY-MM-DD)",
+            "required": false,
+            "type": "string",
+            "format": "date"
+          },
+          {
+            "in": "query",
+            "name": "initialContractDate",
+            "description": "Data de Contratação Inicial (Formato : YYYY-MM-DD)",
+            "required": false,
+            "type": "string",
+            "format": "date"
+          },
+          {
+            "in": "query",
+            "name": "finalContractDate",
+            "description": "Data de Contratação Final (Formato : YYYY-MM-DD)",
+            "required": false,
+            "type": "string",
+            "format": "date"
+          },
+          {
+            "in": "query",
+            "name": "initialMaturityDate",
+            "description": "Data de Vencimento Inicial (Formato : YYYY-MM-DD)",
+            "required": false,
+            "type": "string",
+            "format": "date"
+          },
+          {
+            "in": "query",
+            "name": "finalMaturityDate",
+            "description": "Data de Vencimento Final (Formato : YYYY-MM-DD)",
+            "required": false,
+            "type": "string",
+            "format": "date"
+          },
+          {
+            "in": "query",
+            "name": "initialInsertDate",
+            "description": "Data de Inclusão Inicial (Formato : YYYY-MM-DD)",
+            "required": false,
+            "type": "string",
+            "format": "date"
+          },
+          {
+            "in": "query",
+            "name": "finalInsertDate",
+            "description": "Data de Inclusão Final (Formato : YYYY-MM-DD)",
+            "required": false,
+            "type": "string",
+            "format": "date"
+          },
+          {
+            "in": "query",
+            "name": "issuerTypeCode",
+            "description": "Natureza do Emissor",
+            "required": false,
+            "type": "string",
+            "maxLength": 2
+          },
+          {
+            "in": "query",
+            "name": "issuerCode",
+            "description": "Código do Emissor",
+            "required": false,
+            "type": "string",
+            "maxLength": 14
+          },
+          {
+            "in": "query",
+            "name": "creditorCode",
+            "description": "Código do Credor",
+            "required": false,
+            "type": "string",
+            "maxLength": 14
+          },
+          {
+            "in": "query",
+            "name": "operationModalityTypeCode",
+            "description": "Modalidade da Operação",
+            "required": false,
+            "type": "string",
+            "maxLength": 4
+          },
+          {
+            "in": "query",
+            "name": "collateralTypeCode",
+            "description": "Tipo de Garantia. Domínio 2 e 3",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "2",
+              "3"
+            ],
+            "maxLength": 1
+          },
+          {
+            "in": "query",
+            "name": "indexTypeCode",
+            "description": "Taxa Referencial Indexador",
+            "required": false,
+            "type": "string",
+            "maxLength": 2
+          },
+          {
+            "in": "query",
+            "name": "controlNumber",
+            "description": "Número de Controle",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          {
+            "in": "query",
+            "name": "otcCustodianAccountCode",
+            "description": "Conta Custodiante Conta do Detentor Conta do Participante",
+            "required": false,
+            "type": "string",
+            "maxLength": 8
+          },
+          {
+            "in": "query",
+            "name": "page-size",
+            "description": "Quantidade total de registros por páginas.",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "description": "Número da página que está sendo requisitada (o valor da primeira página é 1).",
+            "required": false,
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/CreditRightRspGet"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Versão da api. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/credit-rights/{creditRigthCode}": {
+      "put": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Atualização de Direitos Creditórios para Lastro",
+        "operationId": "CreditRightPut",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "creditRigthCode",
+            "description": "Código do Direito Creditório",
+            "required": true,
+            "type": "string",
+            "maxLength": 11
+          },
+          {
+            "in": "body",
+            "name": "CreditRightPut",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreditRightReqPut"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/CreditRightRspPut"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/buy-sells": {
+      "post": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Esse método é responsável pelo lançamento da operação de compra e venda definitiva na plataforma NoMe.",
+        "operationId": "BuySellPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "BuySellOperation",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BuySellReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/BuySellRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/instruments/{tickerSymbol}": {
+      "get": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Esse método é responsável por permitir a consulta das características (Consulta Instrumento Financeiro) das LCAs emitidas",
+        "operationId": "InstrumentGet",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tickerSymbol",
+            "description": "Código do Instrumento Financeiro.",
+            "required": true,
+            "type": "string",
+            "maxLength": 14
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/LcaRspGet"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Versão da api. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/redemptions": {
+      "post": {
+        "tags": [
+          "LCA"
+        ],
+        "summary": "Esse método é responsável por permitir aos participantes realizar operação de resgate antecipado",
+        "operationId": "RedemptionPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "RedemptionOperation",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RedemptionReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/RedemptionRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "CreditRightDelRspDelete": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "example": 100
+        }
+      }
+    },
+    "CreditRightUnitPriceReqPut": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataCreditRightUnitPriceReq"
+        }
+      }
+    },
+    "DataCreditRightUnitPriceReq": {
+      "type": "object",
+      "properties": {
+        "ballastUnitPrice": {
+          "$ref": "#/definitions/CreditRightUnitPrice"
+        }
+      },
+      "required": [
+        "ballastUnitPrice"
+      ]
+    },
+    "CreditRightUnitPrice": {
+      "type": "object",
+      "properties": {
+        "otcIssuerAccountCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Código do Registrador Emissor",
+          "example": null
+        },
+        "creditRigthCode": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Código Direito Creditório.",
+          "example": "null"
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,14})(\\.\\d{1,8})?$",
+          "description": "Preço Unitário. Dígitos da Fração - 8 Total Dígitos - 22",
+          "example": null
+        },
+        "unitPriceReferenceDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Base do Preço Unitário (Formato : YYYY-MM-DD)",
+          "example": "null"
+        }
+      },
+      "required": [
+        "otcIssuerAccountCode",
+        "creditRigthCode",
+        "unitPriceValue",
+        "unitPriceReferenceDate"
+      ]
+    },
+    "CreditRightUnitPriceRspPut": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "example": 100
+        }
+      }
+    },
+    "CancellationReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataCancellationReq"
+        }
+      }
+    },
+    "DataCancellationReq": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "$ref": "#/definitions/Cancellation"
+        }
+      },
+      "required": [
+        "operation"
+      ]
+    },
+    "Cancellation": {
+      "type": "object",
+      "properties": {
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Instrumento Financeiro.",
+          "example": "25L00014163"
+        },
+        "otcPartyAccountCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Conta da Parte",
+          "example": "05000.40-7"
+        },
+        "selfNumber": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1,
+          "maximum": 9999999999,
+          "description": "Meu Número.",
+          "example": 1371373476
+        },
+        "otcCounterPartyAccountCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Conta da Contraparte",
+          "example": "03860.00-3"
+        },
+        "originalOperationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação Original.",
+          "example": "2026031656522108"
+        }
+      },
+      "required": [
+        "tickerSymbol",
+        "otcPartyAccountCode",
+        "selfNumber",
+        "otcCounterPartyAccountCode",
+        "originalOperationCode"
+      ]
+    },
+    "CancellationRspPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataCancellationRsp"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "DataCancellationRsp": {
+      "type": "object",
+      "properties": {
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação. ",
+          "example": "2021073019687453"
+        }
+      }
+    },
+    "DepositsRspPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataDepositRsp"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "DataDepositRsp": {
+      "type": "object",
+      "properties": {
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação.",
+          "example": "2021073019687453"
+        }
+      },
+      "required": [
+        "operationCode"
+      ]
+    },
+    "DepositsReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataDepositReq"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "DataDepositReq": {
+      "type": "object",
+      "properties": {
+        "deposit": {
+          "$ref": "#/definitions/DepositReq"
+        },
+        "investor": {
+          "$ref": "#/definitions/DataInvestor"
+        }
+      },
+      "required": [
+        "deposit"
+      ]
+    },
+    "DepositReq": {
+      "type": "object",
+      "properties": {
+        "operationTypeCode": {
+          "type": "string",
+          "enum": [
+            "0001",
+            "0002"
+          ],
+          "maxLength": 4,
+          "description": "Código do tipo de Operação. Domínio: 0001=Depósito sem Financeiro  0002 = Depósito com financeiro",
+          "example": "0001"
+        },
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Instrumento Financeiro.",
+          "example": "26C00002286"
+        },
+        "partyRoleTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02"
+          ],
+          "maxLength": 2,
+          "description": "Identifica o papel desempenhado pela parte na operação. Domínio: 01 - Registrador; 02 - Detentor",
+          "example": "01"
+        },
+        "otcPartyAccountCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Conta da Parte",
+          "example": "05000.40-7"
+        },
+        "selfNumber": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1,
+          "maximum": 9999999999,
+          "description": "Meu Número.",
+          "example": 202601
+        },
+        "otcCounterpartyAccountCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Conta da Contraparte",
+          "example": "05000,10-8"
+        },
+        "operationQuantity": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1,
+          "maximum": 9999999999,
+          "description": "Quantidade da Operação.",
+          "example": 10
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Preço unitário. Deve ser preenchido com até 18 dígitos, dos quais 8 são decimais.",
+          "example": 1000.2
+        },
+        "judicialBlockIndicator": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Indicador de Bloqueio Judicial. Domínio: S=Sim N=Não",
+          "example": "S"
+        },
+        "processNumber": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Número do Processo Judicial. ",
+          "example": "123456"
+        },
+        "judicialCourtName": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Descrição da Vara Judicial.",
+          "example": "Bloqueio"
+        },
+        "settlementModalityTypeCode": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Modalidade de Liquidação. Domínio: 0=Sem Modalidade de Liquidação: 1=CETIP; 2=Bruta",
+          "example": "0"
+        },
+        "otcSettlementBankAccountCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Conta do Banco Liquidante. ",
+          "example": "05000.00-5"
+        }
+      },
+      "required": [
+        "operationTypeCode",
+        "tickerSymbol",
+        "partyRoleTypeCode",
+        "otcPartyAccountCode",
+        "selfNumber",
+        "otcCounterpartyAccountCode",
+        "operationQuantity",
+        "judicialBlockIndicator"
+      ]
+    },
+    "LcaReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataLcaReq"
+        }
+      }
+    },
+    "DataLcaReq": {
+      "type": "object",
+      "properties": {
+        "lca": {
+          "$ref": "#/definitions/Lca"
+        }
+      },
+      "required": [
+        "lca"
+      ]
+    },
+    "Lca": {
+      "type": "object",
+      "properties": {
+        "otcIssuerAccountCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Conta do Registrador",
+          "example": null
+        },
+        "isinCode": {
+          "type": "string",
+          "maxLength": 12,
+          "description": "Cód. Isin",
+          "example": "null"
+        },
+        "issueDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Emissão (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "maturityDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Vencimento (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "collateralTypeCode": {
+          "type": "string",
+          "enum": [
+            "2",
+            "3"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Garantia",
+          "example": "null"
+        },
+        "issueQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade",
+          "example": null
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Nominal Unitário. Dígitos da Fração - 8 Total Dígitos - 18",
+          "example": null
+        },
+        "additionalText": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Observação",
+          "example": "null"
+        },
+        "issuerCollateralIndicator": {
+          "type": "string",
+          "enum": [
+            "N",
+            "S"
+          ],
+          "maxLength": 1,
+          "description": "Indicador Manut. Unilateral das Garantias pelo Emissor",
+          "example": "null"
+        },
+        "issueTypeCode": {
+          "type": "string",
+          "enum": [
+            "E",
+            "C"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Emissão. Domínio E=Escritural ou C = Cartular",
+          "example": "null"
+        },
+        "earlyRedemptionConditionCode": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N",
+            "M"
+          ],
+          "maxLength": 1,
+          "description": "Condição de Resgate Antecipado. Domain S=Tem condição específica de liquidez N=Não tem condição de liquidez M=Liquidez diária a mercado",
+          "example": "null"
+        },
+        "regimeTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Regime. Domínio:1=Depositado ou 2=Registrado",
+          "example": "null"
+        },
+        "issuerRedemptionClauseCode": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N",
+            ""
+          ],
+          "maxLength": 1,
+          "description": "Claúsula de Resgate pelo Emissão. Domínio S=Sim N=Não Branco",
+          "example": "null"
+        },
+        "guarantorTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Veículo Garantidor Domínio 1=Cesta de Garantias 2=Lote",
+          "example": "null"
+        },
+        "amortizationLastDateValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor De",
+          "example": null
+        },
+        "amortizationLastDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Em (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "paymentMethod": {
+          "$ref": "#/definitions/PaymentMethod2"
+        },
+        "deposit": {
+          "$ref": "#/definitions/Deposit"
+        },
+        "lot": {
+          "$ref": "#/definitions/Lot"
+        },
+        "issuer": {
+          "$ref": "#/definitions/Issuer"
+        },
+        "originalHolder": {
+          "$ref": "#/definitions/OriginalHolder"
+        },
+        "interestPaymentFlows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InterestPaymentFlow"
+          }
+        },
+        "amortizationPaymentFlows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AmortizationPaymentFlow"
+          }
+        },
+        "postFixedNoConstantEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PostFixedNoConstantEvent"
+          }
+        },
+        "preFixedNoConstantEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PreFixedEvent"
+          }
+        },
+        "preFixedConstantEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PreFixedEvent"
+          }
+        },
+        "amortizationEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AmortizationEvent"
+          }
+        },
+        "earlyRedemptionConditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EarlyRedemptionCondition"
+          }
+        }
+      },
+      "required": [
+        "otcIssuerAccountCode",
+        "issueDate",
+        "maturityDate",
+        "collateralTypeCode",
+        "issueQuantity",
+        "unitPriceValue",
+        "issueTypeCode",
+        "earlyRedemptionConditionCode",
+        "regimeTypeCode",
+        "guarantorTypeCode",
+        "paymentMethod",
+        "deposit",
+        "lot",
+        "issuer"
+      ]
+    },
+    "PaymentMethod2": {
+      "type": "object",
+      "properties": {
+        "vcpIndicatorTypeCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Tipo do indicador do índice (VCP)",
+          "example": "null"
+        },
+        "indexCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "09",
+            "18"
+          ],
+          "maxLength": 2,
+          "description": "Índice. Domínio 01-VCP  02-SELIC  03-DI  04-PREFIXADO  09=IGP-M  18=IPCA",
+          "example": "null"
+        },
+        "vcpIndicatorDescription": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Descrição do índice VCP",
+          "example": "null"
+        },
+        "paymentTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "maxLength": 1,
+          "description": "Forma de Pagamento",
+          "example": "null"
+        },
+        "indexPercentageValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,3})(\\.\\d{1,2})?$",
+          "description": "Índice Taxa Flutuante. Dígitos Fração - 2 Total Dígitos - 5",
+          "example": null
+        },
+        "interestRateSpreadValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,4})(\\.\\d{1,4})?$",
+          "description": "Taxa Juros Spread.  Dígitos da Fração - 4 Total de Dígitos - 8 ",
+          "example": null
+        },
+        "interestRateCriteriaTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06"
+          ],
+          "maxLength": 2,
+          "description": "Critério de Cálculo de Juros. Domínio 01=252 - número dias úteis entre a data de início ou último pagamento e o próximo 02=252 - número meses entre a data de início ou último pagamento e o próximo x 21 03=360 - número dias corridos entre a data de início ou último pagamento e o próximo 04=360 - número meses entre a data de início ou último pagamento e o próximo x 30 05=365 - número dias corridos entre a data de início ou último pagamento e o próximo 06=365 - número meses entre a data de início ou último pagamento e o próximo x 30",
+          "example": "null"
+        },
+        "interestPaymentIndicator": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Incorpora Juros. Domínio S=Sim N=Não",
+          "example": "null"
+        },
+        "interestPaymentDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Incorpora Juros (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "adjustmentFrequencyTypeCode": {
+          "type": "string",
+          "enum": [
+            "V",
+            "E"
+          ],
+          "maxLength": 1,
+          "description": "Periodicidade de correção. Domínio V=ANUAL ? Com Base na Data de Vencimento E=ANUAL-Com Base na Data de Emissão",
+          "example": "null"
+        },
+        "adjustmentTypeCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Correção. Domínio Branco 2= Número índice segundo mês anterior",
+          "example": "null"
+        },
+        "interestEventDayCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "28",
+            "29",
+            "30",
+            "UD"
+          ],
+          "maxLength": 2,
+          "description": "Dia do Evento de Juros. Domínio branco 28=Dia 28 do Mês 29=Dia 29 do Mês 30=Dia 30 do Mês UD=último Dia do Mês",
+          "example": "null"
+        },
+        "amortizationEventDayCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "28",
+            "29",
+            "30",
+            "UD"
+          ],
+          "maxLength": 2,
+          "description": "Dia do Evento de Amortização. Domínio branco 28=Dia 28 do Mês 29=Dia 29 do Mês 30=Dia 30 do Mês UD=último Dia do Mês",
+          "example": "null"
+        },
+        "interestPaymentValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Após Incorporação de Juros. Dígito Fração - 8 Total Dígitos - 18",
+          "example": null
+        }
+      },
+      "required": [
+        "paymentTypeCode",
+        "interestPaymentIndicator"
+      ]
+    },
+    "Deposit": {
+      "type": "object",
+      "properties": {
+        "otcDepositorAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta do Favorecido (Dados do Depósito)",
+          "example": "null"
+        },
+        "depositorDocumentNumber": {
+          "type": "string",
+          "maxLength": 15,
+          "description": "CPF CNPJ do Favorecido (Dados do Depósito)",
+          "example": "null"
+        },
+        "depositorMyNumber": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Meu Número (Dados do Depósito)",
+          "example": "null"
+        },
+        "customerTypeCode": {
+          "type": "string",
+          "enum": [
+            "PF",
+            "PJ"
+          ],
+          "maxLength": 2,
+          "description": "Natureza Cliente (Dados do Depósito)",
+          "example": "null"
+        },
+        "settlementModalityTypeCode": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Modalidade de Liquidação. Domínio: 0=Sem Modalidade de Liquidação: 1=CETIP; 2=Bruta",
+          "example": "null"
+        },
+        "otcSettlementBankAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta do Banco Liquidante. (Dados do Depósito)",
+          "example": "null"
+        },
+        "depositUnitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "P.U (Dados do Depósito). Dígitos Fração - 8 Total Dígitos - 18",
+          "example": null
+        }
+      },
+      "required": [
+        "otcDepositorAccountCode",
+        "customerTypeCode"
+      ]
+    },
+    "OriginalHolder": {
+      "type": "object",
+      "properties": {
+        "originalHolderName": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Nome ou Razão Social do Titular Original",
+          "example": "null"
+        }
+      }
+    },
+    "PostFixedNoConstantEvent": {
+      "type": "object",
+      "properties": {
+        "eventTypeCode": {
+          "type": "string",
+          "enum": [
+            "001",
+            "008",
+            "011",
+            "099"
+          ],
+          "maxLength": 3,
+          "description": "Código do Tipo do Evento. Domínio 001=Pagamento de Juros, se a Forma de Pagamento for 01, 02, 03, 04 ou 06, sendo que as opcões 01 e 02 são opcionais. 011=Amortização, se a Forma de Pagamento for 03 ou 04. 099=Vencimento (Resgate), para todas as Formas de Pagamentos exceto a opção 05.",
+          "example": "null"
+        },
+        "initialDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Original do Evento (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "amortizationPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,3})(\\.\\d{1,4})?$",
+          "description": "Taxa de Amortização",
+          "example": null
+        },
+        "interestPaymentIndicator": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Incorpora Juros. Domínio S=Sim N=Não",
+          "example": "null"
+        }
+      }
+    },
+    "PreFixedEvent": {
+      "type": "object",
+      "properties": {
+        "eventTypeCode": {
+          "type": "string",
+          "enum": [
+            "001",
+            "008",
+            "011",
+            "099"
+          ],
+          "maxLength": 3,
+          "description": "Código do Tipo do Evento. Domínio 001=Pagamento de Juros, se a Forma de Pagamento for 01, 02, 03, 04 ou 06, sendo que as opcões 01 e 02 são opcionais. 011=Amortização, se a Forma de Pagamento for 03 ou 04. 099=Vencimento (Resgate), para todas as Formas de Pagamentos exceto a opção 05",
+          "example": "null"
+        },
+        "initialDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Original do Evento (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "P.U. Dígitos da Fração - 8 Total Dígitos - 18",
+          "example": null
+        },
+        "interestUnitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "P.U. de Juros s Amortização. Dígitos Fração - 8 Total Dígitos - 18 ",
+          "example": null
+        },
+        "residualValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Residual . Dígitos Fração - 8 Total Dígitos - 18",
+          "example": null
+        }
+      }
+    },
+    "AmortizationEvent": {
+      "type": "object",
+      "properties": {
+        "eventTypeCode": {
+          "type": "string",
+          "enum": [
+            "001",
+            "008",
+            "011",
+            "099"
+          ],
+          "maxLength": 3,
+          "description": "Código do Tipo do Evento. Domínio 011=Amortização",
+          "example": "null"
+        },
+        "initialDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Original do Evento (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "amortizationPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,3})(\\.\\d{1,4})?$",
+          "description": "Taxa de Amortização",
+          "example": null
+        }
+      }
+    },
+    "EarlyRedemptionCondition": {
+      "type": "object",
+      "properties": {
+        "earlyRedemptionDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data do Resgate Antecipado (Formato : YYYY-MM-DDTHH:MM:SSZ)",
+          "example": "null"
+        },
+        "rateFloatingPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,5})(\\.\\d{1,2})?$",
+          "description": "Índice Taxa Flutuante. Dígitos Fração - 2 Total Dígitos - 7",
+          "example": null
+        },
+        "interestRateSpreadPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,4})(\\.\\d{1,4})?$",
+          "description": "Taxa de Juros Spread. Dígitos Fração - 4 Total Dígitos - 8",
+          "example": null
+        }
+      }
+    },
+    "LcaRspPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataLca"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "DataLca": {
+      "type": "object",
+      "properties": {
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Instrumento Financeiro.",
+          "example": "null"
+        },
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação.",
+          "example": "2021073019687453"
+        }
+      },
+      "required": [
+        "tickerSymbol"
+      ]
+    },
+    "CreditRightReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataCreditRightPost"
+        }
+      }
+    },
+    "DataCreditRightPost": {
+      "type": "object",
+      "properties": {
+        "creditRight": {
+          "$ref": "#/definitions/CreditRight"
+        }
+      },
+      "required": [
+        "creditRight"
+      ]
+    },
+    "CreditRight": {
+      "type": "object",
+      "properties": {
+        "otcIssuerAccountCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Código do Registrador  Emissor",
+          "example": null
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Preço Unitário Dígitos da Fração - 8 Total Dígitos - 22",
+          "example": null
+        },
+        "unitPriceReferenceDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Base Preço Unitário (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "lotNumber": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Lote",
+          "example": "null"
+        },
+        "tickerSymbolTypeCode": {
+          "type": "string",
+          "maxLength": 5,
+          "description": "Tipo IF",
+          "example": "null"
+        },
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Instrumento Financeiro.",
+          "example": "null"
+        },
+        "issueQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade do IF ",
+          "example": null
+        },
+        "currencyCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Moeda",
+          "example": null
+        },
+        "issueUnitValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Preço Unitário de Emissão",
+          "example": null
+        },
+        "contractDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Contratação da Operação (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "maturityDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Vencimento da Operação (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "issuerTypeCode": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "Natureza do Emissor",
+          "example": "null"
+        },
+        "issuerCode": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Emissor",
+          "example": "null"
+        },
+        "issuerName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Nome Razão Social do Emissor",
+          "example": "null"
+        },
+        "contractCode": {
+          "type": "string",
+          "description": "Código do Contrato",
+          "example": "null"
+        },
+        "creditorCode": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Credor",
+          "example": "null"
+        },
+        "creditorName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Razão Social do Credor",
+          "example": "null"
+        },
+        "agriculturalProductName": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Produto Agrícola",
+          "example": "null"
+        },
+        "harvestCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Safra",
+          "example": "null"
+        },
+        "collateralTypeCode": {
+          "type": "string",
+          "enum": [
+            "2",
+            "3"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Garantia. Domínio 2 e 3",
+          "example": "null"
+        },
+        "settlementTypeCode": {
+          "type": "string",
+          "maxLength": 1,
+          "description": "Forma de Liquidação",
+          "example": "null"
+        },
+        "operationModalityTypeCode": {
+          "type": "string",
+          "maxLength": 4,
+          "description": "Modalidade da Operação",
+          "example": "null"
+        },
+        "indexTypeCode": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "Taxa Referencial Indexador",
+          "example": "null"
+        },
+        "indexPercentageValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Percentual do Indexador",
+          "example": null
+        },
+        "annualEffectiveRate": {
+          "type": "number",
+          "format": "double",
+          "description": "Taxa Efetiva Anual",
+          "example": null
+        },
+        "controlNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Número de Controle",
+          "example": null
+        },
+        "bacenChargeCode": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Código Ref Bacen",
+          "example": "null"
+        },
+        "finalityCode": {
+          "type": "string",
+          "description": "Finalidade",
+          "example": "null"
+        },
+        "specialCollateralCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Garantia Especial ",
+          "example": "null"
+        },
+        "otcCustodianAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta do Custodiante de DC de LCA ou Conta do Detentor de DC de CDCA",
+          "example": "null"
+        },
+        "nonPaymentIndicator": {
+          "type": "string",
+          "enum": [
+            "N",
+            "S"
+          ],
+          "maxLength": 1,
+          "description": "IF Inadimplente",
+          "example": "N"
+        },
+        "paymentMethodCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07"
+          ],
+          "maxLength": 2,
+          "description": "Forma de Pagamento",
+          "example": "null"
+        },
+        "interestPaymentFrequencyCode": {
+          "type": "string",
+          "enum": [
+            "C",
+            "V",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Periodicidade de Juros",
+          "example": "C"
+        },
+        "interestMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Juros a cada",
+          "example": null
+        },
+        "amortizationTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Amortização",
+          "example": "1"
+        },
+        "amortizationMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Amortização a cada",
+          "example": null
+        },
+        "additionalText": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Descrição Adicional",
+          "example": "null"
+        },
+        "ipocCode": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "IPOC",
+          "example": "null"
+        },
+        "ipocMultiplesIndicator": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Múltiplos IPOC no SCR?",
+          "example": "null"
+        },
+        "creditRigthStateAcronym": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "UF de Emissão do direito creditório ",
+          "example": "SP"
+        },
+        "automaticExpirationIndicator": {
+          "type": "string",
+          "maxLength": 1,
+          "description": "Indica se a baixa será feita de forma automática no vencimento. Domínio:S-Sim N-Não",
+          "example": "S"
+        }
+      },
+      "required": [
+        "otcIssuerAccountCode",
+        "unitPriceValue",
+        "unitPriceReferenceDate",
+        "lotNumber",
+        "tickerSymbolTypeCode",
+        "issueQuantity",
+        "issueUnitValue",
+        "contractDate",
+        "maturityDate",
+        "issuerTypeCode",
+        "issuerCode",
+        "issuerName",
+        "creditorCode",
+        "creditorName",
+        "collateralTypeCode",
+        "indexTypeCode",
+        "finalityCode",
+        "specialCollateralCode",
+        "nonPaymentIndicator",
+        "paymentMethodCode",
+        "interestPaymentFrequencyCode",
+        "amortizationTypeCode"
+      ]
+    },
+    "CreditRightRspPost": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "example": 201
+        },
+        "error": {
+          "type": "string",
+          "example": " "
+        },
+        "data": {
+          "$ref": "#/definitions/CreditRightRsp"
+        }
+      }
+    },
+    "CreditRightRsp": {
+      "type": "object",
+      "properties": {
+        "creditRigthCode": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Código Direito Creditório.",
+          "example": "null"
+        }
+      },
+      "required": [
+        "creditRigthCode"
+      ]
+    },
+    "CreditRightRspGet": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataCreditRightRsp"
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
+        },
+        "links": {
+          "$ref": "#/definitions/Link"
+        }
+      },
+      "required": [
+        "data",
+        "links"
+      ]
+    },
+    "DataCreditRightRsp": {
+      "type": "object",
+      "properties": {
+        "creditsRights": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CreditRightGet"
+          }
+        }
+      },
+      "required": [
+        "creditsRights"
+      ]
+    },
+    "CreditRightGet": {
+      "type": "object",
+      "properties": {
+        "guaranteedTickerSymbol": {
+          "type": "string",
+          "maxLength": 4,
+          "description": "Tipo IF garantido",
+          "example": "null"
+        },
+        "otcIssuerAccountCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Conta do Registrador",
+          "example": null
+        },
+        "creditRigthCode": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Código Direito Creditório.",
+          "example": "null"
+        },
+        "guarantorTickerSymbol": {
+          "type": "string",
+          "maxLength": 5,
+          "description": "Tipo IF Garantidor",
+          "example": "null"
+        },
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código do Instrumento Financeiro.",
+          "example": "null"
+        },
+        "tickerQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade do Instrumento Financeiro",
+          "example": null
+        },
+        "contractCode": {
+          "type": "string",
+          "description": "Código do Contrato",
+          "example": "null"
+        },
+        "lotNumber": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Lote",
+          "example": "null"
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,14})(\\.\\d{1,8})?$",
+          "description": "Preço Unitário. Dígitos da Fração - 8 Total Dígitos - 14",
+          "example": 9.99999999
+        },
+        "unitPriceReferenceDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Base Preço Unitário (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "issueUnitValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,14})(\\.\\d{1,8})?$",
+          "description": "Preço Unitário de Emissão",
+          "example": 9.99999999
+        },
+        "contractDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Contratação da Operação (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "maturityDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Vencimento (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "insertDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Inclusão (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "issuerTypeCode": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "Natureza do Emissor",
+          "example": "null"
+        },
+        "issuerName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Nome Razão Social do Emissor",
+          "example": "null"
+        },
+        "issuerCode": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Emissor",
+          "example": "null"
+        },
+        "creditorName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Nome Credor.",
+          "example": "null"
+        },
+        "creditorCode": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Credor",
+          "example": "null"
+        },
+        "operationModalityTypeCode": {
+          "type": "string",
+          "maxLength": 4,
+          "description": "Modalidade da Operação",
+          "example": "null"
+        },
+        "collateralTypeCode": {
+          "type": "string",
+          "enum": [
+            "2",
+            "3"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Garantia",
+          "example": "null"
+        },
+        "indexTypeCode": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "Taxa Referencial Indexador",
+          "example": "null"
+        },
+        "indexPercentageValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,11})(\\.\\d{1,7})?$",
+          "description": "Percentual do Indexador. Dígitos Fração - 7 Total Dígitos - 18",
+          "example": 9.9999999
+        },
+        "annualEffectiveRate": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,11})(\\.\\d{1,7})?$",
+          "description": "Taxa Efetiva Anual",
+          "example": 9.9999999
+        },
+        "controlNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Número de Controle",
+          "example": null
+        },
+        "bacenChargeCode": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Código Ref Bacen",
+          "example": "null"
+        },
+        "finalityCode": {
+          "type": "string",
+          "description": "Finalidade",
+          "example": "null"
+        },
+        "specialCollateralCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Garantia Especial ",
+          "example": "null"
+        },
+        "otcCustodianAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta Custodiante Conta do Detentor",
+          "example": "null"
+        },
+        "nonPaymentIndicator": {
+          "type": "string",
+          "enum": [
+            "NAO",
+            "SIM"
+          ],
+          "maxLength": 3,
+          "description": "IF Inadimplente",
+          "example": "null"
+        },
+        "paymentMethodCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07"
+          ],
+          "maxLength": 2,
+          "description": "Forma de Pagamento",
+          "example": "null"
+        },
+        "interestPaymentFrequencyCode": {
+          "type": "string",
+          "enum": [
+            "C",
+            "V"
+          ],
+          "maxLength": 1,
+          "description": "Periodicidade de Juros. Domínio C=Constante V=Variável",
+          "example": "null"
+        },
+        "interestMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Juros a cada",
+          "example": null
+        },
+        "amortizationMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Amortização a cada",
+          "example": null
+        },
+        "amortizationTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06"
+          ],
+          "maxLength": 2,
+          "description": "Tipo Amortização. Domínio 1=Percentual fixo, períodos uniformes, sobre valor unitário de emissão 2=Percentual variável, períodos uniformes, sobre valor unitário de emissão 3=Percentual variável, períodos uniformes, sobre valor remanescente 4=Percentual variável, períodos variáveis, sobre valor unitário de emissão 5=Percentual variável, períodos variáveis, sobre valor remanescente 6=Não se aplica",
+          "example": "null"
+        },
+        "ipocCode": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "IPOC",
+          "example": "null"
+        },
+        "ipocMultiplesIndicator": {
+          "type": "string",
+          "enum": [
+            "VERDADEIRO",
+            "FALSO"
+          ],
+          "maxLength": 15,
+          "description": "Múltiplos IPOC no SCR?",
+          "example": "null"
+        },
+        "additionalText": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Descrição Adicional",
+          "example": "null"
+        },
+        "creditRigthStateAcronym": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "UF de Emissão do direito creditório ",
+          "example": "SP"
+        },
+        "automaticExpirationIndicator": {
+          "type": "string",
+          "maxLength": 1,
+          "description": "Indica se a baixa será feita de forma automática no vencimento. Domínio:S-Sim N-Não",
+          "example": "S"
+        }
+      },
+      "required": [
+        "creditRigthCode"
+      ]
+    },
+    "CreditRightReqPut": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataCreditRightPut"
+        }
+      }
+    },
+    "DataCreditRightPut": {
+      "type": "object",
+      "properties": {
+        "creditRightPut": {
+          "$ref": "#/definitions/CreditRightPut"
+        }
+      },
+      "required": [
+        "creditRightPut"
+      ]
+    },
+    "CreditRightPut": {
+      "type": "object",
+      "properties": {
+        "otcIssuerAccountCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Código do Registrador  Emissor",
+          "example": null
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Preço Unitário Dígitos da Fração - 8 Total Dígitos - 22",
+          "example": null
+        },
+        "unitPriceReferenceDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Base Preço Unitário (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "lotNumber": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Lote",
+          "example": "null"
+        },
+        "issueQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade do IF ",
+          "example": null
+        },
+        "currencyCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Moeda",
+          "example": null
+        },
+        "maturityDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Vencimento da Operação (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "issuerTypeCode": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "Natureza do Emissor",
+          "example": "null"
+        },
+        "issuerCode": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Emissor",
+          "example": "null"
+        },
+        "issuerName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Nome Razão Social do Emissor",
+          "example": "null"
+        },
+        "contractCode": {
+          "type": "string",
+          "description": "Código do Contrato",
+          "example": "null"
+        },
+        "creditorCode": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Credor",
+          "example": "null"
+        },
+        "creditorName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Razão Social do Credor",
+          "example": "null"
+        },
+        "agriculturalProductName": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Produto Agrícola",
+          "example": "null"
+        },
+        "harvestCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Safra",
+          "example": "null"
+        },
+        "settlementTypeCode": {
+          "type": "string",
+          "maxLength": 1,
+          "description": "Forma de Liquidação",
+          "example": "null"
+        },
+        "operationModalityTypeCode": {
+          "type": "string",
+          "maxLength": 4,
+          "description": "Modalidade da Operação",
+          "example": "null"
+        },
+        "indexTypeCode": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "Taxa Referencial Indexador",
+          "example": "null"
+        },
+        "indexPercentageValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Percentual do Indexador",
+          "example": null
+        },
+        "annualEffectiveRate": {
+          "type": "number",
+          "format": "double",
+          "description": "Taxa Efetiva Anual",
+          "example": null
+        },
+        "controlNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Número de Controle",
+          "example": null
+        },
+        "bacenChargeCode": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Código Ref Bacen",
+          "example": "null"
+        },
+        "finalityCode": {
+          "type": "string",
+          "description": "Finalidade",
+          "example": "null"
+        },
+        "specialCollateralCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Garantia Especial ",
+          "example": "null"
+        },
+        "nonPaymentIndicator": {
+          "type": "string",
+          "enum": [
+            "N",
+            "S"
+          ],
+          "maxLength": 1,
+          "description": "IF Inadimplente",
+          "example": "null"
+        },
+        "paymentMethodCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07"
+          ],
+          "maxLength": 2,
+          "description": "Forma de Pagamento",
+          "example": "null"
+        },
+        "interestPaymentFrequencyCode": {
+          "type": "string",
+          "enum": [
+            "C",
+            "V",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Periodicidade de Juros",
+          "example": "null"
+        },
+        "interestMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Juros a cada",
+          "example": null
+        },
+        "amortizationTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Amortização",
+          "example": "null"
+        },
+        "amortizationMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Amortização a cada",
+          "example": null
+        },
+        "additionalText": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Descrição Adicional",
+          "example": "null"
+        },
+        "ipocCode": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "IPOC",
+          "example": "null"
+        },
+        "ipocMultiplesIndicator": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Múltiplos IPOC no SCR?",
+          "example": "null"
+        },
+        "creditRigthStateAcronym": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "UF de Emissão do direito creditório ",
+          "example": "SP"
+        },
+        "automaticExpirationIndicator": {
+          "type": "string",
+          "maxLength": 1,
+          "description": "Indica se a baixa será feita de forma automática no vencimento. Domínio:S-Sim N-Não",
+          "example": "S"
+        }
+      },
+      "required": [
+        "otcIssuerAccountCode",
+        "unitPriceValue",
+        "unitPriceReferenceDate",
+        "lotNumber"
+      ]
+    },
+    "CreditRightRspPut": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "example": 100
+        }
+      }
+    },
+    "BuySellReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataBuySellReq"
+        }
+      }
+    },
+    "DataBuySellReq": {
+      "type": "object",
+      "properties": {
+        "buysell": {
+          "$ref": "#/definitions/BuySell"
+        },
+        "investor": {
+          "$ref": "#/definitions/DataInvestor"
+        }
+      },
+      "required": [
+        "buysell"
+      ]
+    },
+    "BuySell": {
+      "type": "object",
+      "properties": {
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Instrumento Financeiro.",
+          "example": "26C00002286"
+        },
+        "restrictedInstrumentIndicator": {
+          "type": "string",
+          "enum": [
+            "S"
+          ],
+          "maxLength": 1,
+          "description": "Instrumento financeiro com restrição. Domínio: Branco; S = Sim",
+          "example": "S"
+        },
+        "earlySettlementIndicator": {
+          "type": "string",
+          "enum": [
+            "S"
+          ],
+          "maxLength": 1,
+          "description": "Indicador de Ciência de Liquidação Antecipada. Domínio: Branco; S = Sim",
+          "example": "S"
+        },
+        "sellBuyTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03"
+          ],
+          "maxLength": 2,
+          "description": "Posição do participante na Operação. Domínio: 01=Venda da Carteira Própria 02=Compra 03=Venda da Carteira Repasse",
+          "example": "03"
+        },
+        "otcPartyAccountCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Conta da Parte",
+          "example": "05000.00-5"
+        },
+        "selfNumber": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1,
+          "maximum": 9999999999,
+          "description": "Meu Número.",
+          "example": 202601
+        },
+        "linkNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "maximum": 99999999,
+          "description": "Número que permite associar operações que deverão ser  avaliadas  em conjunto, isto é, somente se todas forem   aceitas. Deve ser preenchido quando conta do participante parte for de miolo   “69”.",
+          "example": 12123
+        },
+        "otcCounterpartyAccountCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Conta da Contraparte",
+          "example": "03860.69-4"
+        },
+        "operationQuantity": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1,
+          "maximum": 9999999999,
+          "description": "Quantidade da Operação.",
+          "example": 10
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Preço unitário. Deve ser preenchido com até 18 dígitos, dos quais 8 são decimais.",
+          "example": 1000.2
+        },
+        "settlementModalityTypeCode": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Modalidade de Liquidação. Domínio: 0=Sem Modalidade de Liquidação: 1=CETIP; 2=Bruta",
+          "example": "2"
+        },
+        "otcSettlementBankAccountCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Conta do Banco Liquidante.",
+          "example": "05000.40-7"
+        },
+        "settlementDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de liquidação. Formato: YYYY-MM-DD",
+          "example": "2026-02-04"
+        },
+        "technicalReserveCode": {
+          "type": "string",
+          "enum": [
+            "V",
+            "D"
+          ],
+          "maxLength": 1,
+          "description": "Indicador de reserva técnica. Domínio: Branco;  V=Vincular;  D=Desvincular",
+          "example": "V"
+        },
+        "tradeDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data da Operação. (Formato : YYYY-MM-DD)",
+          "example": "2027-10-23"
+        },
+        "originalOperationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação Original.",
+          "example": "2026022656180798"
+        }
+      },
+      "required": [
+        "tickerSymbol",
+        "sellBuyTypeCode",
+        "otcPartyAccountCode",
+        "selfNumber",
+        "otcCounterpartyAccountCode",
+        "operationQuantity",
+        "unitPriceValue"
+      ]
+    },
+    "BuySellRspPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataBuySellRsp"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "DataBuySellRsp": {
+      "type": "object",
+      "properties": {
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação. ",
+          "example": "2021073019687453"
+        }
+      }
+    },
+    "LcaRspGet": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataLcaRsp"
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
+        },
+        "links": {
+          "$ref": "#/definitions/Link"
+        }
+      },
+      "required": [
+        "data",
+        "links"
+      ]
+    },
+    "DataLcaRsp": {
+      "type": "object",
+      "properties": {
+        "lca": {
+          "$ref": "#/definitions/LcaGet"
+        }
+      },
+      "required": [
+        "lca"
+      ]
+    },
+    "LcaGet": {
+      "type": "object",
+      "properties": {
+        "tickerSymbolTypeCode": {
+          "type": "string",
+          "enum": [
+            "LCA"
+          ],
+          "maxLength": 5,
+          "description": "Código do Tipo do Instrumento Financeiro",
+          "example": "null"
+        },
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Instrumento Financeiro.",
+          "example": "null"
+        },
+        "statusDescription": {
+          "type": "string",
+          "maxLength": 450,
+          "description": "Descrption of status",
+          "example": "null"
+        },
+        "otcIssuerAccountCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Conta do Registrador",
+          "example": null
+        },
+        "isinCode": {
+          "type": "string",
+          "maxLength": 12,
+          "description": "Cód. Isin",
+          "example": "null"
+        },
+        "registerDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data do Registro. (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "issueDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Emissão (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "maturityDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data de Vencimento (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "collateralTypeCode": {
+          "type": "string",
+          "enum": [
+            "2",
+            "3"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Garantia",
+          "example": "null"
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Nominal Unitário. Dígitos da Fração - 8 Total Dígitos - 18",
+          "example": 9.99999999
+        },
+        "collateralBasketCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Cesta de Garantia",
+          "example": null
+        },
+        "basketObservationDescription": {
+          "type": "string",
+          "maxLength": 450,
+          "description": "Observação Cesta",
+          "example": "null"
+        },
+        "defaultingIndicator": {
+          "type": "string",
+          "enum": [
+            "VERDADEIRO",
+            "FALSO"
+          ],
+          "maxLength": 10,
+          "description": "IF Inadimplente",
+          "example": "null"
+        },
+        "lastUpdateDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da última Alteração (Formato : YYYY-MM-DDTHH:MM:SSZ)",
+          "example": "null"
+        },
+        "earlySettlementIndicator": {
+          "type": "string",
+          "enum": [
+            "VERDADEIRO",
+            "FALSO"
+          ],
+          "maxLength": 10,
+          "description": "Indicador de Ciência de Liquidação Antecipada. Domínio: VERDADEIRO; FALSO",
+          "example": "null"
+        },
+        "amortizationLastDateValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor De",
+          "example": 9.99999999
+        },
+        "amortizationLastDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Em (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "issueQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade",
+          "example": null
+        },
+        "depositedQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade Depositada",
+          "example": null
+        },
+        "redemptionQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade Resgatada",
+          "example": null
+        },
+        "additionalText": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Observação",
+          "example": "null"
+        },
+        "issuerCollateralIndicator": {
+          "type": "string",
+          "enum": [
+            "N",
+            "S"
+          ],
+          "maxLength": 1,
+          "description": "Indicador Manut. Unilateral das Garantias pelo Emissor",
+          "example": "null"
+        },
+        "issueTypeCode": {
+          "type": "string",
+          "enum": [
+            "E",
+            "C"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Emissão. Domínio E=Escritural ou C = Cartular",
+          "example": "null"
+        },
+        "earlyRedemptionConditionCode": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N",
+            "M"
+          ],
+          "maxLength": 1,
+          "description": "Condição de Resgate Antecipado Domain S=Tem condição N=Não tem condição M=Tem condição e mercado",
+          "example": "null"
+        },
+        "guarantorTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Veículo Garantidor Domínio 1=Cesta de Garantias 2=Lote",
+          "example": "null"
+        },
+        "regimeTypeCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Regime. Domínio Vazio ou 1=Depositado ou 2=Registrado",
+          "example": "null"
+        },
+        "issuerRedemptionClauseCode": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N",
+            ""
+          ],
+          "maxLength": 1,
+          "description": "Claúsula de Resgate pelo Emissão. Domínio S=Sim N=Não Branco",
+          "example": "null"
+        },
+        "paymentMethod": {
+          "$ref": "#/definitions/PaymentMethod"
+        },
+        "interestPaymentFlow": {
+          "$ref": "#/definitions/InterestPaymentFlow"
+        },
+        "amorizationPaymentFlow": {
+          "$ref": "#/definitions/AmortizationPaymentFlow"
+        },
+        "lot": {
+          "$ref": "#/definitions/Lot"
+        },
+        "issuer": {
+          "$ref": "#/definitions/Issuer"
+        },
+        "updatedValue": {
+          "$ref": "#/definitions/UpdatedValue"
+        }
+      },
+      "required": [
+        "tickerSymbolTypeCode",
+        "tickerSymbol",
+        "statusDescription",
+        "otcIssuerAccountCode",
+        "registerDate",
+        "issueDate",
+        "maturityDate",
+        "collateralTypeCode",
+        "unitPriceValue",
+        "defaultingIndicator",
+        "earlySettlementIndicator",
+        "issueQuantity",
+        "depositedQuantity",
+        "redemptionQuantity",
+        "issueTypeCode",
+        "earlyRedemptionConditionCode",
+        "guarantorTypeCode",
+        "regimeTypeCode",
+        "paymentMethod",
+        "lot",
+        "issuer"
+      ]
+    },
+    "PaymentMethod": {
+      "type": "object",
+      "properties": {
+        "paymentTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "maxLength": 1,
+          "description": "Forma de Pagamento",
+          "example": "null"
+        },
+        "indexCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "09",
+            "18"
+          ],
+          "maxLength": 2,
+          "description": "Índice. Domínio 01-VCP  02-SELIC  03-DI  04-PREFIXADO  09=IGP-M  18=IPCA",
+          "example": "null"
+        },
+        "adjustmentFrequencyTypeCode": {
+          "type": "string",
+          "enum": [
+            "V",
+            "E"
+          ],
+          "maxLength": 1,
+          "description": "Periodicidade de correção. Domínio V=ANUAL ? Com Base na Data de Vencimento E=ANUAL-Com Base na Data de Emissão",
+          "example": "null"
+        },
+        "adjustmentTypeCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Correção. Domínio Branco 2= Número índice segundo mês anterior",
+          "example": "null"
+        },
+        "indexPercentageValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,3})(\\.\\d{1,2})?$",
+          "description": "Índice Taxa Flutuante",
+          "example": 9.99
+        },
+        "interestRateSpreadValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,4})(\\.\\d{1,4})?$",
+          "description": "Taxa Juros Spread.  Dígitos da Fração - 4 Total de Dígitos - 8 ",
+          "example": 9.9999
+        },
+        "interestRateCriteriaTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06"
+          ],
+          "maxLength": 2,
+          "description": "Critério de Cálculo de Juros. Domínio 01=252 - número dias úteis entre a data de início ou último pagamento e o próximo 02=252 - número meses entre a data de início ou último pagamento e o próximo x 21 03=360 - número dias corridos entre a data de início ou último pagamento e o próximo 04=360 - número meses entre a data de início ou último pagamento e o próximo x 30 05=365 - número dias corridos entre a data de início ou último pagamento e o próximo 06=365 - número meses entre a data de início ou último pagamento e o próximo x 30",
+          "example": "null"
+        },
+        "interestPaymentIndicator": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Incorpora Juros. Domínio S=Sim N=Não",
+          "example": "null"
+        },
+        "interestPaymentDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Incorpora Juros (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "interestPaymentValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Após Incorporação de Juros. Dígito Fração - 8 Total Dígitos - 18",
+          "example": 9.99999999
+        },
+        "indexShortName": {
+          "type": "string",
+          "maxLength": 450,
+          "description": "Descrição do índice VCP",
+          "example": "null"
+        },
+        "vcpIndicatorTypeCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Tipo do indicador do índice (VCP)",
+          "example": "null"
+        },
+        "vcpIndicatorDescription": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Descrição do índice VCP",
+          "example": "null"
+        }
+      },
+      "required": [
+        "paymentTypeCode",
+        "interestPaymentIndicator"
+      ]
+    },
+    "InterestPaymentFlow": {
+      "type": "object",
+      "properties": {
+        "interestPaymentFrequencyCode": {
+          "type": "string",
+          "enum": [
+            "C",
+            "V"
+          ],
+          "maxLength": 1,
+          "description": "Periodicidade de Juros. Domínio C=Constante V=Variável",
+          "example": "null"
+        },
+        "interestMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Juros a cada",
+          "example": null
+        },
+        "timeUnitTypeCode": {
+          "type": "string",
+          "enum": [
+            "D",
+            "M"
+          ],
+          "maxLength": 1,
+          "description": "Tipo Unidade de Tempo. Domínio D=Diário M=Mensal",
+          "example": "null"
+        },
+        "deadlineTypeCode": {
+          "type": "string",
+          "enum": [
+            "U",
+            "C"
+          ],
+          "maxLength": 1,
+          "description": "Tipo Prazo. Domínio U=Útil C=Corrido",
+          "example": "null"
+        },
+        "paymentStartDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Início dos Juros (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "interestEventDayCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "28",
+            "29",
+            "30",
+            "UD"
+          ],
+          "maxLength": 2,
+          "description": "Dia do Evento dos Juros. Domínio branco 28=Dia 28 do Mês 29=Dia 29 do Mês 30=Dia 30 do Mês UD=último Dia do Mês",
+          "example": "null"
+        }
+      }
+    },
+    "AmortizationPaymentFlow": {
+      "type": "object",
+      "properties": {
+        "amortizationTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05"
+          ],
+          "maxLength": 2,
+          "description": "Tipo Amortização. Domínio 01=PERCENTUAL FIXO PERIODOS UNIFORMES SOBRE VALOR EMISSAO 02=PERCENTUAL VARIAVEL PERIODOS UNIFORMES SOBRE VALOR EMISSAO 03=PERCENTUAL VARIAVEL PERIODOS UNIFORMES SOBRE VALOR REMANESCENTE  04=PERCENTUAL VARIAVEL PERIODOS VARIAVEIS SOBRE VALOR EMISSAO 05=PERCENTUAL VARIAVEL PERIODOS VARIAVEIS SOBRE VALOR REMANESCENTE",
+          "example": "null"
+        },
+        "amortizationMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Amortização a cada",
+          "example": null
+        },
+        "timeUnitAmortizationTypeCode": {
+          "type": "string",
+          "enum": [
+            "D",
+            "M"
+          ],
+          "maxLength": 1,
+          "description": "Tipo Unidade Tempo Amortização Domínio D=DIA M=MENSAL",
+          "example": "null"
+        },
+        "amortizationDeadlineTypeCode": {
+          "type": "string",
+          "enum": [
+            "U",
+            "C"
+          ],
+          "maxLength": 1,
+          "description": "Tipo Prazo Amortização",
+          "example": "null"
+        },
+        "amortizationStartDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Início da Amortização (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "amortizationPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,8})(\\.\\d{1,4})?$",
+          "description": "Percentual de Amortização. Dígitos Fração - 4 Total Dígitos - 12",
+          "example": 9.9999
+        },
+        "amortizationEventDayCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "28",
+            "29",
+            "30",
+            "UD"
+          ],
+          "maxLength": 2,
+          "description": "Dia do Evento da Amortização. Domínio branco 28=Dia 28 do Mês 29=Dia 29 do Mês 30=Dia 30 do Mês UD=último Dia do Mês",
+          "example": "null"
+        }
+      }
+    },
+    "Lot": {
+      "type": "object",
+      "properties": {
+        "lotNumber": {
+          "type": "string",
+          "maxLength": 11,
+          "description": "Lote",
+          "example": "null"
+        }
+      }
+    },
+    "Issuer": {
+      "type": "object",
+      "properties": {
+        "issuerName": {
+          "type": "string",
+          "maxLength": 35,
+          "description": "Nome do Emitente",
+          "example": "null"
+        },
+        "issuerStateCode": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "UF do Emitente",
+          "example": "null"
+        },
+        "issuerCityName": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Município do Emitente",
+          "example": "null"
+        }
+      },
+      "required": [
+        "issuerName",
+        "issuerStateCode",
+        "issuerCityName"
+      ]
+    },
+    "UpdatedValue": {
+      "type": "object",
+      "properties": {
+        "updatedIssueUnitValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Unitário de Emissão Atualizado",
+          "example": 9.99999999
+        },
+        "updatedIssueUnitValueDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data do Valor Unitário de Emissão Atualizado (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "interestUnitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Preço Unitário de Juros",
+          "example": 9.99999999
+        },
+        "interestUnitPriceDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data do Preço Unitário de Juros (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "updatedUnitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Preço Unitário Atualizado",
+          "example": 9.99999999
+        },
+        "updatedUnitPriceDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data do Preço Unitário Atualizado (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "updatedFinancialValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,16})(\\.\\d{1,2})?$",
+          "description": "Valor Financeiro Atualizado",
+          "example": 9.99
+        },
+        "updatedFinancialValueDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data do Valor Financeiro Atualizado (Formato : YYYY-MM-DD)",
+          "example": "null"
+        }
+      }
+    },
+    "RedemptionReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataRedemptionReq"
+        }
+      }
+    },
+    "DataRedemptionReq": {
+      "type": "object",
+      "properties": {
+        "redemption": {
+          "$ref": "#/definitions/Redemption"
+        },
+        "investor": {
+          "$ref": "#/definitions/DataInvestor"
+        }
+      },
+      "required": [
+        "redemption"
+      ]
+    },
+    "Redemption": {
+      "type": "object",
+      "properties": {
+        "operationTypeCode": {
+          "type": "string",
+          "enum": [
+            "0014",
+            "0914",
+            "14",
+            "914",
+            "0314"
+          ],
+          "maxLength": 4,
+          "description": "Código da Operação. 0014 - Resgate Antecipado, 0314 - Resgate Antecipado Retroativo, 0914 - Resgate Antecipado Por Ordem Judicial",
+          "example": "null"
+        },
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código do Instrumento Financeiro.",
+          "example": "null"
+        },
+        "otcPartyAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta da Parte",
+          "example": "null"
+        },
+        "selfNumber": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Meu Número.",
+          "example": "null"
+        },
+        "otcCounterpartyAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta da Contraparte",
+          "example": "null"
+        },
+        "operationQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "Quantidade da Operação.",
+          "example": null
+        },
+        "operationValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Valor da Operação. Dígitos Fração - 2 Total Dígitos - 15",
+          "example": null
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Preço Unitário. Dígitos Fração - 8 Total Dígitos - 18",
+          "example": null
+        },
+        "settlementModalityTypeCode": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Modalidade de Liquidação. Domínio: 0=Sem Modalidade de Liquidação: 1=CETIP; 2=Bruta",
+          "example": "null"
+        },
+        "otcSettlementBankAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta do Banco Liquidante.",
+          "example": "null"
+        },
+        "technicalReserveCode": {
+          "type": "string",
+          "enum": [
+            "V",
+            "D"
+          ],
+          "maxLength": 1,
+          "description": "Indicador de reserva técnica. Domínio: Branco;  V=Vincular;  D=Desvincular",
+          "example": "null"
+        },
+        "tradeDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data da Operação. (Formato : YYYY-MM-DD)",
+          "example": "null"
+        },
+        "originalOperationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação Original.",
+          "example": "2023110802102296"
+        },
+        "partyRoleTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02"
+          ],
+          "maxLength": 2,
+          "description": "Código do Tipo do Papel da Parte. 01 - Detentor 02 - Agente de Pagamento",
+          "example": "null"
+        }
+      },
+      "required": [
+        "operationTypeCode",
+        "tickerSymbol",
+        "otcPartyAccountCode",
+        "selfNumber",
+        "otcCounterpartyAccountCode",
+        "operationQuantity",
+        "unitPriceValue",
+        "settlementModalityTypeCode",
+        "partyRoleTypeCode"
+      ]
+    },
+    "DataInvestor": {
+      "type": "object",
+      "properties": {
+        "documentNumber": {
+          "type": "string",
+          "maxLength": 18,
+          "description": "CPF CNPJ do Investidor.",
+          "example": "66737834000"
+        },
+        "personTypeAcronym": {
+          "type": "string",
+          "enum": [
+            "PF",
+            "PJ"
+          ],
+          "maxLength": 2,
+          "description": "Tipo de Pessoa. Domínio: PF=Pessoa Física PJ=Pessoa Jurídica",
+          "example": "PF"
+        }
+      }
+    },
+    "RedemptionRspPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataRedemptionRsp"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "DataRedemptionRsp": {
+      "type": "object",
+      "properties": {
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação. ",
+          "example": "2021073019687453"
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Código do erro de negócio.",
+          "example": "422"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Mensagem sucinta do erro de negócio.",
+          "example": "CAMPO_OBRIGATORIO_VAZIO"
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Informações complementares a respeito do erro de negócio.",
+          "example": "O campo operationTypeCode deve ser informado."
+        }
+      },
+      "required": [
+        "code",
+        "title",
+        "detail"
+      ]
+    },
+    "Link": {
+      "type": "object",
+      "properties": {
+        "self": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Link para a página atual.",
+          "example": "null"
+        },
+        "first": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Link para a primeira página.",
+          "example": "null"
+        },
+        "prev": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Link para a página anterior.",
+          "example": "null"
+        },
+        "next": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Link para a próxima página.",
+          "example": "null"
+        },
+        "last": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Link para a última página.",
+          "example": "null"
+        }
+      },
+      "required": [
+        "self"
+      ]
+    },
+    "Meta": {
+      "type": "object",
+      "properties": {
+        "totalRecords": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Número total de registros.",
+          "example": null
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Número total de páginas.",
+          "example": null
+        }
+      },
+      "required": [
+        "totalRecords",
+        "totalPages"
+      ]
+    },
+    "errors": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Error"
+          }
+        }
+      }
+    }
+  }
+}
