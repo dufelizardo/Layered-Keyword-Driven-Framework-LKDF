@@ -4,7 +4,7 @@ This file documents discrepancies between the official OpenAPI spec
 (`https://petstore.swagger.io/v2/swagger.json`) and the actual behavior of the
 public demo server (`https://petstore.swagger.io`), discovered while building
 and running the `petstore_api_v_2` example. The numbered findings and the
-divergences under monitoring (O-1 to O-9) are cases where a test asserting the
+divergences under monitoring (O-1 to O-10) are cases where a test asserting the
 documented contract received a different response; they are not defects in this
 test suite. The file also records other material that is not a contract
 divergence: observations of the server (such as the ids it assigns), expectations
@@ -131,14 +131,16 @@ the public demo server.
 The entries below are divergences from the documented contract observed in live suite runs against the shared,
 publicly writable demo server. They remain under monitoring and are not yet classified as confirmed findings: they are
 recorded so a failing case can be told apart from a regression in this suite. Each entry states its own runs: O-1 (10
-of 10) and O-2 (12 of 12) on three days (2026-11-29, 2026-11-30 and 2026-12-02); O-3, O-4 and O-5 (2 of 2 each) on one
-day (2026-11-29); O-6 (1 of 1) on 2026-12-02; O-7, O-8 and O-9 (4 of 4 each) on three days (2026-11-29,
-2026-12-03 and 2026-12-04). On 2026-12-01 each of O-1 to O-4 was observed again in a direct
+of 10) and O-2 (12 of 12) on three days (2026-11-29, 2026-11-30 and 2026-12-02); O-3 and O-5 (2 of 2 each) on one
+day (2026-11-29); O-4 (3 of 3) on two days (2026-11-29 and 2026-12-04); O-6 (1 of 1) on 2026-12-02; O-7, O-8 and
+O-9 (4 of 4 each) on three days (2026-11-29, 2026-12-03 and 2026-12-04); O-10 (1 of 1) on 2026-12-04. On 2026-12-01
+each of O-1 to O-4 was observed again in a direct
 reproduction (Python `requests`, one request per step, no suite run). Each entry should be reviewed (moved to the
 numbered findings above, or removed) once additional evidence beyond the dates it currently documents is available,
 such as a direct reproduction on a subsequent day, a live suite run on another date, or independent evidence of the
-same server behavior. With the 2026-12-01 reproductions, O-1 to O-4 now have such evidence; O-5 and O-6 do not.
-O-7 to O-9 were observed in suite runs on three dates. No reclassification decision has been made.
+same server behavior. With the 2026-12-01 reproductions, O-1 to O-4 now have such evidence, and O-4 was also observed
+in a suite run on 2026-12-04; O-5, O-6 and O-10 do not. O-7 to O-9 were observed in suite runs on three dates; O-10
+was observed once. No reclassification decision has been made.
 
 ### O-1. `POST /pet/{petId}` with an invalid form returned `200`, not the documented `405`
 
@@ -264,8 +266,10 @@ O-7 to O-9 were observed in suite runs on three dates. No reclassification decis
   Since commit `69dfb38` (2026-12-04), TEST passes the complete Pet: `${update_pet_invalid_data_405}` is a copy of
   `add_pet_valid_payload` with `name` and `status` changed, and the update_pet FLOW sends it without building or
   merging anything. The first sentence of this item describes how the recorded runs built the body. An offline
-  before/after probe with a stubbed POM keyword showed the same serialized body as the body above; no live run has
-  been made since this change.
+  before/after probe with a stubbed POM keyword showed the same serialized body as the body above.
+  Since commit `4310c26` (2026-12-05), TEST passes the id (`${update_pet_id_405}` = `0`) separately and the FLOW
+  places it in the payload; the live run of 2026-12-04, made on the code later committed as `4310c26`, sent the
+  body above unchanged.
 - **Spec** (`paths./pet.put`, read on 2026-12-01): responses `400` ("Invalid ID supplied"), `404` ("Pet not
   found"), `405` ("Validation exception"); `Pet.required` is `name`, `photoUrls`; `Pet.status` has
   `enum: [available, pending, sold]`. `Pet.id` is an integer (`int64`), but the request also sent it as a string
@@ -274,11 +278,14 @@ O-7 to O-9 were observed in suite runs on three dates. No reclassification decis
 - **Observed**: `200`. The response echoed `"name":""` and `"status":"invalid_status_value"`, with a new id
   assigned by the server (`9223372016900050426`, `9223372016900050434`). The 2026-12-01 direct reproduction also
   got `200` with the same echo; the id returned was `9223372036854775807` (see "Server-assigned ids on
-  2026-12-01" below).
-- **Runs**: `200 != 405` in 2 of 2 live suite runs, on 2026-11-29 (13:54:04, 13:54:54). One direct reproduction
+  2026-12-01" below). In the suite run of 2026-12-04 the response was again `200` with the same echo, under id
+  `9223372036854775807`, the id US-003 CT-001 had received in the same run (see "Server-assigned ids on
+  2026-12-04").
+- **Runs**: `200 != 405` in 3 of 3 live suite runs, on two days: 2026-11-29 (13:54:04, 13:54:54) and 2026-12-04 (request
+  at 17:18:58, local machine clock, UTC−03:00). One direct reproduction
   with Python `requests` on 2026-12-01 at server `Date: Tue, 01 Dec 2026 21:42:55 GMT`; no suite run that day. The
   record it wrote, at the id it shared with the O-1 reproduction (`9223372036854775807`), was read back with the
-  same content and then deleted.
+  same content and then deleted. The record the 2026-12-04 run wrote was not deleted.
 - **Related**: O-1 (an out-of-enum `status` accepted through the form endpoint); the pet written here was later
   returned by `findByTags` (O-3).
 - **Cause**: not determined.
@@ -293,19 +300,27 @@ O-7 to O-9 were observed in suite runs on three dates. No reclassification decis
   merged in from `${update_pet_nonexistent_id_404}`. Since commit `69dfb38` (2026-12-04), TEST passes the complete
   Pet: `${update_pet_nonexistent_id_404}` is a copy of `add_pet_valid_payload` with `id` `"999999999"`, and the
   update_pet FLOW sends it without building or merging anything. The first sentence of this item describes how the
-  recorded runs built the body. The case is still skipped, so no run has sent this body since; an offline
-  before/after probe, which un-skipped it in memory with a stubbed POM keyword, showed the same serialized body as
-  before the change.
+  recorded runs built the body. The case remained skipped, so no run sent that body; an offline before/after probe,
+  which un-skipped it in memory with a stubbed POM keyword, showed the same serialized body as before the change.
+  Since commit `4310c26` (2026-12-05) the case no longer uses a fixed id, and `${update_pet_nonexistent_id_404}` no
+  longer exists: the journey creates a Pet (`${update_pet_removed_pet_404}`), confirms its marker, deletes it and
+  sends `${update_pet_removed_update_404}` under the deleted id.
 - **Spec** (`paths./pet.put`, read on 2026-12-01): response `404` ("Pet not found").
 - **Expected**: `404`.
 - **Observed**: `200`, with the Pet echoed under id `999999999`. In each run, seconds earlier, `DELETE` and
   `GET` on `/pet/999999999` had returned `404`, so the id had no record; the `PUT` created one (see "Records
   this suite wrote or deleted on the shared server").
 - **Runs**: `200 != 404` in 2 of 2 live suite runs on 2026-11-29 (13:54:04, 13:54:54). No direct reproduction.
+  In the live run of 2026-12-04 the case was skipped (shared server; see below).
 - **Cause**: not determined.
 - **Where it's asserted in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
-  `PUT Update Pet - Status Code 404`. Since 2026-12-02 the case is skipped (`robot:skip`): running it writes a
-  Pet at a fixed id on the shared server. Its redesign is pending.
+  `PUT Update Pet - Status Code 404`. From 2026-12-02 until commit `4310c26` the case was skipped (`robot:skip`),
+  because running it wrote a Pet at a fixed id on the shared server. It now runs only when the run declares an
+  isolated environment (`--variable ISOLATED_ENVIRONMENT:True`) and is skipped otherwise: on a shared server the
+  deleted id may be assigned to another client's Pet before the `PUT` (see "Server-assigned ids on 2026-12-02"),
+  and the `PUT` could then overwrite it. Its keyword teardown deletes the Pet only if cleanup was armed and a new
+  read confirms the case's marker. The new journey and its teardown have run only against stubbed POM keywords; no
+  run on an isolated server has been recorded.
 
 ### O-6. `GET /pet/findByTags` with an empty tag value returned `200`, not the documented `400`
 
@@ -408,6 +423,34 @@ O-7 to O-9 were observed in suite runs on three dates. No reclassification decis
 - **Where it's asserted in this repo**: `src/flow/store/delete_order/delete_order_flow.resource`, keyword
   `DELETE Delete Order - Status Code 400`. The assertion follows the documented contract.
 
+### O-10. `PUT /pet` with a non-numeric id returned `500`, not the documented `400`
+
+- **Suite**: `test/pet/update_pet/US-003.robot` (CT-002 — `Validate PUT Update Pet - HTTP 400 BAD REQUEST`)
+- **Method / endpoint**: `PUT https://petstore.swagger.io/v2/pet`
+- **Scenario**: TEST provides the id `invalid-id-format` (`${update_pet_invalid_id_400}`) and a valid Pet
+  (`${update_pet_payload_400}`), and the update_pet FLOW sends the Pet under that id. Body as sent:
+  `{"id": "invalid-id-format", "category": {"id": "0", "name": "string"}, "name": "doggie", "photoUrls":
+  ["string"], "tags": [{"id": "0", "name": "string"}], "status": "available"}`. The request body was
+  byte-identical to the pre-redesign body in the offline comparison. The response is a newly observed server
+  behavior, not a payload change introduced by the redesign. The available evidence does not establish whether
+  the response is related to any other aspect of the redesign or to the server's behavior at the time of the
+  request.
+- **Spec** (`paths./pet.put`, read on 2026-12-01): `Pet.id` is `integer`/`int64`; responses `400` ("Invalid ID
+  supplied"), `404` ("Pet not found"), `405` ("Validation exception").
+- **Expected**: `400`.
+- **Observed**: `500`, body `{"code":500,"type":"unknown","message":"something bad happened"}` (quoted verbatim,
+  not interpreted here). It is the same body as finding 3 (`POST /pet`); no common cause is claimed.
+- **Runs**: `500 != 400` in 1 of 1 live suite run in which this response was recorded (2026-12-04, request at
+  17:18:56, local machine clock, UTC−03:00). No earlier response to this case is recorded in this file. Observed
+  once; not reproduced.
+- **Repro**: `curl -i -X PUT https://petstore.swagger.io/v2/pet -H "Content-Type: application/json" -d '{"id":
+  "invalid-id-format", "category": {"id": "0", "name": "string"}, "name": "doggie", "photoUrls": ["string"],
+  "tags": [{"id": "0", "name": "string"}], "status": "available"}'`. Whether the server writes anything for this
+  request is not known.
+- **Cause**: not determined.
+- **Where it's asserted in this repo**: `src/flow/pet/update_pet/update_pet_flow.resource`, keyword
+  `PUT Update Pet - Status Code 400`. The assertion follows the documented contract.
+
 **About the times above:** suite start times come from Robot Framework's `output.xml` and use the local machine
 clock (Windows, `E. South America Standard Time`, UTC−03:00, no DST). On 2026-11-29 that clock ran about 7 seconds
 ahead of the server's `Date` header (measured three times), so the server `Date` values are the reference for the
@@ -442,6 +485,25 @@ on 2026-12-03 or 2026-12-04 either.
 - **Observed implication**: the server may reuse an id after deletion. Therefore, an id returned by the server
   is not guaranteed to remain unique across successive creations or permanently associated with one creation.
   Before deleting or changing a Pet it created, a case confirms that the record still carries its marker.
+
+## Server-assigned ids on 2026-12-04 (observation, not a contract divergence)
+
+- **Fact — the same id for two cases**: in the run of US-003 on 2026-12-04 at 17:18 (local clock, UTC−03:00),
+  the `POST /pet` of CT-001 (17:18:12) received id `9223372036854775807` (2^63−1). The case's ownership check
+  (17:18:14) read its marker, and its `PUT` (17:18:54), sent with that id as an integer and `name`
+  `lkdf-updated`, returned `200` with the new name and the marker. Four seconds later (17:18:58), the `PUT` of
+  CT-004, sent with `"id": "0"`, also received `9223372036854775807`; its response showed `name` `""` and
+  `status` `invalid_status_value`. CT-004 overwrote the content stored under the same id that CT-001 had
+  created and updated.
+- **Fact — repeated server-assigned value**: `9223372036854775807`, the largest positive value an `int64` can
+  hold, was assigned again, as on 2026-12-01. This is what the 2026-12-02 projection anticipated; it was
+  observed in one run.
+- **Not known**: whether `9223372036854775807` held another client's record before the `POST` of CT-001.
+- **Observed implication**: the marker-based ownership check is valid when the record is read; it does not
+  give the case exclusive use of the id until its next write, and it cannot prevent a concurrent or later
+  write to the same id. In CT-001, 40 seconds passed between the check and the `PUT`. A `PUT /pet` with
+  `"id": "0"` (CT-004) writes under whatever id the server assigns, which here was a record another case had
+  just updated. One record remains under that id, with the content CT-004 sent; it was not deleted.
 
 ## Store operations: documented contract versus observed behavior (observation, not a divergence under monitoring)
 
@@ -716,9 +778,13 @@ Unlike the rest of this file, this section records effects of this test suite, n
   - 13:54:41, second run: `DELETE /pet/999999999` returned `200`, removing the Pet the first run had created. This is why US-010 CT-003 differed between the two runs.
   - 13:54:54 the second run's `PUT` created the Pet again; it was not deleted.
 - **2026-12-02** (regression runs of the pet migration): at 13:51:00 `GET /pet/999999999` returned `200` with a Pet named `"Pet Fantasma"`, a record this suite did not write. At 13:51:10 US-010 CT-003 sent `DELETE /pet/999999999`, received `200`, and **deleted that record**. The next run's `GET` and `DELETE` on the id returned `404`.
+- **2026-12-04** (17:18, local time UTC−03:00, one run of US-003): US-003 CT-001 and CT-004 wrote to the same
+  id, `9223372036854775807`; the `PUT` of CT-004 overwrote the content CT-001 had created and updated (see
+  "Server-assigned ids on 2026-12-04"). If that id held another client's record before the `POST` of CT-001,
+  the `POST` replaced it; this was not checked. The record left under that id was not deleted.
 - **What it shows**: a fixed id does not represent a missing resource on a shared server. A `DELETE` or a `PUT` on such an id can delete or overwrite another client's data, and on this server `PUT /pet` on an id with no record created one.
 - **Fixed usernames written by the user creation cases**: until this change, every run of US-015 sent `POST /user` with the username `lkdf_user`, and every run of US-016 and US-017 sent `lkdf_user_one` and `lkdf_user_two` (on 2026-11-29, at 13:54:18–20 and 13:55:07–09; earlier runs are not recorded). The server answered `200` each time; what it did with an existing username is not known. If another client had a user with one of these names, this suite may have changed it. The records that may remain under these names are not deleted: nothing shows that they are this suite's.
-- **Change**: US-008 CT-003 and US-010 CT-003 now create a Pet, delete it, and act on that id (`PET - GET BY ID - GET - REMOVED PET`, `PET - DELETE - DELETE - REMOVED PET`). Before deleting a Pet it created, each of these journeys, and US-010 CT-001, reads it back and requires the marker tag the case sent (`GET Get Pet By Id - Confirm Ownership`); if the record does not match, nothing is deleted. US-009 runs the same check before its form update. This does not prove that the id is exclusive. US-003 CT-003 (`PUT`) is skipped with the `robot:skip` tag until it is redesigned (O-5); its dataset still holds `999999999`. The store `404` cases no longer use a fixed id: US-013 CT-003 places an order, confirms it, deletes it and reads that id; US-014 CT-003, which would repeat the DELETE, is skipped unless the run declares an isolated environment. US-010 CT-003 (`PET - DELETE - DELETE - REMOVED PET`) also repeats a DELETE on the id it deleted; a reused id (observed for Pets on 2026-12-02) would make it delete another client's Pet. It now runs under the same condition as US-014 CT-003 and is skipped otherwise; before this change it ran on the shared server without that restriction, last on 2026-12-02. On 2026-11-29 the user cases also wrote to two fixed usernames, `nonexistent_user_999999999` and `invalid username with spaces!`: `PUT` (US-021 CT-002 and CT-003) returned `200` on both, and a later `DELETE` (US-022 CT-002 and CT-003) on each returned `200` (user operations section). Records with these names may have belonged to another client; no `GET` was sent to check. The user `404` cases no longer use a fixed username: US-020 CT-003 creates a user, checks its marker, deletes it and reads the name; the four user cases that write to a fixed username or to a username their journey already deleted run only when the run declares an isolated environment. In the run of 2026-12-02 at 16:18 (local clock), no request was sent to `999999999` and all five ownership checks passed.
+- **Change**: US-008 CT-003 and US-010 CT-003 now create a Pet, delete it, and act on that id (`PET - GET BY ID - GET - REMOVED PET`, `PET - DELETE - DELETE - REMOVED PET`). Before deleting a Pet it created, each of these journeys, and US-010 CT-001, reads it back and requires the marker tag the case sent (`GET Get Pet By Id - Confirm Ownership`); if the record does not match, nothing is deleted. US-009 runs the same check before its form update. This does not prove that the id is exclusive. US-003 CT-003 (`PUT`) was skipped with the `robot:skip` tag from 2026-12-02 until commit `4310c26`; it now creates a Pet, confirms its marker, deletes it and sends the `PUT` under that id, and it runs only when the run declares an isolated environment (O-5). No dataset holds `999999999` any more. The store `404` cases no longer use a fixed id: US-013 CT-003 places an order, confirms it, deletes it and reads that id; US-014 CT-003, which would repeat the DELETE, is skipped unless the run declares an isolated environment. US-010 CT-003 (`PET - DELETE - DELETE - REMOVED PET`) also repeats a DELETE on the id it deleted; a reused id (observed for Pets on 2026-12-02) would make it delete another client's Pet. It now runs under the same condition as US-014 CT-003 and is skipped otherwise; before this change it ran on the shared server without that restriction, last on 2026-12-02. On 2026-11-29 the user cases also wrote to two fixed usernames, `nonexistent_user_999999999` and `invalid username with spaces!`: `PUT` (US-021 CT-002 and CT-003) returned `200` on both, and a later `DELETE` (US-022 CT-002 and CT-003) on each returned `200` (user operations section). Records with these names may have belonged to another client; no `GET` was sent to check. The user `404` cases no longer use a fixed username: US-020 CT-003 creates a user, checks its marker, deletes it and reads the name; the four user cases that write to a fixed username or to a username their journey already deleted run only when the run declares an isolated environment. In the run of 2026-12-02 at 16:18 (local clock), no request was sent to `999999999` and all five ownership checks passed.
 
 ---
 
@@ -731,4 +797,4 @@ drafts (title + body, and the exact `gh issue create` command) live in
 `github_issues/swagger-api_swagger-petstore/` — they haven't been filed yet
 because `gh` wasn't available in the environment that authored them. See
 `github_issues/README.md` for the submission steps. Findings 3 and 4 have no upstream draft yet. The divergences
-under monitoring (O-1 to O-9) should not be reported upstream while they are not classified as confirmed findings.
+under monitoring (O-1 to O-10) should not be reported upstream while they are not classified as confirmed findings.
