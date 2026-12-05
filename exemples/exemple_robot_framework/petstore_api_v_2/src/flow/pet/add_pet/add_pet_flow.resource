@@ -35,16 +35,19 @@ POST Add Pet - Status Code 405
 
 POST Add Pet - Create For Precondition
     [Documentation]    Creates the Pet TEST provided for a journey that needs it to exist and returns its id.
-    ...    Contract: receives the payload TEST selected; asserts the creation (status 200 and the Pet schema,
-    ...    via POST Add Pet - Status Code 200); asserts that the response carries a positive integer id; returns
-    ...    that id, as the server assigned it. The caller never reads the HTTP response. A valid id does not prove
-    ...    that no other client received the same id on the shared server (see KNOWN_ISSUES.md).
+    ...    Contract: receives the payload TEST selected, which carries a positive integer id chosen by TEST; checks
+    ...    that id before sending anything; asserts the creation (status 200 and the Pet schema, via POST Add Pet -
+    ...    Status Code 200); asserts that the response carries the same id; returns it. The caller never reads the
+    ...    HTTP response. A preserved id does not prove that no other client wrote, or will write, to the same id
+    ...    on the shared server (see KNOWN_ISSUES.md).
     [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    Should Be True    type($payload.get('id')) is int and $payload.get('id') > 0
+    ...    msg=Precondition data error: the Pet to create has no positive integer id chosen by TEST: ${payload}
     ${response}=    POST Add Pet - Status Code 200    ${payload}
     ${body}=    Set Variable    ${response.json()}
-    Should Be True    type($body.get('id')) is int and $body.get('id') > 0
-    ...    msg=Precondition failed: the created Pet has no positive integer id: ${body}
+    Should Be True    $body.get('id') == $payload.get('id')
+    ...    msg=Precondition failed: the server did not create the Pet under the id sent (${payload}[id]): ${body}
     RETURN    ${body}[id]
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
