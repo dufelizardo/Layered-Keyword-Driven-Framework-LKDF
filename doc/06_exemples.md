@@ -24,6 +24,10 @@ The largest and first-built example, targeting the classic public **Swagger Pets
 
 Same pattern, migrated to target the real **OpenAPI 3.1** reference server (`https://petstore31.swagger.io/api/v31`) instead of the v2 demo. Three operations are covered in this example for the referenced OpenAPI 3.1 contract: `US-002` (pre-dates this repo's v2 example, migrated in place), `US-023`, and `US-024`. The IDs follow this repository's convention. Has its own `KNOWN_ISSUES.md`, with two findings (V31-F-1, V31-F-2) and one item under monitoring (V31-O-1). The findings are supported by the executions recorded on 2026-11-29; V31-O-1 remains under monitoring because the available executions did not reproduce the previously reported `PUT` failure. Only V31-O-1 is worked around in the suite's request construction (a random id on `PUT`).
 
+### `openfinance_b3_pipeline_v1` — [README](../exemples/exemple_robot_framework/openfinance_b3_pipeline_v1/README.md)
+
+Applies LKDF to the documentation of a real corporate API: the Swagger 2.0 specifications of the B3 pipeline v1 in `exemples/openFinance/`. It does not test a B3 implementation; it shows how the contract becomes an organized, traceable test structure. First slice: eight LCI operations, `US-027`–`US-034`, covering seven of the eight request shapes found in the six specifications, one success case each. Every assertion is spec-derived and not verified against an implementation; `HOST_URL` has no default. The journeys follow ADR-009 (a registration as precondition, then the operation on the returned `tickerSymbol` or `ballastCreditCode`), and the ballast update and deletion first confirm the record by its `scrContractCode`. Its README records observations about the specification itself and one modeling hypothesis, instead of a `KNOWN_ISSUES.md`, since there is no server to compare against.
+
 ### `viacep` (Robot Framework) — [README](../exemples/exemple_robot_framework/viacep/README.md)
 
 Targets the public Brazilian postal-code lookup API ViaCEP (`https://viacep.com.br`), which has no published OpenAPI/Swagger spec — every schema here was derived from ViaCEP's docs and confirmed with `curl` against the live API. Two operations, `US-025` (get by CEP code) and `US-026` (search by address), 3 scenarios each. No `KNOWN_ISSUES.md` — nothing wrong was found.
@@ -47,5 +51,6 @@ Two adaptations worth reading about in its README: it drops the Robot version's 
 | US-003–US-022 | `petstore_api_v_2` |
 | US-023–US-024 | `petstore_api_v_3_1` |
 | US-025–US-026 | `viacep` (Robot Framework and Playwright — same IDs, two tools) |
+| US-027–US-034 | `openfinance_b3_pipeline_v1` (spec-derived, LCI) |
 
 When adding examples to this repository, follow the local sequence if that convention is still in use — see `agent/IMPLEMENTATION.md` §1. Do not treat these IDs as a framework-wide requirement.
