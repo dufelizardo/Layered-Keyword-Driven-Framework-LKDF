@@ -8,7 +8,7 @@ Resource    ../../../flow/pet/update_pet/update_pet_flow.resource
     ADR-009: the "existing pet" and "removed pet" journeys compose distinct operations here. Each creates the
     pet TEST provided (add_pet FLOW, which returns the id the server assigned) and runs the marker-based
     ownership check (get_pet_by_id FLOW) before any write. The operation's FLOW receives that id and the
-    payload TEST provided; PUT /pet carries the id in the body. The other cases pass the id TEST provided.
+    payload TEST provided; PUT /pet carries the id in the body. The 400 case passes the id TEST provided.
     The "removed pet" journey deletes the pet (delete_pet FLOW) and then sends the PUT under the deleted id.
     On a shared server that id can be given to another client's Pet, so the case that uses it runs only
     when the run declares an isolated environment. The journey ends with a keyword teardown
@@ -23,7 +23,7 @@ Resource    ../../../flow/pet/update_pet/update_pet_flow.resource
 *** Keywords ***
 PET - UPDATE - PUT
     [Documentation]    Test scenario for the Pet update endpoint (PUT /pet) on the Swagger Petstore v2 API.
-    ...    Used with the id and payload TEST provides (400, 405).
+    ...    Used with the id and payload TEST provides (400).
     [Arguments]    ${meuPetId}    ${meuPet}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     Pet - Update - PUT - By HTTP Status Code    ${meuPetId}    ${meuPet}    ${meuHTTP}
@@ -33,7 +33,7 @@ PET - UPDATE - PUT
 PET - UPDATE - PUT - EXISTING PET
     [Documentation]    Existing-pet journey: creates the pet TEST provided, confirms it still carries the case's
     ...    marker, then updates it (PUT /pet) under the id the creation returned, with the payload and the
-    ...    expected status TEST provided.
+    ...    expected status TEST provided. Used by the 200 and 405 cases.
     [Arguments]    ${meuSeedPet}    ${meuPet}    ${meuHTTP}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     ${pet_id}=    POST Add Pet - Create For Precondition    ${meuSeedPet}

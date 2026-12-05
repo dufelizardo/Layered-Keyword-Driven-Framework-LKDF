@@ -23,19 +23,20 @@
     update_pet datasets: PUT /pet carries the id in the body, and the update_pet FLOW sends each payload with
     its id replaced by the id it receives, in place. Every payload is a complete Pet derived from
     add_pet_valid_payload; the FLOW does not build or default any field.
-    - 200 and 404 (update_pet_seed_pet_200, update_pet_removed_pet_404): the pet the journey creates first; the
-      id comes from that creation. update_pet_update_200 and update_pet_removed_update_404 are the PUT payloads,
-      derived from the seed of the same case with the same marker and name changed to lkdf-updated, so the
-      record a PUT writes, or recreates (KNOWN_ISSUES.md, O-5), still carries the case's marker.
-    - 400 and 405: TEST provides the id (update_pet_invalid_id_400, update_pet_id_405, strings, as before) and
-      the payload sent under it (update_pet_payload_400, update_pet_invalid_data_405). These payloads carry no
-      ownership marker; the 405 case still sends id "0", and in the runs recorded for O-4 a PUT with id "0"
-      received an id the server assigned.
+    - 200, 404 and 405 (update_pet_seed_pet_200, update_pet_removed_pet_404, update_pet_seed_pet_405): the pet the
+      journey creates first; the id comes from that creation. update_pet_update_200, update_pet_removed_update_404
+      and update_pet_invalid_data_405 are the PUT payloads, derived from the seed of the same case with the same
+      marker (name changed to lkdf-updated; for 405, name emptied and status outside the enum), so the record a PUT
+      writes, or recreates (KNOWN_ISSUES.md, O-5), still carries the case's marker.
+    - 400: TEST provides the id (update_pet_invalid_id_400, a string, as before) and the payload sent under it
+      (update_pet_payload_400). This payload carries no ownership marker.
 
     Dataset contract — ownership marker: every pet a case deletes or changes (delete_pet_seed_pet,
-    update_pet_with_form_seed_pet_200, update_pet_with_form_seed_pet_405, update_pet_seed_pet_200 and the
-    *_removed_pet_404 datasets) carries exactly one tag, named "lkdf-owner-" plus 12 random hex characters.
-    The PUT payloads derived from update_pet_seed_pet_200 and update_pet_removed_pet_404 carry the same tag.
+    update_pet_with_form_seed_pet_200, update_pet_with_form_seed_pet_405, update_pet_seed_pet_200,
+    update_pet_seed_pet_405 and the *_removed_pet_404 datasets) carries exactly one tag, named "lkdf-owner-" plus
+    12 random hex characters.
+    The PUT payloads derived from update_pet_seed_pet_200, update_pet_seed_pet_405 and update_pet_removed_pet_404
+    carry the same tag.
     - Each of these datasets is referenced by exactly one test case and generates its own random marker
       when a suite imports this resource.
     - Different datasets are intended to have different markers, but a random collision remains possible.
@@ -67,9 +68,10 @@ ${update_pet_payload_400}                   ${{ copy.deepcopy($add_pet_valid_pay
 # update_pet — 404=Pet not found: the pet the case creates and deletes, and the PUT payload sent under its id
 ${update_pet_removed_pet_404}               ${{ dict(copy.deepcopy($add_pet_valid_payload), tags=[{'id': '0', 'name': 'lkdf-owner-' + uuid.uuid4().hex[:12]}]) }}
 ${update_pet_removed_update_404}            ${{ dict(copy.deepcopy($update_pet_removed_pet_404), name='lkdf-updated') }}
-# update_pet — 405=Validation exception: the id and the payload sent under it
-${update_pet_id_405}                        0
-${update_pet_invalid_data_405}              ${{ dict(copy.deepcopy($add_pet_valid_payload), name='', status='invalid_status_value') }}
+# update_pet — 405=Validation exception: the pet to seed (precondition) and the PUT payload, derived from it with the same
+# marker, name emptied and status outside available|pending|sold
+${update_pet_seed_pet_405}                  ${{ dict(copy.deepcopy($add_pet_valid_payload), tags=[{'id': '0', 'name': 'lkdf-owner-' + uuid.uuid4().hex[:12]}]) }}
+${update_pet_invalid_data_405}              ${{ dict(copy.deepcopy($update_pet_seed_pet_405), name='', status='invalid_status_value') }}
 
 # add_pet (POST /pet) — 405=Invalid input: the valid Pet with its required fields name/photoUrls emptied
 ${add_pet_invalid_data_405}                 ${{ dict(copy.deepcopy($add_pet_valid_payload), name='', photoUrls='') }}
