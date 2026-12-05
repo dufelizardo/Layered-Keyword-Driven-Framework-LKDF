@@ -52,6 +52,6 @@ CT-004 - US-003: Validate PUT Update Pet - HTTP 405 METHOD NOT ALLOWED
     [Documentation]    Test case to validate the PUT update pet endpoint with HTTP 405 METHOD NOT ALLOWED response.
     [Tags]    PUT    UpdatePet    HTTP405
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-    PET - UPDATE - PUT    ${update_pet_id_405}    ${update_pet_invalid_data_405}    405
+    PET - UPDATE - PUT - EXISTING PET    ${update_pet_seed_pet_405}    ${update_pet_invalid_data_405}    405
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
