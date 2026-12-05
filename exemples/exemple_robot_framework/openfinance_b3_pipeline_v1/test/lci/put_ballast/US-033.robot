@@ -1,6 +1,7 @@
 *** Settings ***
 Resource    ../../../src/scenario/lci/put_ballast/put_ballast_scenario.resource
 Resource    ../../../src/resource/config/driven/data_driven.resource
+Suite Teardown    Close OpenFinance B3 Sessions
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-033
 Metadata    Test Suite Description        Updates a ballast (PUT /ballasts/{ballastCreditCode}).

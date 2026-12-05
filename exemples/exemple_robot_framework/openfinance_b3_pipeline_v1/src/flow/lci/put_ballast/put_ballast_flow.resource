@@ -15,9 +15,11 @@ Resource    ../../../resource/config/schema/schema.resource
 *** Keywords ***
 PUT Ballast - Status Code 204
     [Documentation]    Updates the ballast (PUT /ballasts/{ballastCreditCode}) with the payload TEST provided and asserts the
-    ...    documented 204.
+    ...    documented 204. Before sending, checks the payload against the BallastReqPut contract; a mismatch fails
+    ...    with "Request data error".
     [Arguments]    ${ballast_credit_code}    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    Validate Request Payload    ${payload}    ${BALLAST_REQ_PUT_SCHEMA}
     ${response}=    Call PUT LCI Ballast    ${ballast_credit_code}    ${payload}
     Should Be Equal As Integers    ${response.status_code}    204
     RETURN    ${response}

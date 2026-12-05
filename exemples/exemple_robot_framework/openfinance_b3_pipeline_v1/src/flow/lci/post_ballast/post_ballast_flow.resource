@@ -13,9 +13,11 @@ Resource    ../../../resource/config/schema/schema.resource
 *** Keywords ***
 POST Ballast - Status Code 201
     [Documentation]    Registers the ballast TEST provided (POST /ballasts). Asserts the documented 201 and the BallastRspPost
-    ...    contract: data is required; inside it ballastCreditCode is required (string).
+    ...    contract: data is required; inside it ballastCreditCode is required (string). Before sending, checks the
+    ...    payload against the BallastReqPost contract; a mismatch fails with "Request data error".
     [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    Validate Request Payload    ${payload}    ${BALLAST_REQ_POST_SCHEMA}
     ${response}=    Call POST LCI Ballast    ${payload}
     Should Be Equal As Integers    ${response.status_code}    201
     ${body}=    Set Variable    ${response.json()}

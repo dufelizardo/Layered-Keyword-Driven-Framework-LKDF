@@ -1,6 +1,7 @@
 *** Settings ***
 Resource    ../../../src/scenario/lci/get_ballasts/get_ballasts_scenario.resource
 Resource    ../../../src/resource/config/driven/data_driven.resource
+Suite Teardown    Close OpenFinance B3 Sessions
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-032
 Metadata    Test Suite Description        Reads ballasts by ballastCreditCode (GET /ballasts).

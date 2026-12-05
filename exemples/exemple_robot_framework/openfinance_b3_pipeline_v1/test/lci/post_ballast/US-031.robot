@@ -1,6 +1,7 @@
 *** Settings ***
 Resource    ../../../src/scenario/lci/post_ballast/post_ballast_scenario.resource
 Resource    ../../../src/resource/config/driven/data_driven.resource
+Suite Teardown    Close OpenFinance B3 Sessions
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-031
 Metadata    Test Suite Description        Registers a ballast (POST /ballasts).
