@@ -1,0 +1,1335 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "description": "Esta API possui as funcionalidades abaixo: Operação de Depósito Operação de Resgate Antecipado Cancelamento de Operação Registro de RDB ",
+    "version": "1.0.0-rc6",
+    "title": "RDB"
+  },
+  "schemes": [
+    "https"
+  ],
+  "basePath": "/pipeline/b3/v1/rdb",
+  "host": "Caminho_backend",
+  "tags": [
+    {
+      "name": "RDB"
+    }
+  ],
+  "paths": {
+    "/cancellations": {
+      "post": {
+        "tags": [
+          "RDB"
+        ],
+        "summary": "Esse método é responsável por permitir o cancelamento das operações realizadas. ",
+        "operationId": "CancellationPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "CancellationReqPost",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CancellationReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/CancellationRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/deposits": {
+      "post": {
+        "tags": [
+          "RDB"
+        ],
+        "summary": "Esse método é responsável por permitir a realização da operação de depósito com ou sem financeiro. ",
+        "operationId": "DepositPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "DepositReqPost",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DepositReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/DepositRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/errors"
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/instruments": {
+      "post": {
+        "tags": [
+          "RDB"
+        ],
+        "summary": "Registro de RDB - Esse método é responsável por permitir o cadastramento e emissão do instrumento RDB.",
+        "operationId": "InstrumentPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "RdbReqPost",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RdbReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/RdbRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/redemptions": {
+      "post": {
+        "tags": [
+          "RDB"
+        ],
+        "summary": "Esse método é responsável por permitir realizar a operação de resgate antecipado para o instrumento RDB.",
+        "operationId": "RedemptionPost",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "RedemptionReqPost",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RedemptionReqPost"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/RedemptionRspPost"
+            },
+            "headers": {
+              "x-v": {
+                "type": "string",
+                "description": "Api version. Ex 1.0.0"
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized."
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errors"
+            }
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "errors": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Error"
+          }
+        }
+      }
+    },
+    "CancellationReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataCancellationReq"
+        }
+      }
+    },
+    "RedemptionReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataRedemptionReq"
+        }
+      }
+    },
+    "DepositReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataDepositReq"
+        }
+      }
+    },
+    "RdbReqPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/RdbReq"
+        }
+      }
+    },
+    "DataCancellationReq": {
+      "type": "object",
+      "properties": {
+        "cancellationOperation": {
+          "$ref": "#/definitions/CancellationOperation"
+        }
+      },
+      "required": [
+        "cancellationOperation"
+      ]
+    },
+    "DataRedemptionReq": {
+      "type": "object",
+      "properties": {
+        "redemption": {
+          "$ref": "#/definitions/Redemption"
+        },
+        "investor": {
+          "$ref": "#/definitions/DataInvestor"
+        }
+      },
+      "required": [
+        "redemption"
+      ]
+    },
+    "DataDepositReq": {
+      "type": "object",
+      "properties": {
+        "deposit": {
+          "$ref": "#/definitions/DataDeposit"
+        },
+        "investor": {
+          "$ref": "#/definitions/DataInvestorDeposit"
+        }
+      },
+      "required": [
+        "deposit"
+      ]
+    },
+    "RdbReq": {
+      "type": "object",
+      "properties": {
+        "rdb": {
+          "$ref": "#/definitions/Rdb"
+        }
+      },
+      "required": [
+        "rdb"
+      ]
+    },
+    "CancellationOperation": {
+      "type": "object",
+      "properties": {
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Código IF"
+        },
+        "otcPartyAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta da Parte - Transferidor"
+        },
+        "selfNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Meu Número",
+          "example": "2147483647"
+        },
+        "otcCounterPartyAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta da Contraparte - Adquirente"
+        },
+        "originalOperationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Número Cetip Operação Original"
+        }
+      },
+      "required": [
+        "tickerSymbol",
+        "otcPartyAccountCode",
+        "selfNumber",
+        "otcCounterPartyAccountCode",
+        "originalOperationCode"
+      ]
+    },
+    "Redemption": {
+      "type": "object",
+      "properties": {
+        "operationTypeCode": {
+          "type": "string",
+          "enum": [
+            "0014"
+          ],
+          "maxLength": 4,
+          "description": "Código da Operação. Domínio 0014 - Resgate Antecipado"
+        },
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Instrumento Financeiro."
+        },
+        "otcPartyAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código da Conta Parte."
+        },
+        "selfNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Meu Número.",
+          "example": "2147483647"
+        },
+        "otcCounterpartyAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código da Conta Contra Parte."
+        },
+        "operationQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade da Operação.",
+          "example": "2147483647"
+        },
+        "operationValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,13})(\\.\\d{1,2})?$",
+          "description": "Valor da Operação. Dígitos Fração - 2 Total Dígitos - 15"
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Preço Unitário. Dígitos Fração - 8 Total Dígitos - 18"
+        },
+        "settlementModalityTypeCode": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Código Tipo da Modalidade de Liquidação. Domínio 0=Sem Modalidade de Liquidação 1=CETIP 2=Bruta"
+        },
+        "otcSettlementBankAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código da Conta do Banco Liquidante."
+        },
+        "technicalReserveCode": {
+          "type": "string",
+          "enum": [
+            "V",
+            "D"
+          ],
+          "maxLength": 1,
+          "description": "Código da Reserva Técnica. Domínio Branco V=Vincular D=Desvincular"
+        },
+        "tradeDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data da Operação.",
+          "example": "2020-07-21"
+        },
+        "originalOperationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação Original."
+        },
+        "partyRoleTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02"
+          ],
+          "maxLength": 2,
+          "description": "Código do Tipo do Papel da Parte. 01 - Detentor 02 - Agente de Pagamento"
+        }
+      },
+      "required": [
+        "tickerSymbol",
+        "otcPartyAccountCode",
+        "selfNumber",
+        "otcCounterpartyAccountCode",
+        "operationQuantity",
+        "unitPriceValue",
+        "settlementModalityTypeCode",
+        "partyRoleTypeCode"
+      ]
+    },
+    "DataDeposit": {
+      "type": "object",
+      "properties": {
+        "operationTypeCode": {
+          "type": "string",
+          "enum": [
+            "0001",
+            "0301",
+            "0302",
+            "0002"
+          ],
+          "maxLength": 4,
+          "description": "Código da Operação. 0001 - Depósito sem Financeiro"
+        },
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Instrumento Financeiro."
+        },
+        "partyRoleTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02"
+          ],
+          "maxLength": 2,
+          "description": "Código do Tipo do Papel da Parte. 01 - Registrador 02 - Detentor"
+        },
+        "otcPartyAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código da Conta Parte."
+        },
+        "selfNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Meu Número.",
+          "example": "2147483647"
+        },
+        "otcCounterpartyAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código da Conta Contraparte."
+        },
+        "operationQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade de Operação.",
+          "example": "2147483647"
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{0,10})(\\.\\d{1,8})?$",
+          "description": "Valor Preço Unitário. Dígitos da Fração - 8 Total Dígitos - 18"
+        },
+        "judicialBlockIndicator": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Indicador de Bloqueio Judicial. Domínio S=Sim N=Não"
+        },
+        "processNumber": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Número do Processo Judicial"
+        },
+        "judicialCourtName": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Descrição da Vara Judicial"
+        },
+        "settlementModalityTypeCode": {
+          "type": "string",
+          "maxLength": 1,
+          "description": "0=Sem Modalidade 1=Cetip 2=Bruta"
+        },
+        "otcSettlementBankAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Conta do Banco Liquidante"
+        }
+      },
+      "required": [
+        "operationTypeCode",
+        "tickerSymbol",
+        "partyRoleTypeCode",
+        "otcPartyAccountCode",
+        "selfNumber",
+        "otcCounterpartyAccountCode",
+        "operationQuantity"
+      ]
+    },
+    "Rdb": {
+      "type": "object",
+      "properties": {
+        "tickerActionCode": {
+          "type": "string",
+          "enum": [
+            "INCL"
+          ],
+          "maxLength": 4,
+          "description": "Ação"
+        },
+        "layoutVersionCode": {
+          "type": "string",
+          "enum": [
+            "00013"
+          ],
+          "maxLength": 5,
+          "description": "Versão do Layout"
+        },
+        "tickerSymbolTypeCode": {
+          "type": "string",
+          "enum": [
+            "RDB"
+          ],
+          "maxLength": 5,
+          "description": "Código do Tipo do Instrumento Financeiro. Domínio RDB "
+        },
+        "otcRegisterAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código da Conta do Registrador."
+        },
+        "isinCode": {
+          "type": "string",
+          "maxLength": 12,
+          "description": "Código Isin."
+        },
+        "issueDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data da Emissão.",
+          "example": "2020-07-21"
+        },
+        "maturityDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data do vencimento.",
+          "example": "2020-07-21"
+        },
+        "issueDeadlineDaysNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Prazo de Emissão",
+          "example": "2147483647"
+        },
+        "issueQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Quantidade emitida",
+          "example": "2147483647"
+        },
+        "issueValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Unitário de Emissão. Dígitos Fração - 8 Total Dígitos - 10"
+        },
+        "issueFinancialValue": {
+          "type": "number",
+          "format": "double",
+          "description": "Valor Financeiro de Emissão. Dígitos Fração - 2 Total Dígitos - 18"
+        },
+        "unitValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor de (unitário). Dígitos Fração - 8 Total Dígitos - 10"
+        },
+        "referenceDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data em",
+          "example": "2020-07-21"
+        },
+        "redemptionFinancialValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,16})(\\.\\d{1,2})?$",
+          "description": "Valor Financeiro de Resgate"
+        },
+        "additionalText": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Descrição Adicional."
+        },
+        "earlyRedemptionConditionName": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N",
+            "M"
+          ],
+          "maxLength": 1,
+          "description": "Condição de Resgate Antecipado. Domain S=Tem condição específica de liquidez N=Não tem condição de liquidez M=Liquidez diária a mercado"
+        },
+        "regimeTypeCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Tipo de Regime. Domínio Vazio, 1 = DEP ou 2 = REG"
+        },
+        "paymentMethod": {
+          "$ref": "#/definitions/PaymentMethod"
+        },
+        "interestPaymentFlow": {
+          "$ref": "#/definitions/InterestPaymentFlow"
+        },
+        "amortizationPaymentFlow": {
+          "$ref": "#/definitions/AmortizationPaymentFlow"
+        },
+        "deposit": {
+          "$ref": "#/definitions/Deposit"
+        },
+        "amortizationEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OtherEvents"
+          }
+        },
+        "postFixedNoConstantEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OtherEvents"
+          }
+        },
+        "preFixedNoConstantEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PreFixedEvents"
+          }
+        },
+        "preFixedConstantEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PreFixedEvents"
+          }
+        },
+        "earlyRedemptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/EarlyRedemption"
+          }
+        }
+      },
+      "required": [
+        "tickerActionCode",
+        "layoutVersionCode",
+        "tickerSymbolTypeCode",
+        "otcRegisterAccountCode",
+        "issueDate",
+        "maturityDate",
+        "issueDeadlineDaysNumber",
+        "issueFinancialValue",
+        "earlyRedemptionConditionName"
+      ]
+    },
+    "CancellationRspPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataCancellationRsp"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "DataInvestor": {
+      "type": "object",
+      "properties": {
+        "documentNumber": {
+          "type": "string",
+          "maxLength": 18,
+          "description": "CPF CNPJ do Investidor."
+        },
+        "personTypeAcronym": {
+          "type": "string",
+          "enum": [
+            "PF",
+            "PJ"
+          ],
+          "maxLength": 2,
+          "description": "Tipo de Pessoa. Domínio PF - Pessoa Física PJ - Pessoa Jurídica"
+        }
+      }
+    },
+    "DataInvestorDeposit": {
+      "type": "object",
+      "properties": {
+        "documentNumber": {
+          "type": "string",
+          "maxLength": 18,
+          "description": "CPF CNPJ do Investidor."
+        },
+        "personTypeAcronym": {
+          "type": "string",
+          "enum": [
+            "PF",
+            "PJ"
+          ],
+          "maxLength": 2,
+          "description": "Tipo de Pessoa. Domínio PF - Pessoa Física PJ - Pessoa Jurídica"
+        }
+      }
+    },
+    "PaymentMethod": {
+      "type": "object",
+      "properties": {
+        "paymentMethodCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "12"
+          ],
+          "maxLength": 2,
+          "description": "Código do Método de Pagamento. Domínio 01=Pagamento de Juros e Principal no Vencimento 02=Pagamento Periódico de Juros e Principal no Vencimento 03=Pagamento de Juros e Amortização Periódicos 04=Pagamento de Amortização Periódica e Juros no Vencimento 05=Pagamento de Principal no Vencimento Sem Taxa de Juros 06=Pagamento de Amortização Sem Taxa de Juros 12=Registro Simplificado Prefixado Final"
+        },
+        "indexCode": {
+          "type": "string",
+          "enum": [
+            "0000",
+            "0001",
+            "0003",
+            "0009",
+            "0010",
+            "0016",
+            "0018",
+            "0113",
+            "0023",
+            "0020",
+            "0099"
+          ],
+          "maxLength": 4,
+          "description": "Rentabilidade  Indexador  Taxa. Domínio 0000=VCP, 0001=SELIC, 0003=DI, 0009=IGPM, 0010=IGP-DI, 0016=INPC, 0018=IPCA, 0113=IGP-OG, 0023=TJLP, 0020=TR e 0099=PREFIXADO"
+        },
+        "adjustmentFrequencyTypeCode": {
+          "type": "string",
+          "enum": [
+            "V",
+            "E",
+            "M"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Frequência de Juros. Domínio V=ANUAL – Com Base na Data de Vencimento  E=ANUAL-Com Base na Data de Emissão M=MENSAL"
+        },
+        "adjustmentProRataTypeCode": {
+          "type": "string",
+          "enum": [
+            "U",
+            "C"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo do Pro-rata da Correção. Domínio U=ÚTIL C=CORRIDO"
+        },
+        "adjustmentTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Correção. Domínio 1 -Linear 2 - Exponential"
+        },
+        "rateFloatingPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,5})(\\.\\d{1,2})?$",
+          "description": "Percentual da Taxa Flutuante. Dígitos Fração - 2 Total Dígitos - 7"
+        },
+        "interestRateSpreadPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,4})(\\.\\d{1,4})?$",
+          "description": "Taxa de Juros   Spread. Dígitos Fração - 4 Total Dígitos - 8"
+        },
+        "interestRateCriteriaTypeCode": {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06"
+          ],
+          "maxLength": 2,
+          "description": "Código do Tipo de Critério do Cálculo de Juros. Domínio 01=252 - número dias úteis entre a data de início  ou último pagamento e o próximo 02=252 - número meses entre a data de início ou  último pagamento e o próximo x 21 03=360 - número dias corridos entre a data de  início ou último pagamento e o próximo 04=360 - número meses entre a data de início ou  último pagamento e o próximo x 30 05=365 - número dias corridos entre a data de  início ou último pagamento e o próximo 06=365 - número meses entre a data de início ou  último pagamento e o próximo x 30"
+        },
+        "vcpIndicatorTypeCode": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Qualificação VCP",
+          "example": "2147483647"
+        },
+        "indexShortName": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Descrição VCP"
+        },
+        "interestPaymentIndicator": {
+          "type": "string",
+          "enum": [
+            "S",
+            "N"
+          ],
+          "maxLength": 1,
+          "description": "Indicador de Incorporação de Juros. Domínio S=Sim N=Não"
+        },
+        "interestPaymentDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data da Incorporação dos Juros",
+          "example": "2020-07-21"
+        },
+        "adjustmentDayCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "28",
+            "29",
+            "30",
+            "UD"
+          ],
+          "maxLength": 2,
+          "description": "Código do Dia da Atualização Domínio Branco 28=Dia 28 do Mês 29=Dia 29 do Mês 30=Dia 30 do Mês UD=Último Dia do Mês"
+        },
+        "interestPaymentValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor após incorporação. Dígitos Fração - 8 Total Dígitos - 10"
+        }
+      },
+      "required": [
+        "paymentMethodCode"
+      ]
+    },
+    "DataCancellationRsp": {
+      "type": "object",
+      "properties": {
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação"
+        }
+      }
+    },
+    "RedemptionRspPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataRedemptionRsp"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "DepositRspPost": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/definitions/DataDepositRsp"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "InterestPaymentFlow": {
+      "type": "object",
+      "properties": {
+        "interestPaymentFrequencyCode": {
+          "type": "string",
+          "enum": [
+            "C",
+            "V"
+          ],
+          "maxLength": 1,
+          "description": "Periodicidade de Juros. Domínio C=Constante V=Variável"
+        },
+        "interestMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Juros a cada",
+          "example": "2147483647"
+        },
+        "timeUnitTypeCode": {
+          "type": "string",
+          "enum": [
+            "D",
+            "M"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Unidade de Tempo. Domínio D=Diário M=Mensal"
+        },
+        "deadlineTypeCode": {
+          "type": "string",
+          "enum": [
+            "C",
+            "V"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo de Prazo. Domínio C=CONSTANTE V=VARIÁVEL"
+        },
+        "paymentStartDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Início do Pagamento.",
+          "example": "2020-07-21"
+        },
+        "interestEventDayCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "28",
+            "29",
+            "30",
+            "UD"
+          ],
+          "maxLength": 2,
+          "description": "Código do Dia do Evento de Juros. Domínio branco 28=Dia 28 do Mês 29=Dia 29 do Mês 30=Dia 30 do Mês UD=Último Dia do Mês"
+        }
+      }
+    },
+    "DataRedemptionRsp": {
+      "type": "object",
+      "properties": {
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação. "
+        }
+      }
+    },
+    "DataDepositRsp": {
+      "type": "object",
+      "properties": {
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação. "
+        }
+      }
+    },
+    "AmortizationPaymentFlow": {
+      "type": "object",
+      "properties": {
+        "amortizationTypeCode": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Amortização. 1=Percentual fixo, períodos uniformes, sobre valor unitário de emissão; 2=Percentual variável, períodos uniformes, sobre valor unitário de emissão; 3=Percentual variável, períodos uniformes, sobre valor remanescente; 4=Percentual variável, períodos variáveis(datas imputadas), sobre valor unitário de emissão; 5=Percentual variável, períodos variáveis(datas imputadas), sobre valor remanescente"
+        },
+        "amortizationMonthsQuantity": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Amortização a cada",
+          "example": "2147483647"
+        },
+        "timeUnitTypeCode": {
+          "type": "string",
+          "enum": [
+            "D",
+            "M"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Unidade de Tempo. Domínio D=Diário M=Mensal"
+        },
+        "deadlineTypeCode": {
+          "type": "string",
+          "enum": [
+            "U",
+            "C"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo do Prazo. Domínio U=Útil C=Corrido"
+        },
+        "amortizationStartDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Início da Amortização.",
+          "example": "2020-07-21"
+        },
+        "amortizationEventDayCode": {
+          "type": "string",
+          "enum": [
+            "",
+            "28",
+            "29",
+            "30",
+            "UD"
+          ],
+          "maxLength": 2,
+          "description": "Código do Tipo do Evento de Amortização. Domínio branco 28=Dia 28 do Mês 29=Dia 29 do Mês 30=Dia 30 do Mês UD=Último Dia do Mês"
+        }
+      }
+    },
+    "Deposit": {
+      "type": "object",
+      "properties": {
+        "otcFavoredAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código da Conta do Favorecido."
+        },
+        "documentNumber": {
+          "type": "string",
+          "maxLength": 18,
+          "description": "CPF CNPJ (Cliente)"
+        },
+        "personTypeAcronym": {
+          "type": "string",
+          "enum": [
+            "PF",
+            "PJ"
+          ],
+          "maxLength": 2,
+          "description": "Tipo de Pessoa. Domínio PF=Pessoa Física PJ=Pessoa Jurídica PF PJ"
+        },
+        "selfNumber": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "description": "Meu número.",
+          "example": "2147483647"
+        },
+        "depositUnitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor do Preço Unitário do Depósito. Dígitos Fração - 8 Total Dígitos - 10"
+        },
+        "settlementModalityTypeCode": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "2"
+          ],
+          "maxLength": 1,
+          "description": "Código do Tipo da Modalidade de Liquidação. Domínio 0=Sem Modalidade de Liquidação 1=CETIP 2=Bruta"
+        },
+        "otcSettlementBankAccountCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Código da Conta do Banco Liquidante."
+        }
+      }
+    },
+    "OtherEvents": {
+      "type": "object",
+      "properties": {
+        "eventTypeCode": {
+          "type": "string",
+          "enum": [
+            "001",
+            "008",
+            "011",
+            "099"
+          ],
+          "maxLength": 3,
+          "description": "Código do Tipo do Evento. Domínio 001=Pagamento de Juros 008=Incorporação de Juros  011=Amortização  099=Vencimento (Resgate)"
+        },
+        "initialDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Original do Evento.",
+          "example": "2020-07-21"
+        },
+        "amortizationPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,3})(\\.\\d{1,4})?$",
+          "description": "Taxa de Amortização. Dígitos Fração - 4 Total Dígitos - 7"
+        }
+      }
+    },
+    "PreFixedEvents": {
+      "type": "object",
+      "properties": {
+        "eventTypeCode": {
+          "type": "string",
+          "enum": [
+            "001",
+            "008",
+            "011",
+            "099"
+          ],
+          "maxLength": 3,
+          "description": "Código do Tipo de Evento. Domínio 001=Pagamento de Juros 008=Incorporação de Juros  011=Amortização  099=Vencimento (Resgate)"
+        },
+        "initialDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Data Original do Evento",
+          "example": "2020-07-21"
+        },
+        "unitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Preço Unitário. Dígitos da Fração - 8 Total Dígitos - 18"
+        },
+        "interestUnitPriceValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "P.U. de Juros s Amortização. Dígitos Fração - 8 Total Dígitos - 18 "
+        },
+        "residualValue": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,10})(\\.\\d{1,8})?$",
+          "description": "Valor Residual. Dígitos Fração - 8 Total Dígitos - 18"
+        }
+      }
+    },
+    "EarlyRedemption": {
+      "type": "object",
+      "properties": {
+        "earlyRedemptionDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data do Resgate Antecipado.",
+          "example": "2020-07-21T08:30:20Z"
+        },
+        "rateFloatingPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,5})(\\.\\d{1,2})?$",
+          "description": "Percentual da Taxa Flutuante. Dígitos Fração - 2 Total Dígitos - 7"
+        },
+        "interestRateSpreadPercentage": {
+          "type": "number",
+          "format": "double",
+          "pattern": "^-?(\\d{1,4})(\\.\\d{1,4})?$",
+          "description": "Taxa de Juros   Spread. Dígitos Fran - 4 Total Dígitos - 8"
+        }
+      }
+    },
+    "RdbRspPost": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "example": 201
+        },
+        "error": {
+          "type": "string",
+          "example": " "
+        },
+        "data": {
+          "$ref": "#/definitions/RdbRsp"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "RdbRsp": {
+      "type": "object",
+      "properties": {
+        "tickerSymbol": {
+          "type": "string",
+          "maxLength": 14,
+          "description": "Instrumento Financeiro."
+        },
+        "operationCode": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Código da Operação."
+        }
+      },
+      "required": [
+        "tickerSymbol"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Código do erro."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Mensagem do erro."
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Informações complementares sobre o erro."
+        }
+      },
+      "required": [
+        "code",
+        "title",
+        "detail"
+      ]
+    }
+  }
+}
