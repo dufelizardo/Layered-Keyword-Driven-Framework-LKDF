@@ -1,6 +1,7 @@
 *** Settings ***
 Resource    ../../../src/scenario/lci/get_instrument/get_instrument_scenario.resource
 Resource    ../../../src/resource/config/driven/data_driven.resource
+Suite Teardown    Close OpenFinance B3 Sessions
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-028
 Metadata    Test Suite Description        Reads an LCI by tickerSymbol (GET /instruments/{tickerSymbol}).

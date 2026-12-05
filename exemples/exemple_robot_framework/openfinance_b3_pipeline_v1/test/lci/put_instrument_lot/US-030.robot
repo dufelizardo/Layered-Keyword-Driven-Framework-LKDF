@@ -1,6 +1,7 @@
 *** Settings ***
 Resource    ../../../src/scenario/lci/put_instrument_lot/put_instrument_lot_scenario.resource
 Resource    ../../../src/resource/config/driven/data_driven.resource
+Suite Teardown    Close OpenFinance B3 Sessions
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 Metadata    Test Suite - US-030
 Metadata    Test Suite Description        Links a lot to an LCI (PUT /instruments/{tickerSymbol}/{lotNumber}).

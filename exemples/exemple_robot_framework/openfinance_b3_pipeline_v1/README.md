@@ -32,6 +32,9 @@ What each offline check can and cannot show:
 
 ### Offline verification record (2026-12-05)
 
+These three checks were first run on the code of commit `0411abd` (PR #42), and run again, all met, on the
+post-merge revision (see "Post-merge revision", which lists what that second run added).
+
 All three checks ran in-process with every network connection blocked; no request left the machine.
 
 - **Dry-run:** 8 of 8 suites passed; 0 network attempts.
@@ -58,6 +61,34 @@ All three checks ran in-process with every network connection blocked; no reques
 
 This shows the layers above the POM. It does not verify the real POM (replaced in the stub probe) or any behavior
 of the real API.
+
+### Post-merge revision
+
+A static review after PR #42 led to three corrections, limited to this example:
+
+- **Schema validator** (`src/flow/common/schema_validation_flow.resource`):
+  - a field present with `null` now fails, required or not, because Swagger 2.0 has no `nullable`;
+  - a JSON boolean now fails where the contract declares an integer or a number;
+  - a required field must be present and not null;
+  - string `maxLength` and nested objects are validated when a schema declares them.
+- **Request payloads:** `POST /instruments`, `POST /ballasts` and `PUT /ballasts/{ballastCreditCode}` check the
+  payload TEST provided against `LciReqPost`, `BallastReqPost` and `BallastReqPut` before anything is sent, and
+  fail with "Request data error" otherwise (ADR-004). The request schemas are generated from the spec's
+  definitions and encode only what the contract declares: required, type, enum and maxLength.
+- **Session lifecycle:** the session is created once per suite and reused (`Session Exists`), and each TEST suite
+  closes it in its `Suite Teardown`, a documented technical fixture (ADR-001).
+
+The revision was verified offline on 2026-12-05, with the network blocked:
+- the dry-run, the probe to the HTTP boundary and the earlier stub criteria were all met again;
+- the eight creation payloads pass the request validation;
+- a required field that is `null`, and `true` in an integer field, are rejected;
+- a payload outside the request contract fails with "Request data error" and is never sent;
+- with the real POM and only the `* On Session` keywords simulated, each suite creates its session once, reuses it
+  before every request and closes it in the `Suite Teardown`.
+
+**Exception to "no assertion in POM".** The two checks in the POM `common/` session keyword (`Variable Should
+Exist` and `Should Not Be Empty` on `HOST_URL`) are a technical configuration precondition. They check how the run
+was configured, never the behavior of the API. Every functional assertion stays in FLOW (ADR-003).
 
 ## Coverage
 
@@ -96,17 +127,17 @@ other 42 operations of the six specifications are also outside this slice.
 ```
 src/
 ├── pom/                        # raw HTTP calls only, no assertions
-│   ├── common/                     session (HOST_URL required, no default; no authentication assumed)
+│   ├── common/                     session (HOST_URL required, no default; reused per suite; no authentication assumed)
 │   └── lci/<operation>/            one *_pom.resource per operation
 ├── flow/                       # one FLOW per operation: status, schema and functional assertions
-│   ├── common/                     schema_validation_flow.resource (copied from petstore_api_v_2)
+│   ├── common/                     schema and request-payload validation (derived from petstore_api_v_2)
 │   └── lci/<operation>/
 ├── scenario/                   # journeys: preconditions and data forwarding (ADR-009)
 │   └── lci/<operation>/
 └── resource/
     ├── config/{driven,schema}/     aggregators the tests import
     ├── data_driven/lci/            synthetic datasets with their documented contracts (ADR-004)
-    └── schema/lci/                 response schemas taken from the spec definitions
+    └── schema/lci/                 response and request schemas taken from the spec definitions
 test/
 └── lci/<operation>/US-0NN.robot
 ```

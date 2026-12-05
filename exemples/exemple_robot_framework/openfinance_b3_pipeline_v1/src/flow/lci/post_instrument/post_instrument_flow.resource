@@ -14,9 +14,11 @@ Resource    ../../../resource/config/schema/schema.resource
 POST Instrument - Status Code 201
     [Documentation]    Registers the LCI TEST provided (POST /instruments). Asserts the documented 201 and the LciRspPost
     ...    contract: data is required; inside it tickerSymbol is required (string) and operationCode is optional
-    ...    (type checked only when present); the body's status is optional (integer when present).
+    ...    (type checked only when present); the body's status is optional (integer when present). Before sending,
+    ...    checks the payload against the LciReqPost contract; a mismatch fails with "Request data error".
     [Arguments]    ${payload}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+    Validate Request Payload    ${payload}    ${LCI_REQ_POST_SCHEMA}
     ${response}=    Call POST LCI Instrument    ${payload}
     Should Be Equal As Integers    ${response.status_code}    201
     ${body}=    Set Variable    ${response.json()}
