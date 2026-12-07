@@ -8,7 +8,8 @@
       here and are checked when present;
     - enums: allowed values of a field, when the contract declares them;
     - max_lengths (optional): maximum length of a string field, when the contract declares maxLength;
-    - objects (optional): nested object fields validated with their own schema, when present.
+    - objects (optional): nested object fields validated with their own schema, when present;
+    - items (optional): array fields whose every element is validated with its own schema, when present.
     The contract is Swagger 2.0, which has no "nullable": a field present with null fails, required or not. A JSON
     boolean is not accepted where the contract declares an integer or a number (in Python, bool is a subclass of
     int). Only rules the contract declares are encoded in the schemas: required, type, enum and maxLength.
@@ -17,7 +18,8 @@
 *** Keywords ***
 Validate Object Schema
     [Documentation]    Validates that ${data} is a JSON object satisfying ${schema} (see the rules in *** Comments ***), then
-    ...    validates each nested object listed in schema['objects'] that is present.
+    ...    validates each nested object listed in schema['objects'] that is present, and each element of each array
+    ...    listed in schema['items'] that is present.
     [Arguments]    ${data}    ${schema}
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     Should Be True    isinstance($data, dict)    msg=Not a JSON object: ${data}
@@ -39,6 +41,16 @@ Validate Object Schema
     FOR    ${field}    ${sub_schema}    IN    &{objects}
         IF    $field in $data
             Validate Object Schema    ${data}[${field}]    ${sub_schema}
+        END
+    END
+
+    ${items}=    Evaluate    $schema.get('items', {})
+    FOR    ${field}    ${item_schema}    IN    &{items}
+        IF    $field in $data and isinstance($data[$field], list)
+            ${elements}=    Set Variable    ${data}[${field}]
+            FOR    ${element}    IN    @{elements}
+                Validate Object Schema    ${element}    ${item_schema}
+            END
         END
     END
     # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
