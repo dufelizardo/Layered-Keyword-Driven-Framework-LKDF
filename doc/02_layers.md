@@ -4,10 +4,10 @@
 
 The four files are presented in functional execution order (`TEST → SCENARIO → FLOW → POM`). This is distinct from the bottom-up implementation order (`POM → FLOW → SCENARIO → TEST`) and from source-code import/dependency rules. The actual imports must be checked in the implementation; the runtime sequence alone does not define them:
 
-- POM: `exemples/exemple_robot_framework/petstore_api_v_2/src/pom/pet/get_pet_by_id/get_pet_by_id_pom.resource`
-- FLOW: `exemples/exemple_robot_framework/petstore_api_v_2/src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`
-- SCENARIO: `exemples/exemple_robot_framework/petstore_api_v_2/src/scenario/pet/get_pet_by_id/get_pet_by_id_scenario.resource`
-- TEST: `exemples/exemple_robot_framework/petstore_api_v_2/test/pet/get_pet_by_id/US-008.robot`
+- POM: `examples/example_robot_framework/petstore_api_v_2/src/pom/pet/get_pet_by_id/get_pet_by_id_pom.resource`
+- FLOW: `examples/example_robot_framework/petstore_api_v_2/src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource`
+- SCENARIO: `examples/example_robot_framework/petstore_api_v_2/src/scenario/pet/get_pet_by_id/get_pet_by_id_scenario.resource`
+- TEST: `examples/example_robot_framework/petstore_api_v_2/test/pet/get_pet_by_id/US-008.robot`
 
 ## POM
 

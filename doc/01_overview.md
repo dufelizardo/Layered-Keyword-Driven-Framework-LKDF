@@ -11,7 +11,7 @@ At the top level:
 - **`README.md`** / **`WHITEPAPER.md`** — the architecture itself and its deeper rationale (theoretical foundations, conceptual cost model, and expected benefits presented as hypotheses). `README-pt.md` and `WHITEPAPER-pt.md` are their Portuguese translations.
 - **`AGENTS.md`** + **`agent/`** — the operational contract for AI coding agents working in any LKDF project. `agent/ARCHITECTURE.md` and `agent/IMPLEMENTATION.md` are written to be portable: copy them into a different repository and they still stand on their own.
 - **`doc/01_overview.md`** through **`doc/08_references.md`** — this repository's own documentation, including the file you're reading now.
-- **`exemples/`** — the actual built examples, one subdirectory per tool (`exemple_robot_framework/`, `exemple_playwright/`), each holding one or more self-contained, independently runnable example implementations.
+- **`examples/`** — the actual built examples, one subdirectory per tool (`example_robot_framework/`, `example_playwright/`), each holding one or more self-contained, independently runnable example implementations.
 
 ## Authority chain
 
@@ -26,12 +26,12 @@ If two sources appear inconsistent, identify the specific principle or decision 
 
 ## Demonstrated along two axes
 
-LKDF did not start as working code — it started as an architectural methodology, described first in `README.md` and `WHITEPAPER.md`. This repository exists to demonstrate the methodology in practice, and it does so along two different axes. The examples are demonstrations, not proof that the architecture is effective in general: some of them still diverge from accepted ADRs, and those divergences are documented (for example, the operations whose FLOW still builds or defaults request data, listed in `exemples/exemple_robot_framework/petstore_api_v_2/README.md`, "Structure").
+LKDF did not start as working code — it started as an architectural methodology, described first in `README.md` and `WHITEPAPER.md`. This repository exists to demonstrate the methodology in practice, and it does so along two different axes. The examples are demonstrations, not proof that the architecture is effective in general: some of them still diverge from accepted ADRs, and those divergences are documented (for example, the operations whose FLOW still builds or defaults request data, listed in `examples/example_robot_framework/petstore_api_v_2/README.md`, "Structure").
 
 - **Across increasingly complex API surfaces.** The first example, `petstore_api_v_2`, implements all 20 documented operations of the classic Swagger Petstore v2 demo API. A second example, `petstore_api_v_3_1`, repeats the exercise against the real OpenAPI 3.1 Petstore reference server, including server behaviors documented as observations for the referenced test period; these may change as the public service evolves.
 - **Across a tool change.** The `viacep` example exists twice — once in Robot Framework, once in Playwright/TypeScript — implementing the identical two operations under the identical suite IDs (`US-025`/`US-026`). The four responsibilities remain recognizable across the tools, but their implementations and interfaces can differ. The example demonstrates portability of the responsibilities, not a guarantee that only POM must change or that upper-layer code is always identical.
 
-See `doc/06_exemples.md` for the full example catalog, including what each one covers and how to run it.
+See `doc/06_examples.md` for the full example catalog, including what each one covers and how to run it.
 
 ## Where to go next
 
@@ -40,4 +40,4 @@ See `doc/06_exemples.md` for the full example catalog, including what each one c
 | Architecture rules (the four layers, the prohibitions) | [`README.md`](../README.md) |
 | Deep rationale (academic grounding, cost model) | [`WHITEPAPER.md`](../WHITEPAPER.md) |
 | How an AI agent should operate in this repo | [`AGENTS.md`](../AGENTS.md) |
-| The example catalog | [`doc/06_exemples.md`](06_exemples.md) |
+| The example catalog | [`doc/06_examples.md`](06_examples.md) |

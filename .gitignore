@@ -2,7 +2,7 @@
 log.html
 output.xml
 report.html
-exemples/exemple_robot_framework/openfinance_b3_pipeline_v1/results/
+examples/example_robot_framework/openfinance_b3_pipeline_v1/results/
 
 # Node / Playwright (regenerated on every run/install, never source)
 node_modules/

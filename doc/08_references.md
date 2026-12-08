@@ -21,7 +21,7 @@ An index of internal and external references. The foundational principles are de
 - [`doc/03_constraints.md`](03_constraints.md) — the Four Absolute Structural Prohibitions as applied and reviewed in this repo's examples, plus two additional constraints discovered in practice (keyword-name collisions, scoping negative cases).
 - [`doc/04_runtime_model.md`](04_runtime_model.md) — how a request/response moves through the four layers at runtime.
 - [`doc/05_patterns.md`](05_patterns.md) — consolidated implementation patterns used across examples.
-- [`doc/06_exemples.md`](06_exemples.md) — the catalog of the public examples: what each one covers, its suite IDs, and how to run it.
+- [`doc/06_examples.md`](06_examples.md) — the catalog of the public examples: what each one covers, its suite IDs, and how to run it.
 - [`doc/07_governance.md`](07_governance.md) — contribution and AI-agent behavioral rules for this repo.
 
 ## External — target APIs used by the public examples

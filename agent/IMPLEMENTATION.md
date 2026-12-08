@@ -1,6 +1,6 @@
 # LKDF Implementation — Step by Step for AI Agents
 
-> **Portability note:** like `ARCHITECTURE.md`, this file is meant to work when copied into any project. It assumes you've already read `ARCHITECTURE.md`. Steps reference "the project's own conventions" rather than a specific repository's paths — if you're working inside a repository that also ships `doc/06_exemples.md` or similar, use that to find your nearest concrete example.
+> **Portability note:** like `ARCHITECTURE.md`, this file is meant to work when copied into any project. It assumes you've already read `ARCHITECTURE.md`. Steps reference "the project's own conventions" rather than a specific repository's paths — if you're working inside a repository that also ships `doc/06_examples.md` or similar, use that to find your nearest concrete example.
 
 Do not start writing POM/FLOW/SCENARIO/TEST files before completing steps 0–3. The single biggest source of architectural drift in AI-assisted LKDF work is skipping straight to implementation before the shape of the change is decided.
 

@@ -409,7 +409,7 @@ Em suítes não estruturadas, o crescimento costuma acontecer pela cópia de scr
 
 ## 10. Exemplo Conceitual de Implementação (Login System)
 
-> **Pseudocódigo ilustrativo.** Os trechos abaixo são pseudocódigo no estilo Python que mostram o formato das quatro camadas. Eles não são executáveis como estão: o driver é um marcador abstrato fornecido por uma fixture que não é mostrada, e este repositório não contém implementação em Python. Para exemplos executáveis (Robot Framework e Playwright/TypeScript), veja [`doc/06_exemples.md`](doc/06_exemples.md).
+> **Pseudocódigo ilustrativo.** Os trechos abaixo são pseudocódigo no estilo Python que mostram o formato das quatro camadas. Eles não são executáveis como estão: o driver é um marcador abstrato fornecido por uma fixture que não é mostrada, e este repositório não contém implementação em Python. Para exemplos executáveis (Robot Framework e Playwright/TypeScript), veja [`doc/06_examples.md`](doc/06_examples.md).
 
 Esta seção usa o mesmo exemplo de autenticação do [README](README-pt.md) (§3.0), ampliado com uma segunda jornada para um usuário bloqueado. Ele mostra como os dados e as responsabilidades percorrem as quatro camadas. Os identificadores do código são mantidos em inglês nas duas versões deste documento.
 

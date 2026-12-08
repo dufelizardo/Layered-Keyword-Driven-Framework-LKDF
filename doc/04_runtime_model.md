@@ -12,7 +12,7 @@ Below is that same lifecycle, traced through one real, complete request/response
 
 ## 1. Test Declaration & Data Selection (TEST phase)
 
-In `exemples/exemple_robot_framework/petstore_api_v_2/test/pet/get_pet_by_id/US-008.robot`, `CT-001` calls the SCENARIO keyword with the selected dataset and the expected status, and nothing else:
+In `examples/example_robot_framework/petstore_api_v_2/test/pet/get_pet_by_id/US-008.robot`, `CT-001` calls the SCENARIO keyword with the selected dataset and the expected status, and nothing else:
 
 ```robotframework
 PET - GET BY ID - GET - EXISTING PET    ${get_pet_by_id_seed_pet}    200
@@ -24,7 +24,7 @@ In this example, TEST provides every value the case uses: the payload of the pet
 
 ## 2. Journey Composition (SCENARIO phase)
 
-`exemples/exemple_robot_framework/petstore_api_v_2/src/scenario/pet/get_pet_by_id/get_pet_by_id_scenario.resource` receives that call as `${meuSeedPet}` and `${meuHTTP}`, and composes two operations:
+`examples/example_robot_framework/petstore_api_v_2/src/scenario/pet/get_pet_by_id/get_pet_by_id_scenario.resource` receives that call as `${meuSeedPet}` and `${meuHTTP}`, and composes two operations:
 
 ```robotframework
 PET - GET BY ID - GET - EXISTING PET
@@ -37,7 +37,7 @@ SCENARIO creates the pet TEST provided, through `POST Add Pet - Create For Preco
 
 ## 3. Functional Orchestration & Validation (FLOW phase)
 
-`exemples/exemple_robot_framework/petstore_api_v_2/src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource` is where the dataset stops being inert. The dispatcher keyword, `Pet - Get By Id - GET - By HTTP Status Code`, routes on `${meuHTTP}`:
+`examples/example_robot_framework/petstore_api_v_2/src/flow/pet/get_pet_by_id/get_pet_by_id_flow.resource` is where the dataset stops being inert. The dispatcher keyword, `Pet - Get By Id - GET - By HTTP Status Code`, routes on `${meuHTTP}`:
 
 ```robotframework
 IF    '${meuHTTP}' == '200'
@@ -64,7 +64,7 @@ This FLOW does not create the pet: it receives the id from SCENARIO (§2) and do
 
 ## 4. Technical Interaction (POM phase)
 
-The FLOW keyword's `Call GET Get Pet By Id` forwards into `exemples/exemple_robot_framework/petstore_api_v_2/src/pom/pet/get_pet_by_id/get_pet_by_id_pom.resource`, whose `GET Get Pet By Id` keyword issues the actual command:
+The FLOW keyword's `Call GET Get Pet By Id` forwards into `examples/example_robot_framework/petstore_api_v_2/src/pom/pet/get_pet_by_id/get_pet_by_id_pom.resource`, whose `GET Get Pet By Id` keyword issues the actual command:
 
 ```robotframework
 ${response}=    GET On Session
