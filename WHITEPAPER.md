@@ -409,7 +409,7 @@ In unstructured suites, growth often happens by copying existing scripts, which 
 
 ## 10. Conceptual Implementation Reference (Login System)
 
-> **Illustrative pseudocode.** The snippets below are Python-like pseudocode that show the shape of the four layers. They are not executable as written: the driver is an abstract placeholder provided by a fixture that is not shown, and this repository contains no Python implementation. For runnable examples (Robot Framework and Playwright/TypeScript), see [`doc/06_exemples.md`](doc/06_exemples.md).
+> **Illustrative pseudocode.** The snippets below are Python-like pseudocode that show the shape of the four layers. They are not executable as written: the driver is an abstract placeholder provided by a fixture that is not shown, and this repository contains no Python implementation. For runnable examples (Robot Framework and Playwright/TypeScript), see [`doc/06_examples.md`](doc/06_examples.md).
 
 This section uses the same authentication example as the [README](README.md) (§3.0), extended with a second journey for a locked user. It shows how data and responsibilities move across the four layers. Code identifiers are kept in English in both language versions of this document.
 

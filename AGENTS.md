@@ -8,7 +8,7 @@ This file is the entry point for any AI agent (Claude, Codex, Copilot, or any ot
 2. **[`README.md`](README.md) §1.0–4.0** — the foundational principles: the four layers (functional execution order `TEST → SCENARIO → FLOW → POM`, implementation order `POM → FLOW → SCENARIO → TEST`), the Responsibility Assignment Matrix (§2.0), the Four Absolute Structural Prohibitions (§4.1).
 3. **The accepted ADRs in [`doc/adr/`](doc/adr/)** (index: [`doc/README.md`](doc/README.md)) — the specific architectural decisions that clarify layer boundaries, dependencies, assertion ownership, test data, POM scope and LOCATORS, verification of the rules, claims, and the composition of distinct operations. An accepted ADR must be respected when interpreting or changing the architecture. Accepted means approved, not necessarily implemented.
 4. **[`agent/ARCHITECTURE.md`](agent/ARCHITECTURE.md)** — the principles and decisions translated into concrete, tool-level conventions (file naming, keyword naming, request/response patterns). This file is portable — it was written to be copied into any project and still make sense on its own.
-5. **The closest existing example that matches your target tool and resource shape** — see [`doc/06_exemples.md`](doc/06_exemples.md) for the catalog. Read one full operation (POM + FLOW + SCENARIO + TEST) before writing your own; imitate its structure, not just its idea. Examples demonstrate an implementation; they do not establish new rules.
+5. **The closest existing example that matches your target tool and resource shape** — see [`doc/06_examples.md`](doc/06_examples.md) for the catalog. Read one full operation (POM + FLOW + SCENARIO + TEST) before writing your own; imitate its structure, not just its idea. Examples demonstrate an implementation; they do not establish new rules.
 6. **[`agent/IMPLEMENTATION.md`](agent/IMPLEMENTATION.md)** — the step-by-step procedure, including the mandatory planning checkpoint below.
 7. **[`agent/templates/`](agent/templates/)** — the actual starting files to copy for each layer, in both API and UI form, before writing anything from scratch.
 
@@ -50,7 +50,7 @@ You MUST NOT:
 - **Verify, don't guess.** When a live server is reachable, confirm status codes/response shapes with a real request (e.g. `curl`) before writing an assertion for it — do not trust API documentation alone. When it is genuinely unreachable (an internal/corporate host, for instance), state the limitation explicitly where it is relevant — typically a code comment near the affected keyword, the example's `README.md`, or both — and distinguish observed behavior from spec-derived expectations. Never present a spec-derived assumption as a verified fact.
 - For tool/editor configuration questions (how a VS Code extension routes output, how a test runner resolves a flag, etc.), read the installed tool's own source or docs rather than recalling from training data.
 - Some example directories in this repository are marked confidential by the user and must never be staged or committed, regardless of any other instruction in this file. If a directory's own `README.md` or a direct user instruction says "do not commit," that overrides everything else, including any default git behavior.
-- Every example directory under `exemples/` is self-contained: no cross-example imports. Each has its own `src/pom/common/`, `src/flow/common/`, and `run_tests.sh`/`run_tests.ps1` writing to its own `results/`.
+- Every example directory under `examples/` is self-contained: no cross-example imports. Each has its own `src/pom/common/`, `src/flow/common/`, and `run_tests.sh`/`run_tests.ps1` writing to its own `results/`.
 
 ## 4. Where things live
 
@@ -62,7 +62,7 @@ You MUST NOT:
 | How do I realize those rules concretely (naming, patterns), portable to any project? | [`agent/ARCHITECTURE.md`](agent/ARCHITECTURE.md) |
 | What are the exact steps to add or change a test, in order? | [`agent/IMPLEMENTATION.md`](agent/IMPLEMENTATION.md) |
 | What does this repo's own history/reasoning/example catalog look like? | [`doc/01_overview.md`](doc/01_overview.md) … [`doc/08_references.md`](doc/08_references.md) |
-| What does a full worked example look like end-to-end? | The example itself, via [`doc/06_exemples.md`](doc/06_exemples.md) |
+| What does a full worked example look like end-to-end? | The example itself, via [`doc/06_examples.md`](doc/06_examples.md) |
 | How do I install this kit (`AGENTS.md` + `agent/`) into a *different* project? | [`agent/README.md`](agent/README.md) |
 
 ## 5. Not built yet (do not assume these exist)

@@ -121,7 +121,7 @@ Composition of distinct operations belongs to `SCENARIO`: one operation's `FLOW`
 
 ## 3.0 Illustrative Implementation Example (Python pseudocode)
 
-> **Illustrative only.** This repository contains no Python implementation. The snippet below shows the shape of the four layers, but it is not an executable example from this repository. For runnable examples (Robot Framework and Playwright/TypeScript), see [`doc/06_exemples.md`](doc/06_exemples.md).
+> **Illustrative only.** This repository contains no Python implementation. The snippet below shows the shape of the four layers, but it is not an executable example from this repository. For runnable examples (Robot Framework and Playwright/TypeScript), see [`doc/06_examples.md`](doc/06_examples.md).
 
 Below is an authentication flow showing how data passes through the four layers:
 
@@ -333,7 +333,7 @@ For the architectural rationale, references to standards (ISO/IEC/IEEE 29148, IS
 | Accepted architectural decisions and their rationale | [`doc/adr/`](doc/adr/) (index: [`doc/README.md`](doc/README.md)) |
 | Operating rules for AI coding agents | [`AGENTS.md`](AGENTS.md) and [`agent/`](agent/) |
 | How the principles appear in this repository | [`doc/01_overview.md`](doc/01_overview.md) … [`doc/08_references.md`](doc/08_references.md) |
-| Runnable examples | [`doc/06_exemples.md`](doc/06_exemples.md) |
+| Runnable examples | [`doc/06_examples.md`](doc/06_examples.md) |
 
 When a conflict exists between the README and an accepted ADR, the accepted ADR prevails. The specific architectural decision must be identified; document age alone does not determine precedence. The README remains the consolidated presentation of the architectural principles ([`doc/01_overview.md`](doc/01_overview.md)).
 

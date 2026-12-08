@@ -120,7 +120,7 @@ A composição de operações distintas pertence ao `SCENARIO`: o `FLOW` de uma 
 
 ## 3.0 Exemplo Ilustrativo de Implementação (pseudocódigo Python)
 
-> **Apenas ilustrativo.** Este repositório não contém implementação em Python. O trecho abaixo mostra o formato das quatro camadas, mas não é um exemplo executável do repositório. Para exemplos executáveis (Robot Framework e Playwright/TypeScript), consulte [`doc/06_exemples.md`](doc/06_exemples.md).
+> **Apenas ilustrativo.** Este repositório não contém implementação em Python. O trecho abaixo mostra o formato das quatro camadas, mas não é um exemplo executável do repositório. Para exemplos executáveis (Robot Framework e Playwright/TypeScript), consulte [`doc/06_examples.md`](doc/06_examples.md).
 
 Abaixo está um fluxo de login organizado segundo as camadas do LKDF:
 
@@ -331,7 +331,7 @@ Para a fundamentação arquitetural, as referências a normas (ISO/IEC/IEEE 2914
 | Decisões arquiteturais aceitas e sua justificativa | [`doc/adr/`](doc/adr/) (índice: [`doc/README.md`](doc/README.md)) |
 | Regras de operação para agentes de IA | [`AGENTS.md`](AGENTS.md) e [`agent/`](agent/) |
 | Como os princípios aparecem neste repositório | [`doc/01_overview.md`](doc/01_overview.md) … [`doc/08_references.md`](doc/08_references.md) |
-| Exemplos executáveis | [`doc/06_exemples.md`](doc/06_exemples.md) |
+| Exemplos executáveis | [`doc/06_examples.md`](doc/06_examples.md) |
 
 Quando houver conflito entre o README e um ADR aceito, prevalece o ADR aceito. A decisão arquitetural específica deve ser identificada; a idade do documento, por si só, não determina a precedência. O README continua sendo a apresentação consolidada dos princípios arquiteturais ([`doc/01_overview.md`](doc/01_overview.md)).
 
